@@ -26,6 +26,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void camadas(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(MonstroCorruptoModel.LAYER, MonstroCorruptoModel::createBodyLayer);
+        event.registerLayerDefinition(br.csmp.core.santuario.EstatuaRenderer.CAMADA, br.csmp.core.santuario.EstatuaRenderer::criarCamada);
     }
 
     @SubscribeEvent

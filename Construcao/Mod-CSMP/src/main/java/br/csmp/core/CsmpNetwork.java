@@ -27,6 +27,8 @@ public final class CsmpNetwork {
                 }));
         registrar.playToClient(br.csmp.core.sanidade.VendaAnimPayload.TYPE, br.csmp.core.sanidade.VendaAnimPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> br.csmp.core.sanidade.ClientVendaAnimacao.tocar(payload.entidade())));
+        registrar.playToClient(br.csmp.core.mundo.NeblinaPayload.TYPE, br.csmp.core.mundo.NeblinaPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> br.csmp.core.mundo.ClientNeblina.receber(payload.fundo())));
         registrar.playToClient(br.csmp.core.npc.AbrirProfetaPayload.TYPE, br.csmp.core.npc.AbrirProfetaPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> br.csmp.core.npc.ProfetaCliente.abrir(payload.eruditos(), payload.entidade())));
     }

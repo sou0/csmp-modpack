@@ -126,7 +126,8 @@ public final class CsmpRegistro {
 
     /** Tronco de betula com olho (abre quando um jogador chega perto). */
     public static final DeferredBlock<br.csmp.core.mundo.BetulaOlhoBlock> BETULA_OLHO = BLOCOS.register("betula_olho",
-            () -> new br.csmp.core.mundo.BetulaOlhoBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BIRCH_LOG)));
+            () -> new br.csmp.core.mundo.BetulaOlhoBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BIRCH_LOG)
+                    .lightLevel(estado -> estado.getValue(br.csmp.core.mundo.BetulaOlhoBlock.ABERTO) ? 7 : 0)));
     public static final DeferredItem<BlockItem> ITEM_BETULA_OLHO = ITENS.registerSimpleBlockItem(BETULA_OLHO);
 
     /** Simbolo no chao do Vazio: acende um farol quando ha estatua completa no overworld ao alcance. */

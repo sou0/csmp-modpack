@@ -17,6 +17,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *  /csmp insanidade definir <jogador> <valor>   define a insanidade (0 a 100).
  *  /csmp paranoia definir <jogador> <valor>     define a paranoia (100 com a venda = arranca).
  *  /csmp venda animar <jogador>      toca so a animacao de arrancar a venda.
+ *  /csmp mago remover <jogador>      tira a magia de quem foi liberado com /mago set (mod Magos do CSMP).
  */
 public final class MundoComandos {
     private MundoComandos() {}
@@ -41,6 +42,9 @@ public final class MundoComandos {
                                 .executes(ctx -> marcarPreso(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador"), true))))
                         .then(Commands.literal("soltar").then(Commands.argument("jogador", EntityArgument.player())
                                 .executes(ctx -> marcarPreso(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador"), false)))))
+                .then(Commands.literal("mago")
+                        .then(Commands.literal("remover").then(Commands.argument("jogador", EntityArgument.player())
+                                .executes(ctx -> removerMago(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador"))))))
                 .then(Commands.literal("paranoia")
                         .then(Commands.literal("definir").then(Commands.argument("jogador", EntityArgument.player())
                                 .then(Commands.argument("valor", FloatArgumentType.floatArg(0.0F, 100.0F))
@@ -120,6 +124,28 @@ public final class MundoComandos {
         jogador.sendSystemMessage(Component.literal("Uma forca de fora te puxa de volta.").withStyle(net.minecraft.ChatFormatting.GRAY,
                 net.minecraft.ChatFormatting.ITALIC));
         fonte.sendSuccess(() -> Component.literal(jogador.getName().getString() + " foi tirado do Vazio."), true);
+        return 1;
+    }
+
+    /**
+     * Tira a magia de um jogador liberado pelo mod Magos do CSMP (ele so tem o "/mago set" para liberar).
+     * Desliga a mesma marca que o mod usa e pede para ele sincronizar com o cliente (receitas, livros, curios).
+     */
+    private static int removerMago(CommandSourceStack fonte, ServerPlayer jogador) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("csmp_mago")) {
+            fonte.sendFailure(Component.literal("O mod Magos do CSMP nao esta instalado."));
+            return 0;
+        }
+        jogador.getPersistentData().putBoolean("csmp_mago.habilitado", false);
+        try {
+            java.lang.reflect.Method sync = Class.forName("br.mago.Gate").getDeclaredMethod("sync", ServerPlayer.class);
+            sync.setAccessible(true);
+            sync.invoke(null, jogador);
+        } catch (ReflectiveOperationException e) {
+            fonte.sendFailure(Component.literal("Magia desligada, mas nao consegui avisar o cliente (" + e + "). Peca para ele entrar de novo."));
+            return 1;
+        }
+        fonte.sendSuccess(() -> Component.literal("Magia removida de " + jogador.getName().getString()), true);
         return 1;
     }
 

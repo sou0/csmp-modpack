@@ -85,12 +85,13 @@ public class BosqueFeature extends Feature<NoneFeatureConfiguration> {
                 if (!dentro(centro, x, z)) {
                     continue;
                 }
-                // o heightmap da geracao nao conta as arvores: a base do tronco fica no primeiro ar acima do chao
-                int base = nivel.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
-                if (!nivel.getBlockState(new BlockPos(x, base, z)).is(Blocks.BIRCH_LOG) || r.nextInt(5) != 0) {
-                    continue;
+                int base = baseDoTronco(nivel, x, z);
+                if (base == Integer.MIN_VALUE || r.nextInt(5) >= 3) {
+                    continue; // sem tronco aqui, ou esta arvore fica sem olhos (3 em cada 5 tem)
                 }
-                BlockPos pos = new BlockPos(x, base + 1 + r.nextInt(4), z);
+                int olhos = 1 + r.nextInt(3);
+                for (int o = 0; o < olhos; o++) {
+                BlockPos pos = new BlockPos(x, base + 1 + r.nextInt(9), z);
                 if (!nivel.getBlockState(pos).is(Blocks.BIRCH_LOG)) {
                     continue;
                 }
@@ -121,8 +122,26 @@ public class BosqueFeature extends Feature<NoneFeatureConfiguration> {
                         be.setChanged();
                     }
                 }
+                }
             }
         }
+    }
+
+    /**
+     * Base do tronco de betula nesta coluna, ou MIN_VALUE se nao houver. Na geracao, o mapa de altura
+     * WORLD_SURFACE_WG ainda nao conta as arvores: ele aponta para o primeiro bloco acima do chao, que e
+     * justamente a base do tronco (confere alguns blocos em volta por causa de desniveis).
+     */
+    private static int baseDoTronco(WorldGenLevel nivel, int x, int z) {
+        int h = nivel.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int y = h - 2; y <= h + 2; y++) {
+            p.set(x, y, z);
+            if (nivel.getBlockState(p).is(Blocks.BIRCH_LOG) && !nivel.getBlockState(p.below()).is(Blocks.BIRCH_LOG)) {
+                return y;
+            }
+        }
+        return Integer.MIN_VALUE;
     }
 
     /**

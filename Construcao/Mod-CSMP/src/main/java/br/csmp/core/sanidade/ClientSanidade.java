@@ -40,6 +40,10 @@ public final class ClientSanidade {
         return ServerSanidade.faixa(insanidade);
     }
 
+    /** Valor que a tela mostra: vai atras da insanidade aos poucos (fade in/out), sem pular. */
+    private static float exibida = 0.0F;
+    private static long ultimoQuadro = 0L;
+
     private static final ResourceLocation SOMBRA = textura("insanidade_sombra");
     private static final ResourceLocation VERMELHO = textura("insanidade_vermelho");
     private static final ResourceLocation CHIADO = textura("tv_chiado");
@@ -61,17 +65,25 @@ public final class ClientSanidade {
      */
     @SubscribeEvent
     public static void desenhar(RenderGuiEvent.Pre evento) {
-        if (faixa() == 0 || Minecraft.getInstance().options.hideGui) {
+        long agora = System.currentTimeMillis();
+        // fade: a tela anda ate o valor real com velocidade de 6 a ~40 pontos por segundo (mais rapido se longe)
+        float dt = ultimoQuadro == 0L ? 0.0F : Math.min(0.25F, (agora - ultimoQuadro) / 1000.0F);
+        ultimoQuadro = agora;
+        float diferenca = insanidade - exibida;
+        float passo = Math.max(6.0F, Math.abs(diferenca) * 0.8F) * dt;
+        exibida += Math.max(-passo, Math.min(passo, diferenca));
+        // aparece aos poucos entre 15 e 27 de insanidade (antes surgia de uma vez no 25); continua com o F1
+        float m = Math.max(0.0F, Math.min(1.0F, (exibida - 15.0F) / 12.0F));
+        if (m <= 0.0F || Minecraft.getInstance().level == null) {
             return;
         }
         var g = evento.getGuiGraphics();
         int w = g.guiWidth();
         int h = g.guiHeight();
-        long agora = System.currentTimeMillis();
         double t = (agora % 100000L) / 1000.0D;
         // 0 em 25 de insanidade, 1 em 100
-        float s = Math.max(0.0F, Math.min(1.0F, (insanidade - 25.0F) / 75.0F));
-        float respiro = (float) (0.90D + 0.10D * Math.sin(t * 0.9D));
+        float s = Math.max(0.0F, Math.min(1.0F, (exibida - 25.0F) / 75.0F));
+        float respiro = (float) (0.90D + 0.10D * Math.sin(t * 0.9D)) * m;
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -79,23 +91,24 @@ public final class ClientSanidade {
         cobrir(g, VERMELHO, w, h, (0.12F + 0.68F * s * s) * respiro);
 
         // TV antiga: linhas sempre, chiado que muda ~20 vezes por segundo
-        cobrir(g, LINHAS, w, h, 0.06F + 0.16F * s);
+        cobrir(g, LINHAS, w, h, (0.06F + 0.16F * s) * m);
         if (agora >= trocaChiado) {
             chiadoU = SORTE.nextInt(256);
             chiadoV = SORTE.nextInt(256);
             trocaChiado = agora + 50L;
         }
-        g.setColor(1.0F, 1.0F, 1.0F, 0.05F + 0.13F * s);
+        g.setColor(1.0F, 1.0F, 1.0F, (0.05F + 0.13F * s) * m);
         g.blit(CHIADO, 0, 0, w, h, chiadoU, chiadoV, 256, 256, 512, 512);
         // faixa clara que desce devagar, como imagem fora de sintonia
         int altura = Math.max(8, h / 9);
         int y = (int) ((t * 0.12D % 1.0D) * (h + altura)) - altura;
-        int a = (int) (255 * (0.03F + 0.06F * s));
+        int a = (int) (255 * (0.03F + 0.06F * s) * m);
         g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         g.fillGradient(0, y, w, y + altura / 2, 0x00FFFFFF, (a << 24) | 0xFFE0E0);
         g.fillGradient(0, y + altura / 2, w, y + altura, (a << 24) | 0xFFE0E0, 0x00FFFFFF);
         // nas faixas altas a imagem "cai" por um instante de vez em quando
-        if (faixa() >= 3 && agora >= piscaAte + 400L && SORTE.nextInt(faixa() >= 4 ? 90 : 220) == 0) {
+        int faixaExibida = ServerSanidade.faixa(exibida);
+        if (faixaExibida >= 3 && agora >= piscaAte + 400L && SORTE.nextInt(faixaExibida >= 4 ? 90 : 220) == 0) {
             piscaAte = agora + 60L + SORTE.nextInt(90);
         }
         if (agora < piscaAte) {

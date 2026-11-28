@@ -21,6 +21,38 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 public final class BosquePintura {
     private BosquePintura() {}
 
+    private static final net.minecraft.resources.ResourceKey<Biome> ARCHWOOD = net.minecraft.resources.ResourceKey.create(
+            Registries.BIOME, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("ars_nouveau", "archwood_forest"));
+
+    /**
+     * O lider pediu para tirar os biomas do Ars Nouveau: a Floresta de Archwood (que o config do Ars nao deixa zerar)
+     * vira floresta comum antes do terreno e da decoracao, entao nao nascem as arvores nem os bichos dela.
+     */
+    private static void trocarArchwood(ServerLevel overworld, ChunkAccess chunk) {
+        var registro = overworld.registryAccess().registryOrThrow(Registries.BIOME);
+        var archwood = registro.getHolder(ARCHWOOD).orElse(null);
+        if (archwood == null) {
+            return;
+        }
+        Holder<Biome> floresta = registro.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.FOREST);
+        for (int s = 0; s < chunk.getSectionsCount(); s++) {
+            @SuppressWarnings("unchecked")
+            PalettedContainer<Holder<Biome>> biomas = (PalettedContainer<Holder<Biome>>) chunk.getSection(s).getBiomes();
+            if (!biomas.maybeHas(h -> h.is(ARCHWOOD))) {
+                continue;
+            }
+            for (int qx = 0; qx < 4; qx++) {
+                for (int qy = 0; qy < 4; qy++) {
+                    for (int qz = 0; qz < 4; qz++) {
+                        if (biomas.get(qx, qy, qz).is(ARCHWOOD)) {
+                            biomas.set(qx, qy, qz, floresta);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     public static void pintar(ChunkGenerator gerador, ChunkAccess chunk) {
         MinecraftServer servidor = ServerLifecycleHooks.getCurrentServer();
         if (servidor == null) {
@@ -30,6 +62,7 @@ public final class BosquePintura {
         if (overworld == null || overworld.getChunkSource().getGenerator() != gerador) {
             return; // so o overworld tem florestas
         }
+        trocarArchwood(overworld, chunk);
         ChunkPos pos = chunk.getPos();
         int meioX = pos.getMinBlockX() + 8;
         int meioZ = pos.getMinBlockZ() + 8;

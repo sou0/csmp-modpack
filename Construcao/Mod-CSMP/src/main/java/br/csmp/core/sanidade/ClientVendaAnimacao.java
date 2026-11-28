@@ -2,10 +2,13 @@ package br.csmp.core.sanidade;
 
 import br.csmp.core.CsmpMod;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
@@ -14,17 +17,25 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 /**
  * Animacao de arrancar a venda com as unhas (feita no Blockbench pelo lider, exportada pelo GeckoLib), tocada pelo
- * Player Animator em quem chega na paranoia maxima, para todos que estao vendo. Ha duas versoes: a normal (cabeca,
- * tronco e bracos) e uma compativel (cabeca e braco esquerdo) usada quando o resourcepack de animacoes do jogador
- * (Fresh Animations / FA+Player) esta ligado, porque ele mexe nos mesmos ossos.
+ * Player Animator em quem chega na paranoia maxima, para todos que estao vendo.
+ *
+ * Com o EMF (Entity Model Features, que roda o Fresh Animations), as animacoes do resourcepack sobrescreviam as do
+ * Player Animator e a venda "nao animava". Agora, enquanto a animacao toca, o EMF e pausado so naquele jogador
+ * (API oficial do EMF), entao a versao normal (cabeca, tronco e bracos) aparece mesmo com o resourcepack. A versao
+ * compativel (cabeca e braco esquerdo) fica para o caso de o EMF nao aceitar a pausa.
+ * As estatuas tambem ficam no modelo comum do EMF (sem as animacoes do resourcepack).
  */
 @EventBusSubscriber(modid = CsmpMod.ID, value = Dist.CLIENT)
 public final class ClientVendaAnimacao {
     static final ResourceLocation CAMADA = ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "venda");
     private static final ResourceLocation NORMAL = ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "venda_arrancar");
     private static final ResourceLocation COMPATIVEL = ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "venda_arrancar_compat");
-
+    /** Duracao da versao normal, com uma folga (a versao compativel e mais curta). */
+    private static final long DURACAO_MS = 3000L;
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("csmp");
+    /** Jogadores (id de entidade) tocando a animacao agora, e ate quando. */
+    private static final Map<Integer, Long> TOCANDO = new ConcurrentHashMap<>();
+    private static volatile boolean emfPausado = false;
 
     private ClientVendaAnimacao() {}
 
@@ -34,12 +45,17 @@ public final class ClientVendaAnimacao {
 
     @SubscribeEvent
     public static void preparar(FMLClientSetupEvent evento) {
-        if (temAnimador()) {
-            evento.enqueueWork(Real::registrarCamada);
-        }
+        evento.enqueueWork(() -> {
+            if (temAnimador()) {
+                Real.registrarCamada();
+            }
+            if (ModList.get().isLoaded("entity_model_features")) {
+                emfPausado = Emf.registrar();
+            }
+        });
     }
 
-    /** Pacote do servidor: o jogador com este id arrancou a venda. */
+    /** Pacote do servidor: o jogador com este id arrancou a venda (ou o comando /csmp venda animar). */
     public static void tocar(int idEntidade) {
         var nivel = Minecraft.getInstance().level;
         if (nivel == null || !temAnimador()) {
@@ -47,15 +63,30 @@ public final class ClientVendaAnimacao {
         }
         Entity entidade = nivel.getEntity(idEntidade);
         if (entidade instanceof AbstractClientPlayer jogador) {
-            Real.tocar(jogador, usarCompativel() ? COMPATIVEL : NORMAL);
+            TOCANDO.put(idEntidade, System.currentTimeMillis() + DURACAO_MS);
+            Real.tocar(jogador, !emfPausado && usarCompativel() ? COMPATIVEL : NORMAL);
         }
     }
 
-    /** O resourcepack de animacoes do jogador esta ligado? Entao usa a versao que so mexe na cabeca e num braco. */
+    /** Este jogador esta no meio da animacao da venda? (O EMF fica pausado nele enquanto isso.) */
+    public static boolean tocandoEm(Player jogador) {
+        Long ate = TOCANDO.get(jogador.getId());
+        if (ate == null) {
+            return false;
+        }
+        if (System.currentTimeMillis() > ate) {
+            TOCANDO.remove(jogador.getId());
+            return false;
+        }
+        return true;
+    }
+
+    /** O resourcepack de animacoes do jogador esta ligado? */
     private static boolean usarCompativel() {
         for (String id : Minecraft.getInstance().getResourcePackRepository().getSelectedIds()) {
             String nome = id.toLowerCase(Locale.ROOT);
-            if (nome.contains("freshanimations") || nome.contains("fa+player") || nome.contains("fresh animations")) {
+            if (nome.contains("freshanimations") || nome.contains("fresh animations") || nome.contains("fa+")
+                    || nome.contains("fresh_animations")) {
                 return true;
             }
         }
@@ -83,6 +114,22 @@ public final class ClientVendaAnimacao {
             } else {
                 LOG.warn("Camada {} da animacao nao existe no jogador", CAMADA);
             }
+        }
+    }
+
+    /** Integracao com o EMF, so carregada se ele estiver instalado. */
+    private static final class Emf {
+        static boolean registrar() {
+            boolean pausa = false;
+            try {
+                pausa = traben.entity_model_features.EMFAnimationApi.registerPauseCondition(
+                        e -> e instanceof Player p && tocandoEm(p));
+                traben.entity_model_features.EMFAnimationApi.registerVanillaModelCondition(
+                        e -> e instanceof br.csmp.core.santuario.EstatuaEntity);
+            } catch (Throwable t) {
+                LOG.warn("Nao consegui registrar a pausa do EMF para a animacao da venda", t);
+            }
+            return pausa;
         }
     }
 }
