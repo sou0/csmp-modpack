@@ -55,6 +55,7 @@ public final class Paranoia {
             if (jogador.getRandom().nextFloat() < chance) {
                 somFalso(jogador, p >= 75.0F ? 5.0D : 9.0D);
             }
+            sussurros(jogador, p, tempo);
         }
     }
 
@@ -75,6 +76,29 @@ public final class Paranoia {
         definir(jogador, 60.0F);
         jogador.sendSystemMessage(Component.literal("Voce arranca a venda com as unhas.")
                 .withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC));
+    }
+
+    private static final String ULTIMO_SUSSURRO = "csmp_ultimo_sussurro";
+
+    /**
+     * Sussurros (11 s) que so o jogador ouve, de um ponto perto dele: de vez em quando a partir de 50 de paranoia e
+     * mais seguido a partir de 75, nunca um em cima do outro (no minimo 25 s entre eles).
+     */
+    static void sussurros(ServerPlayer jogador, float p, long tempo) {
+        var dados = jogador.getPersistentData();
+        if (tempo - dados.getLong(ULTIMO_SUSSURRO) < 500L) {
+            return;
+        }
+        if (jogador.getRandom().nextFloat() >= (p >= 75.0F ? 0.30F : 0.12F)) {
+            return;
+        }
+        dados.putLong(ULTIMO_SUSSURRO, tempo);
+        double angulo = jogador.getRandom().nextDouble() * Math.PI * 2.0D;
+        double distancia = 2.5D + jogador.getRandom().nextDouble() * 3.0D;
+        jogador.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
+                net.minecraft.core.Holder.direct(CsmpSons.PARANOIA_SUSSURROS.get()), SoundSource.AMBIENT,
+                jogador.getX() + Math.cos(angulo) * distancia, jogador.getEyeY(), jogador.getZ() + Math.sin(angulo) * distancia,
+                0.9F, 0.95F + jogador.getRandom().nextFloat() * 0.1F, jogador.getRandom().nextLong()));
     }
 
     /** Toca um som que mais ninguem ouve, vindo de perto do jogador. */

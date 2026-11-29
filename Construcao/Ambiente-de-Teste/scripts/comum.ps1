@@ -1,4 +1,4 @@
-# Funcoes e caminhos compartilhados pelos scripts de teste do CSMP.
+﻿# Funcoes e caminhos compartilhados pelos scripts de teste do CSMP.
 # Layout esperado:
 #   <raiz>\Pack-Direto          (pack, fonte da verdade)
 #   <raiz>\Ambiente-de-Teste    (este ambiente)
@@ -45,14 +45,15 @@ function Sync-Servidor([string]$mundo = 'world') {
 
 function Apontar-Menu-Local($pastaJogo) {
     # No teste, o botao "Entrar no CSMP" do FancyMenu aponta para o servidor local.
-    # O pack em si usa o IP do servidor na rede do Radmin VPN (26.179.92.56).
+    # O pack em si usa o servidor da EnxadaHost (enx-cirion-129.enx.host:10138).
     $dir = "$pastaJogo\config\fancymenu\customization"
     if (-not (Test-Path $dir)) { return }
     $utf8 = New-Object System.Text.UTF8Encoding($false)
     Get-ChildItem $dir -Filter *.txt | ForEach-Object {
         $x = [IO.File]::ReadAllText($_.FullName)
-        if ($x.Contains('26.179.92.56')) {
-            [IO.File]::WriteAllText($_.FullName, $x.Replace('26.179.92.56','localhost'), $utf8)
+        $y = $x.Replace('enx-cirion-129.enx.host:10138', 'localhost').Replace('26.179.92.56', 'localhost')
+        if ($y -ne $x) {
+            [IO.File]::WriteAllText($_.FullName, $y, $utf8)
             Write-Host "  menu -> localhost ($($_.Name))"
         }
     }

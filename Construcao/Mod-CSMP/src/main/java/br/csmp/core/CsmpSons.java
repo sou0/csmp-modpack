@@ -24,6 +24,8 @@ public final class CsmpSons {
     public static final DeferredHolder<SoundEvent, SoundEvent> NPC_MURMURIO = som("npc.murmurio");
     public static final DeferredHolder<SoundEvent, SoundEvent> SANTUARIO_CHAMADO = som("santuario.chamado");
     public static final DeferredHolder<SoundEvent, SoundEvent> SANTUARIO_TROCA = som("santuario.troca");
+    /** Sussurros da paranoia (audio mandado pelo lider, sounds/paranoia/sussurros.ogg). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PARANOIA_SUSSURROS = som("paranoia.sussurros");
 
     private CsmpSons() {}
 
