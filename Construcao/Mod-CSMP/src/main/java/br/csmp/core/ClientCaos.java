@@ -11,6 +11,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
  * Cliente: ajusta a cobertura de nuvens do Create: Skys conforme o caos.
  *  0-24%  poucas nuvens | 25-34% meio nublado | 35-49% nublado | 50%+ cobertura de tempestade
  * A mudanca e gradual. Ao sair do servidor o valor original do jogador volta.
+ * Dentro da Floresta das Betulas as nuvens somem junto com a nevoa (elas sao desenhadas pelo Create Sky por conta
+ * propria e nao entram na nevoa do jogo: ficavam blocos brancos "voando" no meio da neblina).
  */
 @EventBusSubscriber(modid = CsmpMod.ID, value = Dist.CLIENT)
 public final class ClientCaos {
@@ -34,15 +36,20 @@ public final class ClientCaos {
 
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post event) {
-        if (caos < 0 || !ModList.get().isLoaded("createsky")) return;
-        if (++contador % 10 != 0) return; // 2x por segundo
+        if (!ModList.get().isLoaded("createsky")) return;
+        float nevoa = br.csmp.core.mundo.ClientNeblina.cheia();
+        if (caos < 0 && nevoa <= 0.0F && Double.isNaN(atual)) return;
+        if (++contador % 5 != 0) return; // 4x por segundo
         if (Double.isNaN(atual)) {
             original = SkysBridge.coverage();
             atual = original;
         }
-        double dif = alvo(caos) - atual;
+        double base = caos >= 0 ? alvo(caos) : original;
+        // metade do caminho para dentro da floresta ja sem nuvens
+        double alvo = base * Math.max(0.0D, 1.0D - nevoa * 2.0D);
+        double dif = alvo - atual;
         if (Math.abs(dif) < 0.01) return;
-        atual += Math.signum(dif) * Math.min(Math.abs(dif), 0.03);
+        atual += Math.signum(dif) * Math.min(Math.abs(dif), nevoa > 0.0F ? 0.04 : 0.03);
         SkysBridge.setCoverage(atual);
     }
 

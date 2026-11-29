@@ -17,7 +17,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 @EventBusSubscriber(modid = CsmpMod.ID, value = Dist.CLIENT)
 public final class ClientNeblina {
     /** Distancia da neblina bem no fundo da floresta (em blocos). */
-    private static final float DISTANCIA_NO_FUNDO = 44.0F;
+    private static final float DISTANCIA_NO_FUNDO = 18.0F;
     private static float alvo = 0.0F;
     private static float atual = 0.0F;
     private static float anterior = 0.0F;
@@ -26,6 +26,11 @@ public final class ClientNeblina {
 
     public static void receber(float fundo) {
         alvo = fundo;
+    }
+
+    /** O quanto a nevoa esta cheia agora (0 a 1). As nuvens do Create Sky somem junto (ClientCaos). */
+    public static float cheia() {
+        return atual;
     }
 
     @SubscribeEvent
@@ -81,8 +86,8 @@ public final class ClientNeblina {
         var nivel = Minecraft.getInstance().level;
         float dia = nivel == null ? 1.0F : Math.max(0.0F, Math.min(1.0F, (nivel.getSkyDarken(1.0F) - 0.2F) / 0.8F));
         float luz = 0.12F + 0.88F * dia;
-        evento.setRed(evento.getRed() + (0.62F * luz - evento.getRed()) * f);
-        evento.setGreen(evento.getGreen() + (0.65F * luz - evento.getGreen()) * f);
-        evento.setBlue(evento.getBlue() + (0.69F * luz - evento.getBlue()) * f);
+        evento.setRed(evento.getRed() + (0.50F * luz - evento.getRed()) * f);
+        evento.setGreen(evento.getGreen() + (0.53F * luz - evento.getGreen()) * f);
+        evento.setBlue(evento.getBlue() + (0.57F * luz - evento.getBlue()) * f);
     }
 }
