@@ -85,12 +85,12 @@ public class BosqueFeature extends Feature<NoneFeatureConfiguration> {
                     continue;
                 }
                 int base = baseDoTronco(nivel, x, z);
-                if (base == Integer.MIN_VALUE || r.nextInt(5) >= 3) {
-                    continue; // sem tronco aqui, ou esta arvore fica sem olhos (3 em cada 5 tem)
+                if (base == Integer.MIN_VALUE || r.nextInt(10) == 0) {
+                    continue; // sem tronco aqui, ou esta arvore fica sem olhos (9 em cada 10 tem)
                 }
-                int olhos = 1 + r.nextInt(3);
+                int olhos = 2 + r.nextInt(4);
                 for (int o = 0; o < olhos; o++) {
-                BlockPos pos = new BlockPos(x, base + 1 + r.nextInt(9), z);
+                BlockPos pos = new BlockPos(x, base + 1 + r.nextInt(14), z);
                 if (!nivel.getBlockState(pos).is(Blocks.BIRCH_LOG)) {
                     continue;
                 }
@@ -99,7 +99,11 @@ public class BosqueFeature extends Feature<NoneFeatureConfiguration> {
                     nivel.scheduleTick(pos, CsmpRegistro.BETULA_OLHO.get(), 20 + r.nextInt(40));
                     continue;
                 }
+                // tenta os 4 lados, comecando por um sorteado, ate achar ar para o olho
                 net.minecraft.core.Direction lado = net.minecraft.core.Direction.Plane.HORIZONTAL.getRandomDirection(r);
+                for (int t = 0; t < 4 && !nivel.getBlockState(pos.relative(lado)).isAir(); t++) {
+                    lado = lado.getClockWise();
+                }
                 BlockPos fora = pos.relative(lado);
                 if (!nivel.getBlockState(fora).isAir()) {
                     continue;
