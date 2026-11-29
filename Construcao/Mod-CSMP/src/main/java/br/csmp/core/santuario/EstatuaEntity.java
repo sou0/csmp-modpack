@@ -105,9 +105,43 @@ public class EstatuaEntity extends Mob {
         return true;
     }
 
+    /**
+     * A estatua e pedra: nada a machuca (nem jogador no criativo, nem mods de combate, fogo, explosao ou /kill).
+     * Ela so some quando o proprio ritual a quebra (pelo codigo do CSMP, com discard()).
+     */
     @Override
     public boolean isInvulnerableTo(DamageSource fonte) {
-        return !(fonte.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || fonte.isCreativePlayer());
+        return !fonte.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD);
+    }
+
+    @Override
+    public boolean hurt(DamageSource fonte, float quantidade) {
+        return false;
+    }
+
+    @Override
+    public boolean isAttackable() {
+        return false;
+    }
+
+    @Override
+    public void kill() {
+        // nao morre por comando: so o ritual remove a estatua
+    }
+
+    @Override
+    public void setHealth(float vida) {
+        super.setHealth(Math.max(vida, this.getMaxHealth()));
+    }
+
+    @Override
+    public boolean fireImmune() {
+        return true;
+    }
+
+    @Override
+    public boolean ignoreExplosion(net.minecraft.world.level.Explosion explosao) {
+        return true;
     }
 
     @Override

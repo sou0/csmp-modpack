@@ -48,3 +48,19 @@ type = "optional"
 versionRange = "[0,)"
 ordering = "AFTER"
 side = "BOTH"
+
+# Carrega depois do Mowzie's Mobs e do Ars Elemental para os nossos datapacks (sem estruturas/spawns do
+# Mowzie's, sem arvores do Ars) terem prioridade sobre os deles.
+[[dependencies.csmp]]
+modId = "mowziesmobs"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.csmp]]
+modId = "ars_elemental"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"

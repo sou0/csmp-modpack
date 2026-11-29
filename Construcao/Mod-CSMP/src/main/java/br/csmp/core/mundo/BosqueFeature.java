@@ -76,7 +76,6 @@ public class BosqueFeature extends Feature<NoneFeatureConfiguration> {
      */
     private static void colocarOlhos(WorldGenLevel nivel, ChunkPos chunk, int[] centro, RandomSource r) {
         Block vigia = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(VIGIA).orElse(null);
-        Block simples = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(OLHO_SIMPLES).orElse(null);
         BlockState nosso = CsmpRegistro.BETULA_OLHO.get().defaultBlockState();
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
@@ -105,8 +104,9 @@ public class BosqueFeature extends Feature<NoneFeatureConfiguration> {
                 if (!nivel.getBlockState(fora).isAir()) {
                     continue;
                 }
-                boolean ehVigia = simples == null || r.nextInt(10) < 7;
-                Block bloco = ehVigia ? vigia : simples;
+                // so o Vigia da Betula (o olho preto); o "olho de betula" comum nao entra na floresta
+                boolean ehVigia = true;
+                Block bloco = vigia;
                 BlockState estado = bloco.defaultBlockState();
                 if (estado.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)) {
                     estado = estado.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, lado);

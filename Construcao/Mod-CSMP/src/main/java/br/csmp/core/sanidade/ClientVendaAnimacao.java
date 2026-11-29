@@ -19,10 +19,10 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
  * Animacao de arrancar a venda com as unhas (feita no Blockbench pelo lider, exportada pelo GeckoLib), tocada pelo
  * Player Animator em quem chega na paranoia maxima, para todos que estao vendo.
  *
- * Com o EMF (Entity Model Features, que roda o Fresh Animations), as animacoes do resourcepack sobrescreviam as do
- * Player Animator e a venda "nao animava". Agora, enquanto a animacao toca, o EMF e pausado so naquele jogador
- * (API oficial do EMF), entao a versao normal (cabeca, tronco e bracos) aparece mesmo com o resourcepack. A versao
- * compativel (cabeca e braco esquerdo) fica para o caso de o EMF nao aceitar a pausa.
+ * Com o EMF (Entity Model Features, que roda o Fresh Animations), o modelo do resourcepack brigava com o Player
+ * Animator. Agora, enquanto a animacao toca, aquele jogador usa o modelo comum (API oficial do EMF), entao a versao
+ * normal (cabeca, tronco e bracos) aparece limpa. A versao compativel (cabeca e braco esquerdo) fica para o caso de
+ * o EMF nao aceitar.
  * As estatuas tambem ficam no modelo comum do EMF (sem as animacoes do resourcepack).
  */
 @EventBusSubscriber(modid = CsmpMod.ID, value = Dist.CLIENT)
@@ -122,10 +122,10 @@ public final class ClientVendaAnimacao {
         static boolean registrar() {
             boolean pausa = false;
             try {
-                pausa = traben.entity_model_features.EMFAnimationApi.registerPauseCondition(
-                        e -> e instanceof Player p && tocandoEm(p));
-                traben.entity_model_features.EMFAnimationApi.registerVanillaModelCondition(
-                        e -> e instanceof br.csmp.core.santuario.EstatuaEntity);
+                // durante a animacao o jogador usa o modelo comum (sem as pecas e animacoes do Fresh Animations),
+                // que e o que o Player Animator sabe mexer; so pausar o EMF deixava o modelo dele "glitchando"
+                pausa = traben.entity_model_features.EMFAnimationApi.registerVanillaModelCondition(
+                        e -> e instanceof br.csmp.core.santuario.EstatuaEntity || (e instanceof Player p && tocandoEm(p)));
             } catch (Throwable t) {
                 LOG.warn("Nao consegui registrar a pausa do EMF para a animacao da venda", t);
             }

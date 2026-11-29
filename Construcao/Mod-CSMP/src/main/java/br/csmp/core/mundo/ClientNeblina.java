@@ -17,7 +17,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 @EventBusSubscriber(modid = CsmpMod.ID, value = Dist.CLIENT)
 public final class ClientNeblina {
     /** Distancia da neblina bem no fundo da floresta (em blocos). */
-    private static final float DISTANCIA_NO_FUNDO = 14.0F;
+    private static final float DISTANCIA_NO_FUNDO = 44.0F;
     private static float alvo = 0.0F;
     private static float atual = 0.0F;
     private static float anterior = 0.0F;
@@ -45,30 +45,44 @@ public final class ClientNeblina {
         return f * f * (3.0F - 2.0F * f); // suaviza o comeco e o fim
     }
 
+    /**
+     * Nevoa, nao "corte" de distancia: comeca quase no jogador e vai apagando as coisas aos poucos ate
+     * {@link #DISTANCIA_NO_FUNDO} blocos, entao as arvores vao sumindo no branco em vez de aparecerem do nada.
+     * O ceu tambem entra na nevoa (antes ele ficava limpo e as arvores pareciam recortadas contra ele).
+     */
     @SubscribeEvent
     public static void neblina(ViewportEvent.RenderFog evento) {
         float f = agora(evento.getPartialTick());
-        if (f <= 0.001F || evento.getMode() != FogRenderer.FogMode.FOG_TERRAIN) {
+        if (f <= 0.001F) {
             return;
         }
         float longe = evento.getFarPlaneDistance();
-        float novoLonge = longe + (DISTANCIA_NO_FUNDO - longe) * f;
-        float novoPerto = Math.min(evento.getNearPlaneDistance(), novoLonge * 0.08F) * (1.0F - f) + (-4.0F) * f;
-        evento.setFarPlaneDistance(Math.max(DISTANCIA_NO_FUNDO, novoLonge));
-        evento.setNearPlaneDistance(novoPerto);
+        float perto = evento.getNearPlaneDistance();
+        if (evento.getMode() == FogRenderer.FogMode.FOG_SKY) {
+            // o ceu vai ficando da cor da nevoa
+            evento.setNearPlaneDistance(perto * (1.0F - f));
+            evento.setFarPlaneDistance(Math.max(1.0F, longe + (2.0F - longe) * f));
+        } else {
+            float novoLonge = Math.max(DISTANCIA_NO_FUNDO, longe + (DISTANCIA_NO_FUNDO - longe) * f);
+            evento.setFarPlaneDistance(novoLonge);
+            evento.setNearPlaneDistance(Math.min(perto, novoLonge * 0.9F) * (1.0F - f));
+        }
         evento.setFogShape(FogShape.SPHERE);
         evento.setCanceled(true); // necessario para o NeoForge usar os valores acima
     }
 
     @SubscribeEvent
     public static void cor(ViewportEvent.ComputeFogColor evento) {
-        float f = agora(evento.getPartialTick()) * 0.85F;
+        float f = agora(evento.getPartialTick()) * 0.9F;
         if (f <= 0.001F) {
             return;
         }
-        // cinza-azulado palido
-        evento.setRed(evento.getRed() + (0.62F - evento.getRed()) * f);
-        evento.setGreen(evento.getGreen() + (0.65F - evento.getGreen()) * f);
-        evento.setBlue(evento.getBlue() + (0.69F - evento.getBlue()) * f);
+        // cinza-azulado palido de dia, escurecendo junto com o ceu (sem nevoa "acesa" no escuro nem salto no por do sol)
+        var nivel = Minecraft.getInstance().level;
+        float dia = nivel == null ? 1.0F : Math.max(0.0F, Math.min(1.0F, (nivel.getSkyDarken(1.0F) - 0.2F) / 0.8F));
+        float luz = 0.12F + 0.88F * dia;
+        evento.setRed(evento.getRed() + (0.62F * luz - evento.getRed()) * f);
+        evento.setGreen(evento.getGreen() + (0.65F * luz - evento.getGreen()) * f);
+        evento.setBlue(evento.getBlue() + (0.69F * luz - evento.getBlue()) * f);
     }
 }

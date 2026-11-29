@@ -262,7 +262,7 @@ NivelClima 0  0 'Clima 0% -> normal'
             foreach ($oz in ($bz - 48), ($bz - 16), ($bz + 16)) {
                 foreach ($oy in 40, 72) {
                     # com o mod Olho de Betula os olhos sao os dele (grudados no tronco); sem ele, o nosso tronco com olho
-                    foreach ($bloco in 'olho_betula:vigia_da_betula', 'olho_betula:olho_de_betula', 'csmp:betula_olho') {
+                    foreach ($bloco in 'olho_betula:vigia_da_betula', 'csmp:betula_olho') {
                         $r = Cmd "execute in minecraft:overworld run fill $ox $oy $oz $($ox + 31) $($oy + 31) $($oz + 31) minecraft:air replace $bloco"
                         if ($r -match 'Successfully filled') { $olhos++ }
                     }
@@ -272,7 +272,7 @@ NivelClima 0  0 'Clima 0% -> normal'
         Teste "Bosque: ha troncos de betula com olho ($olhos de 18 caixas)" ($olhos -ge 1) "$olhos caixas"
     } else { Teste 'Comando /csmp bosque informa o centro' $false $r.Trim() }
     # --- Ars Nouveau: as construcoes do mod nao nascem mais; e o minerio sculk existe na geracao
-    foreach ($est in 'ars_nouveau:hunter_wilden_den', 'ars_additions:arcane_library') {
+    foreach ($est in 'ars_nouveau:hunter_wilden_den', 'ars_additions:arcane_library', 'mowziesmobs:monastery', 'mowziesmobs:wrought_chamber', 'mowziesmobs:frostmaw_spawn', 'mowziesmobs:umvuthana_grove') {
         $r = Cmd "execute in minecraft:overworld run locate structure $est"
         Teste "Construcao do Ars '$est' nao nasce mais" ($r -notmatch 'The nearest') $r.Trim()
     }
