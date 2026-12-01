@@ -3,7 +3,7 @@ MEDIDOR DE CAOS (CSMP)
 O QUE FAZ
 - Barra no topo da tela, visivel para todos os jogadores do servidor.
 - Sobe quando um jogador mata outro jogador (padrao: +10 por kill).
-- Desce sozinha com o tempo (padrao: -1 a cada 5 segundos).
+- Desce sozinha com o tempo (padrao: -1 a cada 1 hora).
 - Vai de 0 a 100. Muda de cor e de nome conforme o nivel:
     0-24  CALMO (verde) | 25-49 TENSO (amarelo)
     50-74 CAOTICO (vermelho) | 75-100 APOCALIPSE (roxo)
@@ -22,7 +22,7 @@ COMANDOS DE ADMIN (precisam ser OP)
   /function csmp_caos:admin/zerar                   volta a 0
   /function csmp_caos:admin/config_ganho {valor:10}     quanto sobe por kill
   /function csmp_caos:admin/config_queda {valor:1}      quanto desce por vez
-  /function csmp_caos:admin/config_segundos {valor:5}   a cada quantos segundos desce
+  /function csmp_caos:admin/config_segundos {valor:3600}   a cada quantos segundos desce (3600 = 1 hora)
   /scoreboard players get #caos csmp_caos           ver o valor atual
 
 OBSERVACOES

@@ -101,6 +101,9 @@ public final class ServerSanidade {
 
     // ------------------------------------------------------------------ eventos
 
+    /** Ticks jogados desde a ultima queda de insanidade (-5 a cada 15 minutos). */
+    private static final String RELOGIO = "csmp_relogio_insanidade";
+
     @SubscribeEvent
     public static void aoTick(PlayerTickEvent.Post evento) {
         if (!(evento.getEntity() instanceof ServerPlayer jogador) || jogador.isSpectator()) {
@@ -112,12 +115,15 @@ public final class ServerSanidade {
                 && !Vazio.eh(nivel) && nivel.getBiome(jogador.blockPosition()).is(Bosques.BIOMA)) {
             Sanidade.somar(jogador, 1.0F);
         }
-        // -1 a cada 5 minutos sem fazer maldade (a maldade zera o relogio em registrarMaldade)
+        // -5 a cada 15 minutos jogando (o relogio conta so com o jogador online e fica salvo nele)
         if (tempo % 20L == 0L) {
-            long ultima = jogador.getPersistentData().getLong("csmp_ultima_maldade");
-            if (tempo - ultima >= 6000L && (tempo - ultima) % 6000L < 20L) {
-                Sanidade.somar(jogador, -1.0F);
+            var dados = jogador.getPersistentData();
+            int relogio = dados.getInt(RELOGIO) + 20;
+            if (relogio >= 18000) {
+                relogio = 0;
+                Sanidade.somar(jogador, -5.0F);
             }
+            dados.putInt(RELOGIO, relogio);
         }
         Paranoia.puxao(jogador, tempo);
         if (tempo % 100L == 0L) {
@@ -187,7 +193,7 @@ public final class ServerSanidade {
     public static void aoClonar(PlayerEvent.Clone evento) {
         var antigo = evento.getOriginal().getPersistentData();
         var novo = evento.getEntity().getPersistentData();
-        for (String chave : new String[] {Sanidade.CHAVE, "csmp_ultima_maldade", "csmp_paranoia", "csmp_cair_no_vazio",
+        for (String chave : new String[] {Sanidade.CHAVE, "csmp_ultima_maldade", "csmp_paranoia", "csmp_cair_no_vazio", RELOGIO,
                 Sanidade.PRESO, Sanidade.INSANIDADE_AO_CAIR}) {
             if (antigo.contains(chave)) {
                 novo.put(chave, antigo.get(chave).copy());

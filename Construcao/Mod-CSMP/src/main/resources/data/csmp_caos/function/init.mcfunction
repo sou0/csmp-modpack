@@ -8,7 +8,9 @@ execute unless score #caos csmp_caos = #caos csmp_caos run scoreboard players se
 execute unless score #contador csmp_caos = #contador csmp_caos run scoreboard players set #contador csmp_caos 0
 execute unless score #ganho csmp_cfg = #ganho csmp_cfg run scoreboard players set #ganho csmp_cfg 10
 execute unless score #queda csmp_cfg = #queda csmp_cfg run scoreboard players set #queda csmp_cfg 1
-execute unless score #segundos csmp_cfg = #segundos csmp_cfg run scoreboard players set #segundos csmp_cfg 5
+execute unless score #segundos csmp_cfg = #segundos csmp_cfg run scoreboard players set #segundos csmp_cfg 3600
+# o padrao antigo era -1 a cada 5 segundos; agora e -1 por hora (mundos que ainda estavam no antigo mudam sozinhos)
+execute if score #segundos csmp_cfg matches 5 run scoreboard players set #segundos csmp_cfg 3600
 execute unless score #clima csmp_cfg = #clima csmp_cfg run scoreboard players set #clima csmp_cfg 1
 scoreboard players set #nivel_clima csmp_cfg -1
 scoreboard players set #clima_t csmp_cfg 0
