@@ -1,7 +1,6 @@
 package br.csmp.core.mundo;
 
 import br.csmp.core.CsmpMod;
-import com.mojang.blaze3d.shaders.FogShape;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.util.RandomSource;
@@ -10,23 +9,23 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.ViewportEvent;
 
 /**
  * Nevoeiro da Floresta das Betulas. Duas partes:
  *  - tufos de nevoa de verdade ({@link NevoaParticula}) espalhados perto do chao em volta do jogador: o nevoeiro esta
  *    no mundo, entre as arvores, e fica mais cheio quanto mais para dentro da floresta;
- *  - uma nevoa de distancia leve, so no terreno, para as arvores la longe irem sumindo no cinza. O ceu nao e mexido.
+ *  - a nevoa de distancia, estilo Silent Hill: no fundo da floresta so se ve uns 12 blocos e o ceu some no cinza.
+ *    Ela e aplicada pelo FogRendererMixin depois dos outros mods de nevoa (o Atmospherics apagava a nossa).
  * A profundidade vem do servidor ({@link NeblinaPayload}) e muda devagar aqui, sem pulos.
  */
 @EventBusSubscriber(modid = CsmpMod.ID, value = Dist.CLIENT)
 public final class ClientNeblina {
     /** Ate onde se enxerga no fundo da floresta (em blocos): as arvores alem disso somem no cinza. */
-    private static final float DISTANCIA_NO_FUNDO = 40.0F;
+    private static final float DISTANCIA_NO_FUNDO = 12.0F;
     /** Maximo de tufos de nevoa vivos ao mesmo tempo. */
-    private static final int MAXIMO_DE_TUFOS = 420;
+    private static final int MAXIMO_DE_TUFOS = 600;
     /** Distancia (em blocos) ate onde nascem tufos em volta do jogador. */
-    private static final float RAIO_DOS_TUFOS = 34.0F;
+    private static final float RAIO_DOS_TUFOS = 22.0F;
 
     private static float alvo = 0.0F;
     private static float atual = 0.0F;
@@ -90,36 +89,46 @@ public final class ClientNeblina {
         return f * f * (3.0F - 2.0F * f); // suaviza o comeco e o fim
     }
 
-    /** Nevoa de distancia leve so no terreno; o ceu fica como esta (sem o ceu "lavado" de antes). */
-    @SubscribeEvent
-    public static void neblina(ViewportEvent.RenderFog evento) {
-        float f = agora(evento.getPartialTick());
-        if (f <= 0.001F || evento.getMode() != FogRenderer.FogMode.FOG_TERRAIN) {
-            return;
+    /** A floresta nao entra embaixo d'agua, na lava, na neve em po, nem com cegueira ou escuridao. */
+    private static boolean nevoaPropria(net.minecraft.client.Camera camera) {
+        if (camera.getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE) {
+            return false;
         }
-        float longe = evento.getFarPlaneDistance();
-        if (longe <= DISTANCIA_NO_FUNDO) {
-            return; // outra nevoa (agua, cegueira, escuridao) ja e mais forte
-        }
-        float novoLonge = longe + (DISTANCIA_NO_FUNDO - longe) * f;
-        evento.setFarPlaneDistance(novoLonge);
-        evento.setNearPlaneDistance(Math.min(evento.getNearPlaneDistance(), novoLonge * 0.15F));
-        evento.setFogShape(FogShape.SPHERE);
-        evento.setCanceled(true); // necessario para o NeoForge usar os valores acima
+        return !(camera.getEntity() instanceof net.minecraft.world.entity.LivingEntity vivo)
+                || (!vivo.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)
+                && !vivo.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS));
     }
 
-    @SubscribeEvent
-    public static void cor(ViewportEvent.ComputeFogColor evento) {
-        float f = agora(evento.getPartialTick()) * 0.55F;
-        if (f <= 0.001F) {
-            return;
+    /**
+     * Distancias da nevoa (comeco, fim) na floresta, estilo Silent Hill: no fundo dela so se enxerga uns
+     * {@link #DISTANCIA_NO_FUNDO} blocos e o ceu some no mesmo cinza. Chamado pelo FogRendererMixin depois de todos
+     * os outros mods de nevoa. Devolve null fora da floresta (nao mexe em nada).
+     */
+    public static float[] distancias(net.minecraft.client.Camera camera, FogRenderer.FogMode modo, float comeco, float fim,
+                                     float parcial) {
+        float f = agora(parcial);
+        if (f <= 0.001F || !nevoaPropria(camera)) {
+            return null;
         }
-        // cinza-azulado palido de dia, escurecendo junto com o ceu (sem nevoa "acesa" no escuro)
+        if (modo == FogRenderer.FogMode.FOG_SKY) {
+            return new float[] {comeco * (1.0F - f), Math.max(0.5F, fim + (0.5F - fim) * f)};
+        }
+        float novoFim = fim <= DISTANCIA_NO_FUNDO ? fim : fim + (DISTANCIA_NO_FUNDO - fim) * f;
+        return new float[] {Math.min(comeco, novoFim * 0.05F) * (1.0F - f), novoFim};
+    }
+
+    /** Cor da nevoa na floresta: cinza claro de dia, escurecendo junto com o ceu. Null fora da floresta. */
+    public static float[] cor(net.minecraft.client.Camera camera, float r, float g, float b, float parcial) {
+        float f = agora(parcial);
+        if (f <= 0.001F || !nevoaPropria(camera)) {
+            return null;
+        }
         var nivel = Minecraft.getInstance().level;
         float dia = nivel == null ? 1.0F : Math.max(0.0F, Math.min(1.0F, (nivel.getSkyDarken(1.0F) - 0.2F) / 0.8F));
-        float luz = 0.12F + 0.88F * dia;
-        evento.setRed(evento.getRed() + (0.60F * luz - evento.getRed()) * f);
-        evento.setGreen(evento.getGreen() + (0.63F * luz - evento.getGreen()) * f);
-        evento.setBlue(evento.getBlue() + (0.67F * luz - evento.getBlue()) * f);
+        float luz = 0.10F + 0.90F * dia;
+        return new float[] {
+                r + (0.72F * luz - r) * f,
+                g + (0.74F * luz - g) * f,
+                b + (0.77F * luz - b) * f};
     }
 }

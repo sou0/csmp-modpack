@@ -45,7 +45,7 @@ public final class NevoaParticula {
             this.zd = (this.random.nextDouble() - 0.5D) * 0.025D;
             float cinza = 0.86F + this.random.nextFloat() * 0.1F;
             this.setColor(cinza, cinza + 0.01F, cinza + 0.03F);
-            this.alfaMaximo = (float) Math.max(0.0D, Math.min(1.0D, forca)) * (0.22F + this.random.nextFloat() * 0.14F);
+            this.alfaMaximo = (float) Math.max(0.0D, Math.min(1.0D, forca)) * (0.55F + this.random.nextFloat() * 0.25F);
             this.alpha = 0.0F;
             this.roll = this.random.nextFloat() * (float) (Math.PI * 2.0D);
             this.oRoll = this.roll;

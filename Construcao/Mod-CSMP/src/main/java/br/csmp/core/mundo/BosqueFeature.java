@@ -90,7 +90,8 @@ public class BosqueFeature extends Feature<NoneFeatureConfiguration> {
                 }
                 int olhos = 2 + r.nextInt(4);
                 for (int o = 0; o < olhos; o++) {
-                BlockPos pos = new BlockPos(x, base + 1 + r.nextInt(14), z);
+                // olhos na parte de baixo do tronco (a altura dos olhos de quem passa): 1 a 6 blocos, mais perto do chao
+                BlockPos pos = new BlockPos(x, base + 1 + Math.min(r.nextInt(6), r.nextInt(6)), z);
                 if (!nivel.getBlockState(pos).is(Blocks.BIRCH_LOG)) {
                     continue;
                 }

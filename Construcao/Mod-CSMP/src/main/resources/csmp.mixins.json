@@ -8,7 +8,8 @@
     "BiomeSourceMixin"
   ],
   "client": [
-    "ClientLevelMixin"
+    "ClientLevelMixin",
+    "FogRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
