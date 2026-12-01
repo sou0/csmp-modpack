@@ -1,0 +1,32 @@
+[sky]
+	#Draw the weather's own clouds, which drift with the wind and gather into storms, in place of
+	#vanilla's flat cloud layer. A shader pack that draws its own clouds keeps them, darkened by the rain.
+	stormClouds = true
+	#Under a shader pack, a sky that is overcast wherever it rains: the pack is told the rain is full as
+	#soon as it really rains where you stand, as vanilla's one weather tells it, and draws its cloud
+	#cover, darkness and wet ground from that. Off, it is told how hard it rains, and a steady rain
+	#is half a sky of cloud. The rain itself follows how hard it rains either way.
+	shaderOvercast = true
+	#How far the wind may drive the rain aslant: the most a drop moves sideways for each block it falls
+	#(0.35 is about 20 degrees, in a gale; 0 keeps it upright).
+	# Default: 0.35
+	# Range: 0.0 ~ 1.0
+	rainSlant = 0.35
+
+[rivers]
+	#Foam on the rivers where they come down a step, and a little on fast water and in rain.
+	riverFoam = true
+	#Draw the foam as a sheet lying on the water, thick at the foot of a fall and drawn out down the
+	#current, in place of foam particles. Off, the foam is particles, as before.
+	riverFoamSheet = true
+	#Leaves and bits of twig drifting down the rivers, more under trees and in wind and rain.
+	riverDebris = true
+
+[sound]
+	#How many sounds the game may stream at once: long loops, music and records. Vanilla keeps eight, and
+	#a pack with ambience, music and weather mods fills them, after which a new loop -- the rain's, the
+	#wind's -- is not heard at all. Taken from the plain sounds, of which there are some 240. 8 is vanilla.
+	#Takes effect when the sound engine starts (on launch, or F3+T).
+	# Default: 16
+	# Range: 8 ~ 32
+	soundStreams = 16

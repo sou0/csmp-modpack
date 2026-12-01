@@ -1,4 +1,7 @@
 {
+  "fletcherstrestle": {
+    "steam_box": true
+  },
   "minecraft": {
     "item_storage.show_name_amount": 5,
     "furnace": true,
@@ -52,6 +55,9 @@
     "painting": true,
     "chiseled_bookshelf": true
   },
+  "ars_nouveau": {
+    "mob_jar": true
+  },
   "malisisdoorsreborn": {
     "door_access": true
   },
@@ -66,9 +72,6 @@
     "entity": true,
     "entity_variant": true
   },
-  "stagecoach": {
-    "coach": true
-  },
   "jade": {
     "coordinates.rel": false,
     "registry_name.special": false,
@@ -80,17 +83,19 @@
     "block_properties": false,
     "mod_name": true
   },
+  "ftbechoes": {
+    "block": true,
+    "entity": true
+  },
   "exposure_space": {
     "analyzer": true
   },
-  "corpse": {
-    "corpse": true
+  "occultism": {
+    "foliot": true,
+    "sacrificial": true
   },
   "item_descriptions": {
     "block_descriptions": true,
     "entity_descriptions": true
-  },
-  "balm": {
-    "jade": true
   }
 }

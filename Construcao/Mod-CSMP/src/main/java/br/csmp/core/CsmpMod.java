@@ -26,6 +26,7 @@ public class CsmpMod {
         CsmpRegistro.BLOCOS_ENTIDADE.register(modBus);
         CsmpRegistro.ITENS.register(modBus);
         br.csmp.core.vazio.PassoParticula.TIPOS.register(modBus);
+        br.csmp.core.mundo.NevoaParticula.TIPOS.register(modBus);
         modBus.addListener(CsmpNetwork::register);
         modBus.addListener(CsmpMod::atributos);
         modBus.addListener(CsmpMod::abas);
@@ -74,6 +75,7 @@ public class CsmpMod {
             event.accept(CsmpRegistro.ITEM_TERRA_NEGRA.get());
             event.accept(CsmpRegistro.ITEM_BASE_ESTATUA.get());
             event.accept(CsmpRegistro.ITEM_MINERIO_SCULK.get());
+            event.accept(CsmpRegistro.FRAGMENTO_SCULK.get());
         }
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(CsmpRegistro.PECA_RACHADA.get());

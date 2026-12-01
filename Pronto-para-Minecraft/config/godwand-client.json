@@ -8,6 +8,12 @@
   "atomicCutscene": true,
   "fugaCutscene": true,
   "gateCutscene": true,
+  "blueRedThirdPerson": false,
+  "purpleCutscene": true,
+  "soundVolume": 1.0,
+  "skillHud": true,
+  "bareHand": true,
+  "redRecoil": true,
   "cameraShake": 1.0,
   "bloomStrength": 0.85,
   "bloomDownsample": 4

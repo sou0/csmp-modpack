@@ -6,4 +6,4 @@
 #This setting does not disable darkness or allow players without the matching mod to join.
 # Default: 200
 # Range: 20 ~ 1200
-statusTimeoutTicks = 1200
+statusTimeoutTicks = 200

@@ -160,6 +160,8 @@ public final class CsmpRegistro {
 
     public static final DeferredItem<BlockItem> ITEM_BASE_ESTATUA = ITENS.registerSimpleBlockItem(BASE_ESTATUA);
     public static final DeferredItem<BlockItem> ITEM_MINERIO_SCULK = ITENS.registerSimpleBlockItem(MINERIO_SCULK);
+    /** O que o minerio sculk solta ao ser quebrado (sem toque de seda). */
+    public static final DeferredItem<Item> FRAGMENTO_SCULK = ITENS.registerSimpleItem("fragmento_sculk");
     public static final DeferredItem<Item> PECA_RACHADA = ITENS.registerSimpleItem("peca_rachada");
     public static final DeferredItem<br.csmp.core.sanidade.VendaItem> VENDA = ITENS.register("venda",
             () -> new br.csmp.core.sanidade.VendaItem(new Item.Properties().stacksTo(1)));

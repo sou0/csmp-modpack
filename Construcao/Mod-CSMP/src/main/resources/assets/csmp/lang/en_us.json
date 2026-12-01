@@ -51,5 +51,6 @@
   "gui.csmp.ritual.modo_amuleto": "The amulet will be offered.",
   "gui.csmp.ritual.modo_troca": "No amulet: you take the place of whoever returns.",
   "subtitles.csmp.paranoia.sussurros": "Whispers",
-  "item.csmp.removedor": "Remover (admin)"
+  "item.csmp.removedor": "Remover (admin)",
+  "item.csmp.fragmento_sculk": "Sculk Fragment"
 }

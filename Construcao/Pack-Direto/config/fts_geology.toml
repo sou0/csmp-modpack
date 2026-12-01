@@ -81,7 +81,7 @@
 	#keeps the work bounded and means nothing runs during world creation at all.
 	# Default: 16
 	# Range: 1 ~ 256
-	retrogenChunksPerTick = 2
+	retrogenChunksPerTick = 16
 	#Master switch for retroactive generation into existing chunks.
 	retrogenEnabled = true
 	#SAFETY: generation never touches blocks at or above this Y. Protects builds.

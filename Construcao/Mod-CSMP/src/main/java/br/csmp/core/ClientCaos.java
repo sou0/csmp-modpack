@@ -23,6 +23,11 @@ public final class ClientCaos {
 
     private ClientCaos() {}
 
+    /** Caos atual do mundo (0 a 100), ou -1 se o servidor ainda nao mandou. */
+    public static int valor() {
+        return caos;
+    }
+
     public static void set(int valor) {
         caos = valor;
     }

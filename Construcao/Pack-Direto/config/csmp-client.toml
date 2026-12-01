@@ -1,0 +1,2 @@
+#Mostra as nuvens (e as nuvens 3D do Create: Skys) na dimensao Vazio. Padrao: desligado.
+nuvensNoVazio = false

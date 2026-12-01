@@ -1,9 +1,9 @@
 [interactions]
 	#Reach for your belt pouch when the player inventory opens.
 	inventory = true
-	#Swing a worn or held Sophisticated Backpack round to open it.
+	#Swing a worn or held backpack (Sophisticated Backpacks, Better Inventory) round to open it.
 	wornBackpack = true
-	#Lean over a placed Sophisticated Backpack to open it.
+	#Lean over a placed backpack (Sophisticated Backpacks, Better Inventory) to open it.
 	placedBackpack = true
 	#Open chests, ender chests and barrels in 3D: lean in, lift the lid, and move things between its compartments and your bag. Off in the WINDOW style.
 	chests = true
@@ -14,7 +14,7 @@
 [bag]
 	#WINDOW: pouch + normal window. FULL_3D: items lie in the bag in 3D. SEMI_3D: the panel lies flat in the bag. HYBRID: normal window beside the bag.
 	#Allowed Values: WINDOW, FULL_3D, SEMI_3D, HYBRID
-	inventoryStyle = "WINDOW"
+	inventoryStyle = "FULL_3D"
 	#Size of the bag on screen in the 3D styles.
 	# Default: 1.0
 	# Range: 0.7 ~ 1.5
@@ -77,6 +77,9 @@
 	#What to do when a window opens in a third-person view (including Shoulder Surfing).
 	#Allowed Values: SWITCH_TO_FIRST_PERSON, SKIP_ANIMATION
 	thirdPerson = "SWITCH_TO_FIRST_PERSON"
+	#How the arms are drawn when Cinematic Interactions is not installed. With it installed, its own arm style is used.
+	#Allowed Values: STRAIGHT, BENT, FLOATING
+	armStyle = "STRAIGHT"
 
 [presentation]
 	#Volume of the cloth, leather and buckle sounds.

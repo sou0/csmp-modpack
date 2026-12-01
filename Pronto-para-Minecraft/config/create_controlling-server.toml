@@ -6,3 +6,10 @@ maxElementsPerPanel = 64
 # Default: 200
 # Range: 1 ~ 1200
 maxPulseTicks = 200
+#Whether components cost materials to mount.
+#false: every component is free, in survival too. Parts paid for earlier still give their items back.
+componentsCostMaterials = true
+#What sneak + wrench does to a console.
+#false: picks the console up, as on any Create block.
+#true: opens the Console Designer instead (break the console to pick it up; it keeps its design).
+sneakWrenchOpensDesigner = false

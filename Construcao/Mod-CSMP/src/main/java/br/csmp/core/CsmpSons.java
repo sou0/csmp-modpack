@@ -26,6 +26,11 @@ public final class CsmpSons {
     public static final DeferredHolder<SoundEvent, SoundEvent> SANTUARIO_TROCA = som("santuario.troca");
     /** Sussurros da paranoia (audio mandado pelo lider, sounds/paranoia/sussurros.ogg). */
     public static final DeferredHolder<SoundEvent, SoundEvent> PARANOIA_SUSSURROS = som("paranoia.sussurros");
+    /** Musicas das fases do caos do mundo (fase 1: 25-49%, 2: 50-74%, 3: 75-99%, 4: 100%). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CAOS_FASE1 = som("caos.fase1");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CAOS_FASE2 = som("caos.fase2");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CAOS_FASE3 = som("caos.fase3");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CAOS_FASE4 = som("caos.fase4");
 
     private CsmpSons() {}
 

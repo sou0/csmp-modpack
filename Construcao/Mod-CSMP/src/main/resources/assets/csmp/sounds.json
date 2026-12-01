@@ -157,5 +157,37 @@
         "stream": false
       }
     ]
+  },
+  "caos.fase1": {
+    "sounds": [
+      {
+        "name": "csmp:caos/fase1",
+        "stream": true
+      }
+    ]
+  },
+  "caos.fase2": {
+    "sounds": [
+      {
+        "name": "csmp:caos/fase2",
+        "stream": true
+      }
+    ]
+  },
+  "caos.fase3": {
+    "sounds": [
+      {
+        "name": "csmp:caos/fase3",
+        "stream": true
+      }
+    ]
+  },
+  "caos.fase4": {
+    "sounds": [
+      {
+        "name": "csmp:caos/fase4",
+        "stream": true
+      }
+    ]
   }
 }

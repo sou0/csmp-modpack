@@ -1,0 +1,13 @@
+{
+  "comentario": "Itens da estatua, UM de cada vez, na ordem certa. No minimo 4. As partes aparecem na ordem: pernas, torso, bracos, cabeca.",
+  "passos": [
+    "minecraft:stone",
+    "minecraft:bone",
+    "minecraft:smooth_stone",
+    "minecraft:golden_apple",
+    "minecraft:cobblestone",
+    "minecraft:blaze_rod",
+    "minecraft:skeleton_skull",
+    "minecraft:fermented_spider_eye"
+  ]
+}

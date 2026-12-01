@@ -1,7 +1,11 @@
 {
-  "cooldownDefaultsVersion": 1,
+  "cooldownDefaultsVersion": 3,
   "cooldownMultiplier": 1.0,
   "damageMultiplier": 1.0,
+  "terrainDamage": true,
+  "pvp": true,
+  "spellTargets": "no_pets",
+  "disabledSkills": [],
 
   "spatialPathCooldownTicks": 20,
 
@@ -49,6 +53,31 @@
   "gateSkyCircles": 220,
   "gateTerrainDamage": true,
   "gateCraterRadius": 3,
+
+  "blueCooldownTicks": 60,
+  "redCooldownTicks": 80,
+  "purpleCooldownTicks": 1200,
+  "blueReadyDamage": 50.0,
+  "blueReadyKills": 3,
+  "blueCoreDamage": 20.0,
+  "bluePullRadius": 8,
+  "blueEatRadius": 5,
+  "blueChargeTicks": 160,
+  "blueAnchorTicks": 160,
+  "redChargeTicks": 50,
+  "redDamage": 500.0,
+  "redRange": 100,
+  "redTunnelRadius": 2,
+  "redCraterRadius": 5,
+  "purpleRadius": 48,
+  "purpleDamage": 9999.0,
+  "blueTerrainDamage": true,
+  "redTerrainDamage": true,
+  "purpleTerrainDamage": true,
+  "smallPurple": true,
+  "smallPurpleStrength": 1.0,
+  "purpleAssist": 2.0,
+  "purpleNeedsFullRed": true,
 
   "dimensionBlacklist": []
 }

@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "bindings": {
+    "quick.shield": "key.keyboard.h",
+    "quick.wall": "key.keyboard.j",
+    "quick.platform": "key.keyboard.k"
+  },
+  "muted": []
+}

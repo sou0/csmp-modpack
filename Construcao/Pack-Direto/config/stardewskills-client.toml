@@ -1,0 +1,20 @@
+[skillHud]
+	visible = true
+	showXpPopups = true
+	# Default: 70
+	# Range: 0 ~ 100
+	opacityPercent = 70
+	#Allowed Values: TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT
+	anchor = "TOP_LEFT"
+	#Distance from the selected horizontal edge, in GUI pixels.
+	# Default: 8
+	# Range: 0 ~ 1000
+	xOffset = 8
+	#Distance from the selected vertical edge, in GUI pixels.
+	# Default: 8
+	# Range: 0 ~ 1000
+	yOffset = 8
+	#Space between skill bars in GUI pixels.
+	# Default: 2
+	# Range: 0 ~ 20
+	barGap = 2

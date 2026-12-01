@@ -1,0 +1,16 @@
+#How your miner allay shows the vein it's mining, through walls: an outline round its blocks in the ore's
+#colour (the block it's at bright), a ping marker over the middle of the vein, both, or nothing.
+#Allowed Values: OUTLINE, PING, BOTH, OFF
+minerMarker = "OUTLINE"
+#Your arm reaches out in first person when you pat, feed or hand something to an allay, and the allay plays
+#its side in step with it. Off: the game's own hand, and allays react to you the short way of old.
+firstPersonArmMoves = true
+#Where tooltips show on the mod's screens, so they don't cover what you're looking at: centred at the top of the
+#screen, down its left side, or by the mouse as in the rest of the game.
+#Allowed Values: TOP, LEFT, MOUSE
+tooltipSpot = "LEFT"
+#How far off (blocks) a builder's planned building shows as a see-through ghost. Lower it if a big one slows
+#your game down, more so with shaders. Its outline box always shows.
+# Default: 16
+# Range: 8 ~ 64
+ghostRange = 16

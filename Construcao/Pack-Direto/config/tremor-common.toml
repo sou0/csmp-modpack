@@ -10,27 +10,27 @@ difficulty = "NORMAL"
 [shape]
 	#A: height of the bump
 	# Default: 2.0
-	# Range: 0.1 ~ 8.0
+	# Range: 0.1 ~ 128.0
 	amplitude = 2.0
 	#Half-length ahead of the bump (smaller = steeper front)
 	# Default: 1.6
-	# Range: 0.25 ~ 16.0
+	# Range: 0.25 ~ 256.0
 	sigmaFront = 1.6
 	#Half-length behind the bump
 	# Default: 2.6
-	# Range: 0.25 ~ 16.0
+	# Range: 0.25 ~ 256.0
 	sigmaBack = 2.6
 	#Half-width of the bump
 	# Default: 2.2
-	# Range: 0.25 ~ 16.0
+	# Range: 0.25 ~ 256.0
 	sigmaSide = 2.2
 	#L: how far behind the bump the trailing depression sits
 	# Default: 4.0
-	# Range: 0.0 ~ 32.0
+	# Range: 0.0 ~ 512.0
 	trailLag = 4.0
 	#Length of the trailing depression
 	# Default: 3.0
-	# Range: 0.25 ~ 16.0
+	# Range: 0.25 ~ 256.0
 	trailSigma = 3.0
 	#k: depth of the trailing depression relative to A
 	# Default: 0.3
@@ -306,7 +306,7 @@ difficulty = "NORMAL"
 	#A DORMANT entity wanders no closer than this to any player (not a
 	#spectator); nor does one seeking at the top of its anger (AWAKENING) with no sound to go
 	#for, to any player it could take (alive, in survival mode), and its way there passes none
-	#of them within awakening.reachDistance. ALERT and HUNTING wandering keeps this distance
+	#of them within awakening.catchDistance. ALERT and HUNTING wandering keeps this distance
 	#only with wanderKeepAway. In every stage a wander point counts as seen by the nearest
 	#player (and is preferred, so that the bump is seen) only this far or farther from the
 	#eye; a nearer one is not preferred and can only be picked at random among the others.
@@ -456,6 +456,16 @@ difficulty = "NORMAL"
 		#After 3 stalactites missed such a player (or after 10 s without a ceiling) it builds the
 		#pillar up to them out of the ground around it, a rough heap at least 3 wide, and comes up
 		buildUp = true
+		#Whether it eats its way through blocks to a player it heard behind them (walled in, in a
+		#house; a frenzy's player up on sand): a few blocks at a time, never one a player cannot break,
+		#the mod's own or in the spawn protection. Off: it eats nothing; at a wall it goes round or
+		#waits, as at bedrock
+		eatBlocks = true
+		#Whether that eating takes blocks that hold things too (a chest, a barrel, a furnace, a
+		#hopper, a shulker box: any block with a block entity, other mods' storage and machines too):
+		#the block as Silk Touch takes it and all it held go into the belly. Off: such a block stands
+		#in its way as bedrock does, and only the blocks round it are eaten
+		eatContainers = true
 
 	#A naturally spawned entity leaves (sinks and disappears) when no player was near for
 	#farSeconds, or nothing happened (no sound heard while DORMANT) for quietSeconds; while
@@ -520,6 +530,16 @@ difficulty = "NORMAL"
 	# Default: 90
 	# Range: 5 ~ 3600
 	frenzySeconds = 90
+	#Whether the trap catches tremors: a thumper's strike over a node passes into it through a
+	#tremor pressed against the node and pulls it in (tears one off a merged one, breaks on a huge
+	#one). Off: a strike only goes into the ground, as one beside no node (still heard, still
+	#calling tremors up), and a node catches nothing; one holding some already keeps them
+	trap = true
+	#How many tremors a node of the trap holds, counted by mass (a merged one of three
+	#takes three places); one more and it bursts
+	# Default: 8
+	# Range: 1 ~ 64
+	nodeCapacity = 8
 
 #Natural spawn: the entity appears by itself in the distance
 [spawn]
@@ -587,29 +607,16 @@ difficulty = "NORMAL"
 	# Default: 48
 	# Range: 1 ~ 1024
 	attempts = 48
-	#No natural spawn within spacing of where a naturally spawned entity left, for
-	#this long after (seconds)
+	#No natural spawn within 500 blocks of where a naturally spawned entity left,
+	#for this long after (seconds)
 	# Default: 600
 	# Range: 0 ~ 86400
 	cooldownSeconds = 600
-	#A dimension can have several entities, one for each part of the world where players
-	#are: none appears by itself within this distance (blocks) of another one, nor of where
-	#one has just left or gone deep after an Awakening. A command spawn this near another
-	#replaces it
-	# Default: 500
-	# Range: 64 ~ 100000
-	spacing = 500
 	#At most this many entities appear by themselves in a dimension at once (1: one
 	#for the whole dimension, as before 1.1.0)
 	# Default: 4
 	# Range: 1 ~ 64
 	maxEntities = 4
-	#Two entities that come this near each other (blocks, horizontally) do not stay
-	#so: the calmer one gives way, turning away, calming down and sinking into the ground;
-	#0 = off
-	# Default: 100
-	# Range: 0 ~ 10000
-	crowdDistance = 100
 	#A player's first spawn check comes this long after the player enters the
 	#dimension: joining, the server starting, changing dimension (seconds)
 	# Default: 60
@@ -620,7 +627,9 @@ difficulty = "NORMAL"
 	# Default: 32
 	# Range: 0 ~ 1024
 	protectionRadius = 32
-	#Whether the entity appears by itself in peaceful difficulty too
+	#Whether the entity comes in peaceful difficulty too, by itself and when called.
+	#Off: on peaceful none comes in any way (a thumper, a tremor's call, shards, a lair's
+	#raid and its ticks) and those about sink into the ground
 	allowPeaceful = false
 	#Whether the entity appears by itself only in caves: under the ground where
 	#no light of the sky reaches, however dark it is (not under an overhang or a tree at
@@ -630,6 +639,28 @@ difficulty = "NORMAL"
 	#spawn (the vanilla rule: no torch light, night or deep shade). Only in dimensions with
 	#a sky
 	darkOnly = false
+	#Horror mode, for filming and short play: the entity comes three times as often (the
+	#chance three times higher, the pauses after it left or went deep a third as long)
+	horror = false
+	#Smooth start of its development: in a young world it appears by itself only near the
+	#bottom of the world (on day 0 within 16 blocks of it), and that height rises 16 blocks a
+	#day until on day 7 it is grown and appears anywhere. A player above the height it has
+	#risen to gets only signs of it: a low rumble from below, and once it is near, the ground
+	#trembling underfoot. One that came up down there is reluctant to climb: what it hears from
+	#above that height reaches it a third as loud, so only a lot of noise up there draws it, and
+	#once it comes it attacks as anywhere. The days are the world's, as F3 shows them
+	smoothStart = false
+	#None appears by itself within this distance (blocks) of another one, and a
+	#command spawn this near another replaces it; 0 = off: several may be about together
+	# Default: 0
+	# Range: 0 ~ 100000
+	distanceBetween = 0
+	#Two entities that come this near each other (blocks, horizontally) do not stay
+	#so: the calmer one gives way, turning away, calming down and sinking into the ground;
+	#0 = off
+	# Default: 0
+	# Range: 0 ~ 10000
+	giveWayDistance = 0
 
 #The hollow: a copy of the terrain around a swallowed player in the dimension tremor:hollow,
 #where the Awakening is played out
@@ -671,6 +702,16 @@ difficulty = "NORMAL"
 	# Default: 3
 	# Range: 0 ~ 15
 	playerLight = 3
+	#The trap may come up among a hollow's events: a mouth lying in the floor of a way that
+	#bites one who steps on it and shuts for good on a thing thrown onto it
+	trap = true
+	#A hollow has as many hearts as tremors merged into the one that took the player
+	#(1 to 4), all to be broken; false: always one
+	heartsByMass = true
+	#Each heart broken while others are left adds this much time (seconds)
+	# Default: 20.0
+	# Range: 0.0 ~ 600.0
+	heartBonusSeconds = 20.0
 
 	#The level inside the hollow: the node to destroy, the edges closing in, walls that
 	#move, ground that pulls in a player who stands still
@@ -759,11 +800,6 @@ difficulty = "NORMAL"
 		# Default: 3
 		# Range: 0 ~ 64
 		wallShifts = 3
-		#A player who stays within a quarter of a block for this long is standing still,
-		#and the ground under the player starts to soften (seconds)
-		# Default: 3.0
-		# Range: 0.5 ~ 60.0
-		stillSeconds = 3.0
 		#How long the softening takes to pull a player who keeps standing on it in over
 		#the eyes: the defeat (seconds)
 		# Default: 10.0
@@ -792,6 +828,11 @@ difficulty = "NORMAL"
 		# Default: 12
 		# Range: 4 ~ 200
 		beatFastTicks = 12
+		#A player who stays within a quarter of a block for this long is standing still,
+		#and the ground under the player starts to soften (seconds)
+		# Default: 5.0
+		# Range: 0.5 ~ 60.0
+		standStillSeconds = 5.0
 
 #The Awakening: at the top of its anger the entity seeks a player, and once it has
 #reached one it becomes the whole area around that player; the player escapes by leaving
@@ -804,15 +845,9 @@ difficulty = "NORMAL"
 	# Default: 35
 	# Range: 1 ~ 600
 	seekSeconds = 35
-	#The Awakening starts once the bump of the seeking entity is this close to a
-	#player in survival mode (blocks, horizontally, and at most 5 blocks above or below the
-	#feet); the zone is around that player
-	# Default: 8.0
-	# Range: 1.0 ~ 32.0
-	reachDistance = 8.0
 	#The seeking entity searches only this far around the last sound it heard
 	#(blocks; behavior.huntSearchRadius applies while hunting). So a player who makes a noise,
-	#then gets quietly a little more than searchRadius + reachDistance (12) blocks away from
+	#then gets quietly a little more than searchRadius + catchDistance (7) blocks away from
 	#it before the entity is there, not toward the entity coming for it, and keeps still, is
 	#not found; with nothing to go for the entity roams away from the players
 	#(behavior.minWanderDistance)
@@ -837,8 +872,8 @@ difficulty = "NORMAL"
 	# Default: 50
 	# Range: 1 ~ 600
 	swallowTicks = 50
-	#After an Awakening the entity has gone deep: no natural spawn within
-	#spawn.spacing of it for this long (seconds)
+	#After an Awakening the entity has gone deep: no natural spawn within 500
+	#blocks of it for this long (seconds)
 	# Default: 3600
 	# Range: 0 ~ 604800
 	cooldownSeconds = 3600
@@ -882,6 +917,19 @@ difficulty = "NORMAL"
 	#no leaves shaken down, no block broken by a stalactite (the tremor's or a stalactite
 	#crawler's). Off: a player who builds where they were born is not safe either
 	spawnProtection = false
+	#The Awakening starts once the bump of the seeking entity is this close to a
+	#player in survival mode (blocks, horizontally, and at most 5 blocks above or below the
+	#feet) with nothing solid between them: its hill touches the player (a merged one's as
+	#much farther as its hill is wider); the zone is around that player
+	# Default: 3.0
+	# Range: 1.0 ~ 32.0
+	catchDistance = 3.0
+	#The players see a crater cave in this many ticks at a time: what it changed in
+	#them reaches them at once, in one place of it, so their game redraws each piece of the
+	#world there once, not every tick (their FPS while it is dug). 1: every tick
+	# Default: 2
+	# Range: 1 ~ 10
+	craterSendTicks = 2
 
 #The ambush: in ALERT or HUNTING, on a floor with at least four blocks of ground under it, the
 #entity may lie in wait for a player who is coming and does not see it: it stops, its bump
@@ -1045,3 +1093,189 @@ difficulty = "NORMAL"
 	# Default: -15.0
 	# Range: -100.0 ~ 0.0
 	loudDb = -15.0
+
+#The belly's ending: the shore of the oil after the Depth
+[belly]
+	#Caches of old loot on the shore at every ending, beside those holding the
+	#player's own things: stains of the oil with what earlier victims carried in them (invented
+	#loot, never a real player's things); 0 = none
+	# Default: 3
+	# Range: 0 ~ 8
+	oldCaches = 3
+
+#The call: a tremor that has hunted (or sought) this long in a row without taking anyone stands,
+#calls with a long low sound and a wide slow ring, and one more tremor comes and flows into
+#it; again after as long, until it is huge
+[summon]
+	#Whether a tremor long hunting calls
+	enabled = true
+	#Seconds at HUNTING or above in a row before it calls (and between calls)
+	# Default: 45.0
+	# Range: 5.0 ~ 3600.0
+	afterSeconds = 45.0
+	#The count holds (not lost) while the tremor has heard nothing for longer than this,
+	#and runs on when it hears again: slipping away quietly stops the call
+	# Default: 8.0
+	# Range: 1.0 ~ 600.0
+	quietSeconds = 8.0
+
+#The trial: the wasteland, the Depth and its tunnels, the belly's ending
+[trial]
+	#Whether being taken in the trial (by the wave, the Depth's creature, the oil) is the
+	#game's own death of the player: what they carry goes into the belly's store and waits for
+	#them in the lamp room on their next run, and only a totem of undying saves. Off (for
+	#testing): being taken sends the player home unharmed, running out of air too
+	realDeath = true
+
+#Lairs. Where a player is taken into the trial a pool of black oil stays in the world. If the player
+#wins, it draws back into the ground and the place is cleansed of tremors for a while. If the
+#player dies there, it stays and grows into a lair, stage by stage: the black spreads, the
+#ground sinks into a crater, tremors gather. Its pool is a way back into the trial, and only
+#winning a run entered through it ends it
+[lair]
+	#Whether a death in the trial leaves a lair. Off: the pool of a death just draws back
+	#into the ground, and the lairs already in the world stay as they are, growing no more
+	enabled = true
+	#How far the darkened ground of a full-grown lair reaches from its middle (blocks). It
+	#is ragged: only its longest tongues reach this far (with spatters a few blocks beyond), most
+	#of its edge lies at about four fifths of it, none nearer than seven tenths. The black of
+	#the oil itself keeps to the middle, about a quarter of that; round it the ground is soaked dark
+	#to about two thirds of it, and from there to the edge only damp
+	# Default: 28.0
+	# Range: 4.0 ~ 48.0
+	stainRadius = 28.0
+	#Whether the ground of a lair sinks into a crater (real blocks, dug as the crater of a
+	#defeat is, and taking what that one takes: everything but protected and unbreakable blocks).
+	#Off: a lair is only its black, its pool and its tremors
+	crater = true
+	#Radius of the crater of a full-grown lair (blocks; its rim lies up to a quarter
+	#nearer or farther by direction). It opens small at the lair's second stage and is dug
+	#wider and deeper at each stage after
+	# Default: 8
+	# Range: 1 ~ 24
+	craterRadius = 8
+	#Depth of the crater of a full-grown lair at its middle (blocks)
+	# Default: 8
+	# Range: 1 ~ 40
+	craterDepth = 8
+	#The earth dug out of the crater lies round its rim in a few uneven heaps with gaps
+	#between them, which is what shows a lair from far off on level ground: how high the highest is
+	#at the last stage (blocks; lower at the stages before; real blocks, left as the land is when the
+	#lair ends; 0 = none). At its first stage, before there is a crater, the ground heaves up round
+	#its oil in a few lumps seven tenths as high (at least two and a half)
+	# Default: 5
+	# Range: 0 ~ 8
+	moundHeight = 5
+	#How many stages a lair grows through after the death. At the first the pool only spreads
+	#and becomes the way back; from the second on the crater opens and tremors come; at the last
+	#it is full-grown
+	# Default: 4
+	# Range: 1 ~ 8
+	stages = 4
+	#How long each stage takes (minutes of game time; 20 is one Minecraft day). The
+	#black spreads all through a stage; the crater of a stage is dug when the stage begins. With
+	#the defaults a lair is full-grown four Minecraft days after the death
+	# Default: 20.0
+	# Range: 0.1 ~ 1440.0
+	stageMinutes = 20.0
+	#How many tremors may gather at a full-grown lair (fewer at the earlier stages, none at
+	#the first), the big one not counted. They keep round it instead of roaming off, and do not
+	#keep apart from each other there. 0 = none are drawn
+	# Default: 3
+	# Range: 0 ~ 12
+	tremors = 3
+	#While fewer tremors than that are at a lair and a player is within drawDistance of
+	#it, one more rises out of its black this often (seconds)
+	# Default: 40
+	# Range: 1 ~ 3600
+	riseSeconds = 40
+	#How strongly a lair draws tremors: a calm tremor within this distance of a lair
+	#(blocks) wanders to it and keeps round it
+	# Default: 96.0
+	# Range: 16.0 ~ 512.0
+	drawDistance = 96.0
+	#A full-grown lair has a big tremor of this mass that keeps to its middle and does not
+	#divide while it is there (4 is a huge one: its hill 5 blocks high and 11 across). 0 = none
+	# Default: 4
+	# Range: 0 ~ 9
+	bigMass = 4
+	#How many lairs a world may hold at once, in all its dimensions
+	# Default: 3
+	# Range: 0 ~ 64
+	maxLairs = 3
+	#What a death does once the world holds that many. NO_NEW: no new lair, that pool just
+	#draws back into the ground. REPLACE_OLDEST: the oldest lair ends (its black draws back, its
+	#tremors scatter, its crater stays) and the new one begins
+	#Allowed Values: NO_NEW, REPLACE_OLDEST
+	pastLimit = "NO_NEW"
+	#After a win the place of the pool is cleansed: no tremor rises by itself within
+	#this distance of it (blocks), and one that comes this near sinks away
+	# Default: 160.0
+	# Range: 0.0 ~ 2048.0
+	cleansedDistance = 160.0
+	#...for this long after the win (minutes of game time; 60 is three Minecraft days)
+	# Default: 60.0
+	# Range: 0.0 ~ 14400.0
+	cleansedMinutes = 60.0
+	#A player whose feet have sunk this far under the surface of a lair's oil (blocks) is
+	#taken into the trial again. Its deep columns are dug at least this deep, its middle a block
+	#deeper
+	# Default: 2.0
+	# Range: 1.0 ~ 4.0
+	sinkDepth = 2.0
+
+#Lairs in the world. They come with the world's generation, deep under ground nobody has been to
+#(/locate structure tremor:lair finds them): a torn mouth, a long descent, and a string of caves joined by winding passages,
+#nests of ticks on their floors, walls and roofs; in the last and deepest cave its heart,
+#veins running from it to every nest. Signs show over it, the seismograph points to its mouth.
+#Touching the heart starts a raid: waves of ticks, and the grip on the heart to break away
+#tentacle by tentacle; the one who breaks it takes the node and runs out as the lair closes
+[worldLair]
+	#Whether lairs come in the world by themselves: with the world's generation, and by chance
+	#if chance is above 0 (the commands make them all the same). Off: no new ones, in new chunks
+	#nor near players; those already in the world (in chunks generated before) stay and live on
+	enabled = true
+	#How often each player in the overworld is looked at for a lair to form near them
+	#(minutes of game time)
+	# Default: 10.0
+	# Range: 0.1 ~ 1440.0
+	checkMinutes = 10.0
+	#The chance at each look that one forms near a player, if none is near yet and the ground
+	#there suits. 0: lairs come only with the world's generation (structure tremor:lair, in chunks
+	#generated from now on), never by a player's base; above 0, also by chance near players, old
+	#worlds too (as before 2.0's world lairs became a structure)
+	# Default: 0.0
+	# Range: 0.0 ~ 1.0
+	chance = 0.0
+	#No lair forms within this many blocks of another
+	# Default: 400
+	# Range: 64 ~ 10000
+	spacing = 400
+	#How many caves a lair has, the heart's among them (some 30 blocks of way more a cave)
+	# Default: 5
+	# Range: 2 ~ 8
+	chambers = 5
+	#How many nests of ticks lie round the heart
+	# Default: 5
+	# Range: 2 ~ 8
+	sleepers = 5
+	#How many nests of ticks lie in each of the other caves, beside the way through
+	# Default: 2
+	# Range: 0 ~ 4
+	sentries = 2
+	#How many dead-end pockets with a cache of what the creature swallowed lie off the passages
+	# Default: 3
+	# Range: 0 ~ 6
+	caches = 3
+	#After the raid no tremor rises near the lair for this long (Minecraft days)
+	# Default: 10.0
+	# Range: 0.0 ~ 365.0
+	cleansedDays = 10.0
+	#...within this many blocks of it
+	# Default: 96
+	# Range: 0 ~ 1024
+	cleansedDistance = 96
+	#Experimental. How a block broken in a living lair's heart cave comes back: off, it slides
+	#back in hunting for its look, as it always has (27 ticks); on, the lair's vine fills it, its walls
+	#first, and turns into it (43 ticks; heavier on the client when a block is broken)
+	vineMending = false

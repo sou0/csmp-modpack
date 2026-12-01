@@ -2,12 +2,14 @@
 [render]
 	#One switch for weaker computers: LOW draws a third of the block copies within half the
 	#distance, with no fine tremble and no dust; MEDIUM two thirds within three quarters;
-	#HIGH everything as set below
+	#HIGH everything as set below. So too the wasteland's wave and the ring round its lake:
+	#drawn within half or three quarters of the distance HIGH draws them at, with a third or
+	#two thirds of the copies
 	#Allowed Values: LOW, MEDIUM, HIGH
 	quality = "HIGH"
 	#Upper bound of block copies drawn per frame; the rest is skipped
 	# Default: 1500
-	# Range: 0 ~ 20000
+	# Range: 0 ~ 500000
 	maxDeformedBlocks = 1500
 	#The same bound while the ground of an Awakening zone is drawn,
 	#where all of it in view breathes; the nearest is kept, and it lowers smoothly towards
@@ -25,6 +27,12 @@
 	#warp: every vertex moved by the height at that vertex, a smooth mound
 	#Allowed Values: BLOCKS, WARP
 	style = "BLOCKS"
+	#How far off the Depth's creature is drawn (blocks): 0 = as far as one
+	#sees in its water (twice that in a shader pack's own fog); nearer for weaker computers,
+	#farther for a film (far costs frames)
+	# Default: 0
+	# Range: 0 ~ 1000
+	depthCreatureDistance = 0
 
 #Visible effects of the entity's behaviour
 [effects]
@@ -47,6 +55,48 @@
 	# Default: 5.5
 	# Range: 2.0 ~ 32.0
 	hollowFogDistance = 5.5
+	#In the hollow, signs of the ways out for one who pays attention: the beats of the
+	#node run along the passages from it (walk against them to reach it), and the dust drifts
+	#into the mouth of the escape tunnel on a faint draught. Off: the hollow as it was before
+	#2.0, every beat's ring moving all the ground round straight out from its heart
+	hollowSigns = true
+	#With the signs on, each beat's light is also painted on the floor of the passages
+	#as red pixels (off: the wave of the ground alone shows the way)
+	hollowPulsePaint = false
+	#With the signs on, each beat also sends a wave of the ground along the passages
+	#(the blocks lift and settle as it passes; off: the ground only heaves slowly by itself)
+	hollowWave = false
+	#Short hints over the hotbar the first time in a game one meets the hollow, a lair's raid and
+	#its escape, for a player who has read nothing about the mod
+	hints = false
+	#The first time one stands 5 s at a membrane of flesh across a way in the hollow without
+	#cutting it, a hint in the air at its edge says what cuts it. It turns itself off once shown
+	#(or once one cuts a membrane); turn it on to see it again
+	seamHint = true
+	#Show the button of the key that skips the Depth's first frame (shown two seconds as the
+	#skip becomes there, and while the key is held); off, the key still skips
+	skipButton = true
+	#With the signs on, the creature's web lies over every passage of the hollow, denser
+	#near a heart; each heart's beat runs out through it, so the way shows only in where the
+	#light comes from
+	hollowVein = true
+	#The membrane of flesh across a way in the hollow (the seam) drawn as little cubes, slabs a
+	#texel square (the owner, 2026-11-29: the cubic seam by default, the other one a choice in the
+	#settings); off: a smooth flat sheet. Only the drawing changes
+	seamCubic = true
+	#How a tentacle of the grip on a world lair's heart ends once it is broken away: petrify:
+	#it dies into the cave's own stone where it stands, its light going out, its tip snapping off
+	#the heart, and the stone claw stays; recoil (a spare): it convulses, lets go of the heart,
+	#whips back and is dragged slowly down into its root, the floor round it tearing up and
+	#settling over a raw wound that oozes oil; wither (a spare): its light dies, it dries from the
+	#tip down, cracks along its length and falls apart in pieces that sink into the oil floor
+	#Allowed Values: PETRIFY, RECOIL, WITHER
+	gripEnding = "PETRIFY"
+	#Under a shader pack, lay the mod's own fog over the Depth's water as well: none close
+	#by, all of it toward the edge of sight, so the creature's far side is never seen being drawn
+	#in. Off: only the pack's own water fog. The black inside the oil is laid either way; without
+	#a shader pack this changes nothing
+	packWaterFog = false
 
 #Sounds of the entity
 [sound]
@@ -82,3 +132,16 @@
 	# Default: 0.8
 	# Range: 0.0 ~ 1.0
 	pullVolume = 0.8
+
+#For filming the Depth, a replay's playback too; 0 leaves each as it is in play
+[film]
+	#How far one sees in the Depth's water (blocks); 0 = as far as the scene
+	#itself lets one see. The creature and the rope are drawn at least this far
+	# Default: 0
+	# Range: 0 ~ 1000
+	fogDistance = 0
+	#How far off the route's rope and its lanterns are drawn (blocks); 0 = a
+	#little past where one sees
+	# Default: 0
+	# Range: 0 ~ 1000
+	ropeDistance = 0

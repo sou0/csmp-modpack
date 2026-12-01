@@ -30,7 +30,7 @@ import org.joml.Vector3f;
 @EventBusSubscriber(modid = CsmpMod.ID)
 public final class FlorestaServidor {
     /** A neblina chega no maximo a esta distancia da borda para dentro. */
-    private static final double FUNDO_MAXIMO = 110.0D;
+    private static final double FUNDO_MAXIMO = 60.0D;
     private static final DustParticleOptions BRILHO = new DustParticleOptions(new Vector3f(1.0F, 0.08F, 0.05F), 0.9F);
     private static final Map<UUID, Float> ENVIADO = new HashMap<>();
 

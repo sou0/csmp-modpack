@@ -74,8 +74,8 @@
 	smoothClosing = true
 	#Reduced motion: keeps the hands but almost stills the camera and turns off sway.
 	reducedMotion = false
-	#What to do when a window opens in a third-person view (including Shoulder Surfing).
-	#Allowed Values: SWITCH_TO_FIRST_PERSON, SKIP_ANIMATION
+	#What to do when a window opens in a third-person view (including Shoulder Surfing). AUTO: stay in third person when Spatial GUI is installed, otherwise switch to first person. STAY_IN_THIRD_PERSON: your character takes the satchel out and the window opens as usual.
+	#Allowed Values: AUTO, SWITCH_TO_FIRST_PERSON, STAY_IN_THIRD_PERSON
 	thirdPerson = "SWITCH_TO_FIRST_PERSON"
 	#How the arms are drawn when Cinematic Interactions is not installed. With it installed, its own arm style is used.
 	#Allowed Values: STRAIGHT, BENT, FLOATING
@@ -90,6 +90,8 @@
 	# Default: 0.55
 	# Range: 0.0 ~ 1.0
 	backgroundDim = 0.55
+	#Let other players see you take the satchel or pouch out while your inventory or a chest is open. Needs this mod on the server too (players without it simply see nothing).
+	showToOthers = true
 
 [compatibility]
 	#If a renderer or an integration fails, keep the window working and fall back to a simpler animation.

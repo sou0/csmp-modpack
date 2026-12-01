@@ -41,3 +41,6 @@ konkrete*
 melody*
 Paxi*
 YungsApi*
+mc2_interactivefoliage*
+sway*
+atmospherics-*

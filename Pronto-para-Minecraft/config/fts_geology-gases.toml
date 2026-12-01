@@ -1,0 +1,108 @@
+#Gas simulation
+[simulation]
+	#The gases at all: off, nothing is simulated, breathed or lit, and the machines hold their gas.
+	gases = true
+	#Maximum gas cells simulated per server tick. Lower = better TPS, slower gas.
+	# Default: 8000
+	# Range: 500 ~ 200000
+	cellBudgetPerTick = 8000
+	#Minimum ticks between two full simulation sweeps.
+	# Default: 2
+	# Range: 1 ~ 40
+	sweepIntervalTicks = 2
+	#Gas is only simulated within this many chunks of a player.
+	# Default: 8
+	# Range: 2 ~ 32
+	simulationRadiusChunks = 8
+	#Safety cap: above this many gas cells in a dimension, gas stops spreading into new cells.
+	# Default: 200000
+	# Range: 1000 ~ 5000000
+	maxCells = 200000
+	#Molecular/turbulent mixing between neighbouring cells per sweep.
+	# Default: 0.03
+	# Range: 0.0 ~ 0.16
+	diffusionRate = 0.03
+	#Bulk flow share of a pressure difference per sweep.
+	# Default: 0.15
+	# Range: 0.0 ~ 0.16
+	pressureFlowRate = 0.15
+	#How fast light gases (CH4, H2) rise and heavy ones (CO2, H2S) sink.
+	# Default: 0.3
+	# Range: 0.0 ~ 0.5
+	buoyancyRate = 0.3
+	#How fast gas under the open sky is carried away by wind per sweep.
+	# Default: 0.06
+	# Range: 0.0 ~ 1.0
+	skyVentRate = 0.06
+	#Fraction of excess water vapour condensing per sweep.
+	# Default: 0.02
+	# Range: 0.0 ~ 1.0
+	condensationRate = 0.02
+	#Game days over which gas under ground with nothing feeding it drifts back toward air, the rock
+	#breathing with the surface (cave air). 0 keeps it for ever.
+	# Default: 3.0
+	# Range: 0.0 ~ 365.0
+	caveAirExchangeDays = 3.0
+
+#Gas explosions
+[explosions]
+	#Explosion power = scale * cbrt(released energy in MJ). TNT = 4.
+	# Default: 1.1
+	# Range: 0.0 ~ 10.0
+	explosionPowerScale = 1.1
+	# Default: 10.0
+	# Range: 1.0 ~ 50.0
+	maxExplosionPower = 10.0
+	# Default: 8
+	# Range: 1 ~ 64
+	maxExplosionsPerTick = 8
+	explosionsBreakBlocks = true
+	explosionsSpawnFire = true
+
+#Ignition sources
+[ignition]
+	#Torches, candles, fire, lava, campfires, lit furnaces and magma ignite flammable gas. Lanterns are enclosed (like a Davy lamp) and never do.
+	openFlamesIgnite = true
+	#Chance that mining stone/ore in a flammable atmosphere strikes an igniting spark.
+	# Default: 0.005
+	# Range: 0.0 ~ 1.0
+	miningSparkChance = 0.005
+	#Per-second chance that a burner drawing a flammable (premixed) mixture flashes back into its source.
+	# Default: 0.25
+	# Range: 0.0 ~ 1.0
+	burnerFlashbackChance = 0.25
+
+#Health
+[health]
+	healthEffects = true
+	#Show smell hints (H2S rotten eggs, SO2) in the action bar.
+	smellMessages = true
+
+#Natural gas sources
+[world]
+	#Chance, in a newly made chunk where a coal seam runs beside a cave deep enough, that the cave holds
+	#firedamp (methane) under its roof, richer the deeper the seam.
+	# Default: 0.15
+	# Range: 0.0 ~ 1.0
+	firedampChance = 0.15
+	#Chance, in a newly made chunk, that a closed cave hollow walled in calcite, marble or dripstone holds a few
+	#per cent of carbon dioxide on its floor, as limestone caves do.
+	# Default: 0.3
+	# Range: 0.0 ~ 1.0
+	karstCo2Chance = 0.3
+	#A live volcano breathes its carbon dioxide, with a little sulphur dioxide and hydrogen sulphide, into
+	#the air of its crater, vents and hollows, where it lies and spreads (with volcanicGas on in fts_geology.toml).
+	volcanoGas = true
+	#Share of the places where serpentinite of an ophiolite comes to the surface that have a burning methane
+	#seep, as at the Chimaera of Lycia (Yanartas): methane the rock itself makes. New chunks of the mod's own world type.
+	# Default: 0.3
+	# Range: 0.0 ~ 1.0
+	naturalSeepChance = 0.3
+	#Mining coal ore releases trapped methane.
+	coalReleasesMethane = true
+	#Chance that mining deep coal triggers a large gas outburst.
+	# Default: 0.03
+	# Range: 0.0 ~ 1.0
+	outburstChance = 0.03
+	#Swamps and mangroves bubble methane (marsh gas).
+	swampGas = true

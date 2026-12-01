@@ -26,6 +26,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void particulas(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(br.csmp.core.vazio.PassoParticula.PASSO.get(), br.csmp.core.vazio.PassoParticula.Quadrado.Fabrica::new);
+        event.registerSpriteSet(br.csmp.core.mundo.NevoaParticula.NEVOA.get(), br.csmp.core.mundo.NevoaParticula.Tufo.Fabrica::new);
     }
 
     @SubscribeEvent

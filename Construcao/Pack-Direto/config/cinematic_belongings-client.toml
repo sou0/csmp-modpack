@@ -1,9 +1,9 @@
 [interactions]
 	#Reach for your belt pouch when the player inventory opens.
 	inventory = true
-	#Swing a worn or held Sophisticated Backpack round to open it.
+	#Swing a worn or held backpack (Sophisticated Backpacks, Better Inventory) round to open it.
 	wornBackpack = true
-	#Lean over a placed Sophisticated Backpack to open it.
+	#Lean over a placed backpack (Sophisticated Backpacks, Better Inventory) to open it.
 	placedBackpack = true
 	#Open chests, ender chests and barrels in 3D: lean in, lift the lid, and move things between its compartments and your bag. Off in the WINDOW style.
 	chests = true
@@ -14,10 +14,10 @@
 [bag]
 	#WINDOW: pouch + normal window. FULL_3D: items lie in the bag in 3D. SEMI_3D: the panel lies flat in the bag. HYBRID: normal window beside the bag.
 	#Allowed Values: WINDOW, FULL_3D, SEMI_3D, HYBRID
-	inventoryStyle = "WINDOW"
-	#Size of the bag on screen in the 3D styles.
+	inventoryStyle = "FULL_3D"
+	#Size of the bag on screen in the 3D styles. Above 1.0 the flap's top starts to leave the view; to see items better, raise them with itemHeight.
 	# Default: 1.0
-	# Range: 0.7 ~ 1.5
+	# Range: 0.7 ~ 1.2
 	bagSize = 1.0
 	#Size of the items lying in the bag (FULL_3D and HYBRID).
 	# Default: 1.0
@@ -27,8 +27,8 @@
 	# Default: 50.0
 	# Range: 30.0 ~ 75.0
 	lookAngle = 50.0
-	#Which side of the window the bag is held on in the HYBRID style.
-	#Allowed Values: LEFT, RIGHT
+	#Which side of the window the bag is held on in the HYBRID style. AUTO: the right, or the left when JEI or EMI shows its item list on the right.
+	#Allowed Values: AUTO, LEFT, RIGHT
 	hybridSide = "RIGHT"
 	#Show stack counts next to items in the 3D styles.
 	countLabels = true
@@ -54,6 +54,16 @@
 	# Default: 10
 	# Range: 0 ~ 15
 	minimumLight = 10
+	#Tab in the bag shows the full inventory window. Off: the bag is the only inventory (Tab does nothing there).
+	tabOpensWindow = true
+	#Tabs at the edge of the screen while the bag is open: the recipe book, the charm pocket (Curios), attributes (Kev's Attributes Panel) and other mods' equipment windows.
+	tabs = true
+	#With Curios installed, its charm slots are a pocket on the bag's flap (the charm tab, or Curios's own key), instead of Curios's window.
+	charmPocket = true
+	#How high the items lie in the bag: 0 on its floor, 1 up near its mouth, where they look bigger and are easier to see (the 3D styles).
+	# Default: 0.0
+	# Range: 0.0 ~ 1.0
+	itemHeight = 0.0
 
 [motion]
 	#Animation speed. 1.0 opens the inventory in about half a second.
@@ -74,9 +84,14 @@
 	smoothClosing = true
 	#Reduced motion: keeps the hands but almost stills the camera and turns off sway.
 	reducedMotion = false
-	#What to do when a window opens in a third-person view (including Shoulder Surfing).
-	#Allowed Values: SWITCH_TO_FIRST_PERSON, SKIP_ANIMATION
+	#What to do when a window opens in a third-person view (including Shoulder Surfing). AUTO: stay in third person when Spatial GUI is installed, otherwise switch to first person. STAY_IN_THIRD_PERSON: your character takes the satchel out and the window opens as usual.
+	#Allowed Values: AUTO, SWITCH_TO_FIRST_PERSON, STAY_IN_THIRD_PERSON
 	thirdPerson = "SWITCH_TO_FIRST_PERSON"
+	#How the arms are drawn when Cinematic Interactions is not installed. With it installed, its own arm style is used.
+	#Allowed Values: STRAIGHT, BENT, FLOATING
+	armStyle = "STRAIGHT"
+	#Items glide from pocket to pocket when they move (shift-click, sorting, Mouse Tweaks), in the bag and between a chest and the bag, like Smooth Swapping in windows.
+	glidingItems = true
 
 [presentation]
 	#Volume of the cloth, leather and buckle sounds.
@@ -87,6 +102,8 @@
 	# Default: 0.55
 	# Range: 0.0 ~ 1.0
 	backgroundDim = 0.55
+	#Let other players see you take the satchel or pouch out while your inventory or a chest is open. Needs this mod on the server too (players without it simply see nothing).
+	showToOthers = true
 
 [compatibility]
 	#If a renderer or an integration fails, keep the window working and fall back to a simpler animation.

@@ -2,3 +2,7 @@
 #false: the part on the console moves as you drag.
 #true: a small window with a copy of the part opens while you hold, and closes when you let go.
 analogPopup = false
+#Draws the console in 3D beside the Console Designer when the window leaves room for it.
+designerPreview = true
+#Whether you hear buttons, switches and knobs on consoles being worked. Other players still hear them.
+partSounds = true

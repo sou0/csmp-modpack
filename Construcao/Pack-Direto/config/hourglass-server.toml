@@ -10,7 +10,7 @@
 	#Vanilla speed: 1.0
 	# Default: 1.0
 	# Range: 0.0 ~ 24000.0
-	nightSpeed = 1.0
+	nightSpeed = 6.0
 
 	[time.effects]
 		#When applied, this effect syncs the passage of weather with the current speed of time.

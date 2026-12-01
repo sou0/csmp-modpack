@@ -54,6 +54,12 @@
 	# Default: 10
 	# Range: 0 ~ 15
 	minimumLight = 10
+	#Tab in the bag shows the full inventory window. Off: the bag is the only inventory (Tab does nothing there).
+	tabOpensWindow = true
+	#Tabs at the edge of the screen while the bag is open: the recipe book, the charm pocket (Curios), attributes (Kev's Attributes Panel) and other mods' equipment windows.
+	tabs = true
+	#With Curios installed, its charm slots are a pocket on the bag's flap (the charm tab, or Curios's own key), instead of Curios's window.
+	charmPocket = true
 
 [motion]
 	#Animation speed. 1.0 opens the inventory in about half a second.

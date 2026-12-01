@@ -1,0 +1,108 @@
+[progression]
+	#Gameplay skill XP multiplier: EASY = 2x, NORMAL = 1x, HARD = 0.5x.
+	#Hard carries half points forward per skill.
+	#Allowed Values: EASY, NORMAL, HARD
+	xpDifficulty = "NORMAL"
+
+[animal_care_xp]
+	skill = "farming"
+	#Hand-feeding (or domesticating) an animal.
+	# Default: 6
+	# Range: 0 ~ 10000
+	handFeed = 6
+	#Filling a feeding or water trough.
+	# Default: 4
+	# Range: 0 ~ 10000
+	troughFill = 4
+	#Brushing an animal that needed it.
+	# Default: 4
+	# Range: 0 ~ 10000
+	brush = 4
+	#Seconds before the same trough gives XP again.
+	# Default: 60
+	# Range: 0 ~ 86400
+	troughCooldownSeconds = 60
+
+#Area tilling: from this Farming level a hoe tills a 3x3 patch (5x5 with Farming Mastery).
+#Sneak to till a single block. Each extra block costs one durability, like tilling it by hand.
+[area_tilling]
+	#Stardew Skills Farming level that unlocks 3x3 tilling (matches the level 9 area harvest perk). 0 = off.
+	# Default: 9
+	# Range: 0 ~ 1000
+	farmingLevel = 9
+
+#Fishing (Tide + Stardew Fishing).
+[fishing]
+	#Extra Stardew Skills Fishing XP for a catch made with Tide's Fishing Hook fitted to the rod (0.10 = +10%).
+	#Only successful catches pay; a hook carried in the inventory does nothing.
+	# Default: 0.1
+	# Range: 0.0 ~ 10.0
+	fishingHookXpBonus = 0.1
+
+[mastery]
+	#Stardew Skills skills that must all reach requiredLevel. Their XP feeds Mastery afterwards.
+	skills = ["farming", "foraging", "mining", "fishing", "combat"]
+	#Enchantments that require Arcane Warrior. Use namespaced IDs, or [] to disable this talent's enchantment gates.
+	#The default entry uses the built-in Mo' Enchants tag when that mod is installed, or Sweeping Edge, Mending and Infinity otherwise.
+	#Remove the default entry to replace the defaults. Keep it alongside IDs to add to them.
+	arcaneWarriorEnchantments = ["default"]
+	#Level needed in every listed skill to unlock Mastery.
+	# Default: 10
+	# Range: 1 ~ 1000
+	requiredLevel = 10
+	#Mastery XP gained per point of skill XP earned after Mastery unlocks.
+	# Default: 1.0
+	# Range: 0.0 ~ 100.0
+	xpMultiplier = 1.0
+	#Trailblazer: movement speed bonus (0.25 = +25% of base speed). Not applied to flight.
+	# Default: 0.25
+	# Range: 0.0 ~ 2.0
+	foragingSpeedBonus = 0.25
+	#Excavator: area radius around the mined block (1 = 3x3, 2 = 5x5). Sneak to mine a single block.
+	# Default: 1
+	# Range: 0 ~ 3
+	miningRadius = 1
+	#Master Cultivator: radius of hoe area harvesting and tilling (1 = 3x3 like Farming 9, 2 = 5x5), including
+	#melons and pumpkins. 
+	# Default: 2
+	# Range: 1 ~ 4
+	farmingRadius = 2
+	#Swift Swimmer: swimming speed multiplier while actually swimming (not when wading on the bottom).
+	# Default: 2.0
+	# Range: 1.0 ~ 5.0
+	swimMultiplier = 2.0
+	#Born to Ride: speed bonus for the mount you are riding (0.5 = +50%). Removed as soon as you dismount.
+	# Default: 0.5
+	# Range: 0.0 ~ 3.0
+	rideSpeedBonus = 0.5
+	#Excavator: shovels dig 3x3 too (pickaxes always do).
+	excavatorShovels = true
+	#Mighty Miner: larger stacks of #stardewskills:mighty_miner items in the player's own inventory.
+	#Off: the talent can still be bought but does nothing (existing large stacks are split back up).
+	mightyMinerEnabled = true
+	#Mighty Miner: stack size in the player's inventory for items that normally stack to 64.
+	#Needs a save format that allows it (Stack Sizes raises it to 999); checked at startup.
+	# Default: 128
+	# Range: 64 ~ 999
+	mightyMinerStackSize = 128
+	#Deadly Precision: a critical hit's bonus damage is multiplied by this (2.0: 150% -> 200%).
+	# Default: 2.0
+	# Range: 1.0 ~ 10.0
+	critBonusMultiplier = 2.0
+	#Cheat Death: seconds before it can save the player again.
+	# Default: 600
+	# Range: 10 ~ 86400
+	cheatDeathCooldownSeconds = 600
+	#Any player: nursing a sick animal back to health raises its Constitution (sickness resistance).
+	#The bonus is not passed to offspring.
+	cureConstitution = true
+	#Constitution points gained per successful cure. No per-animal limit: Animal Husbandry's own
+	#maximum Constitution (1.0) still applies, and offspring never inherit it.
+	# Default: 1
+	# Range: 1 ~ 10
+	constitutionPerCure = 1
+	#Size of one Constitution point. Animal Husbandry stores Constitution as 0.1-1.0 (shown as a bar);
+	#0.05 equals the bonus of a Fertility Potion boosted birth. Animal Husbandry's 1.0 cap still applies.
+	# Default: 0.05
+	# Range: 0.01 ~ 0.5
+	constitutionPointSize = 0.05

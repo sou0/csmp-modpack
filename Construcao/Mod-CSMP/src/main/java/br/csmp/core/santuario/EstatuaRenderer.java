@@ -26,7 +26,28 @@ public class EstatuaRenderer extends HumanoidMobRenderer<EstatuaEntity, Humanoid
             ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "textures/entity/estatua.png");
 
     public EstatuaRenderer(EntityRendererProvider.Context contexto) {
-        super(contexto, new HumanoidModel<>(contexto.bakeLayer(CAMADA)), 0.0F);
+        super(contexto, new Parada(contexto.bakeLayer(CAMADA)), 0.0F);
+    }
+
+    /**
+     * Modelo que nunca se mexe: o HumanoidModel normal balanca os bracos sozinho (o "respirar" do jogador parado),
+     * vira a cabeca e anda. Aqui toda parte fica na pose de fabrica, como uma estatua de pedra.
+     */
+    private static final class Parada extends HumanoidModel<EstatuaEntity> {
+        Parada(net.minecraft.client.model.geom.ModelPart raiz) {
+            super(raiz);
+        }
+
+        @Override
+        public void setupAnim(EstatuaEntity entidade, float passo, float passoForca, float idade, float cabecaY, float cabecaX) {
+            for (net.minecraft.client.model.geom.ModelPart parte : new net.minecraft.client.model.geom.ModelPart[] {
+                    this.head, this.hat, this.body, this.rightArm, this.leftArm, this.rightLeg, this.leftLeg}) {
+                parte.resetPose();
+            }
+            this.crouching = false;
+            this.riding = false;
+            this.young = false;
+        }
     }
 
     @Override
@@ -42,8 +63,21 @@ public class EstatuaRenderer extends HumanoidMobRenderer<EstatuaEntity, Humanoid
         modelo.rightLeg.visible = (p & EstatuaEntity.PERNAS) != 0;
         modelo.leftLeg.visible = (p & EstatuaEntity.PERNAS) != 0;
         if (p != 0) {
+            // 100% parada: sem o vermelho de dano, sem tombar e sem tremer
+            entidade.hurtTime = 0;
+            entidade.deathTime = 0;
             super.render(entidade, guinada, parcial, pilha, buffers, luz);
         }
+    }
+
+    @Override
+    protected boolean isShaking(EstatuaEntity entidade) {
+        return false;
+    }
+
+    @Override
+    protected float getWhiteOverlayProgress(EstatuaEntity entidade, float parcial) {
+        return 0.0F;
     }
 
     @Override

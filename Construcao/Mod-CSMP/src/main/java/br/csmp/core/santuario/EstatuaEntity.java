@@ -170,6 +170,23 @@ public class EstatuaEntity extends Mob {
         return false;
     }
 
+    /** Pedra nao "sente" golpe: sem o tremor vermelho de dano, mesmo que algum mod mande o aviso de dano. */
+    @Override
+    public void animateHurt(float guinada) {
+    }
+
+    @Override
+    public void handleDamageEvent(DamageSource fonte) {
+    }
+
+    @Override
+    public void handleEntityEvent(byte evento) {
+        if (evento == 2 || evento == 3 || evento == 29 || evento == 30 || evento == 33 || evento == 36 || evento == 37 || evento == 44) {
+            return; // dano, morte, escudo, espinhos, afogar, queimar, doce: nada disso anima uma estatua
+        }
+        super.handleEntityEvent(evento);
+    }
+
     @Override
     public void kill() {
         // nao morre por comando: so o ritual remove a estatua

@@ -5,8 +5,8 @@
 	coloringFactor = 0.1
 	#Maximum smoke particles that can be rendered at scene.
 	#If exceeded, smoke amount will be reduced proportionally for each rendered chimney
-	# Default: 800
-	# Range: 0 ~ 2000
+	# Default: 2000
+	# Range: 0 ~ 4000
 	maxRenderedParticlesAmount = 800
 	#If true, smoke particles will collide with obstacles
 	canCollide = true
