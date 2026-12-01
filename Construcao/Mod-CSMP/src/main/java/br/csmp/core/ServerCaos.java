@@ -32,6 +32,35 @@ public final class ServerCaos {
         }
     }
 
+    /**
+     * Jogador matou jogador: soma o "ganho" (#ganho, padrao 10) ao caos. Antes isso dependia do placar
+     * playerKillCount do jogo, que nao sobe quando a morte vem de magia, cajado, flecha de mod ou de um empurrao para
+     * o precipicio em alguns mods; aqui vale quem deu o golpe ou, se nao houver, quem bateu por ultimo (getKillCredit).
+     * Mortes canceladas (reviver, totem) nao contam.
+     */
+    public static void onMorte(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer morto)) return;
+        net.minecraft.world.entity.player.Player matador = null;
+        if (event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player p) {
+            matador = p;
+        } else if (morto.getKillCredit() instanceof net.minecraft.world.entity.player.Player p) {
+            matador = p;
+        }
+        if (matador == null || matador == morto) return;
+        MinecraftServer server = morto.server;
+        Scoreboard sb = server.getScoreboard();
+        Objective caos = sb.getObjective("csmp_caos");
+        Objective cfg = sb.getObjective("csmp_cfg");
+        if (caos == null) return;
+        ReadOnlyScoreInfo g = cfg == null ? null : sb.getPlayerScoreInfo(ScoreHolder.forNameOnly("#ganho"), cfg);
+        int ganho = g == null ? 10 : g.value();
+        var placar = sb.getOrCreatePlayerScore(ScoreHolder.forNameOnly("#caos"), caos);
+        placar.set(Math.max(0, Math.min(100, placar.get() + ganho)));
+        // atualiza a barra, o nivel e o clima na hora (a mesma funcao do datapack)
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput()
+                .withPermission(4), "function csmp_caos:atualizar");
+    }
+
     static int ler(MinecraftServer server) {
         Scoreboard sb = server.getScoreboard();
         Objective obj = sb.getObjective("csmp_caos");

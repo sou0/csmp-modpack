@@ -33,6 +33,7 @@ public class CsmpMod {
         modBus.addListener(CsmpMod::posicoesDeSpawn);
         NeoForge.EVENT_BUS.addListener(ServerCaos::onServerTick);
         NeoForge.EVENT_BUS.addListener(ServerCaos::onLogin);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, ServerCaos::onMorte);
         NeoForge.EVENT_BUS.addListener(br.csmp.core.vazio.ServerLuzes::onServerTick);
         NeoForge.EVENT_BUS.addListener(br.csmp.core.vazio.ServerLuzes::onChat);
         NeoForge.EVENT_BUS.addListener(br.csmp.core.santuario.ServerSantuario::onServerTick);
