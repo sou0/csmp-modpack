@@ -110,11 +110,7 @@ public final class ServerSanidade {
             return;
         }
         long tempo = jogador.level().getGameTime();
-        // andar no chao da floresta: +1 a cada 15 s (a venda nao protege: voce absorve a energia do sculk)
-        if (tempo % 300L == 0L && jogador.onGround() && jogador.level() instanceof ServerLevel nivel
-                && !Vazio.eh(nivel) && nivel.getBiome(jogador.blockPosition()).is(Bosques.BIOMA)) {
-            Sanidade.somar(jogador, 1.0F);
-        }
+        // (andar no chao da floresta nao da mais insanidade: na floresta quem da insanidade sao os olhos)
         // -5 a cada 15 minutos jogando (o relogio conta so com o jogador online e fica salvo nele)
         if (tempo % 20L == 0L) {
             var dados = jogador.getPersistentData();

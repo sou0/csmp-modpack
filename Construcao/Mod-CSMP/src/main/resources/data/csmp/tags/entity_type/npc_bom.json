@@ -1,7 +1,1 @@
-{
-  "values": [
-    "minecraft:villager",
-    "minecraft:wandering_trader",
-    "csmp:profeta"
-  ]
-}
+{"values":["minecraft:villager","minecraft:wandering_trader"]}
