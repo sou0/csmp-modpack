@@ -21,7 +21,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 @EventBusSubscriber(modid = CsmpMod.ID, value = Dist.CLIENT)
 public final class ClientNeblina {
     /** Ate onde se enxerga no fundo da floresta (em blocos): as arvores alem disso somem no cinza. */
-    private static final float DISTANCIA_NO_FUNDO = 12.0F;
+    private static final float DISTANCIA_NO_FUNDO = 20.0F;
     /** Maximo de tufos de nevoa vivos ao mesmo tempo. */
     private static final int MAXIMO_DE_TUFOS = 600;
     /** Distancia (em blocos) ate onde nascem tufos em volta do jogador. */
@@ -111,10 +111,19 @@ public final class ClientNeblina {
             return null;
         }
         if (modo == FogRenderer.FogMode.FOG_SKY) {
-            return new float[] {comeco * (1.0F - f), Math.max(0.5F, fim + (0.5F - fim) * f)};
+            float c = ceu(f);
+            return new float[] {comeco * (1.0F - c), Math.max(0.5F, fim + (0.5F - fim) * c)};
         }
-        float novoFim = fim <= DISTANCIA_NO_FUNDO ? fim : fim + (DISTANCIA_NO_FUNDO - fim) * f;
+        // a visao encolhe aos poucos (curva exponencial): na borda quase nada, no meio do caminho uns 60 blocos,
+        // e so no centro chega a DISTANCIA_NO_FUNDO
+        float novoFim = fim <= DISTANCIA_NO_FUNDO ? fim
+                : DISTANCIA_NO_FUNDO * (float) Math.pow(fim / DISTANCIA_NO_FUNDO, 1.0F - f);
         return new float[] {Math.min(comeco, novoFim * 0.05F) * (1.0F - f), novoFim};
+    }
+
+    /** O ceu so fica cinza mais para dentro (na borda ainda se ve o ceu). */
+    private static float ceu(float f) {
+        return f * f;
     }
 
     /** Cor da nevoa na floresta: cinza claro de dia, escurecendo junto com o ceu. Null fora da floresta. */
@@ -166,11 +175,11 @@ public final class ClientNeblina {
         com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
         var pincel = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(
                 com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
-        float r = CINZA[0], g = CINZA[1], b = CINZA[2];
-        pincel.addVertex(-1.0F, -1.0F, 0.0F).setColor(r, g, b, f);
-        pincel.addVertex(1.0F, -1.0F, 0.0F).setColor(r, g, b, f);
-        pincel.addVertex(1.0F, 1.0F, 0.0F).setColor(r, g, b, f);
-        pincel.addVertex(-1.0F, 1.0F, 0.0F).setColor(r, g, b, f);
+        float r = CINZA[0], g = CINZA[1], b = CINZA[2], a = ceu(f);
+        pincel.addVertex(-1.0F, -1.0F, 0.0F).setColor(r, g, b, a);
+        pincel.addVertex(1.0F, -1.0F, 0.0F).setColor(r, g, b, a);
+        pincel.addVertex(1.0F, 1.0F, 0.0F).setColor(r, g, b, a);
+        pincel.addVertex(-1.0F, 1.0F, 0.0F).setColor(r, g, b, a);
         com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(pincel.buildOrThrow());
         pilha.popMatrix();
         com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();

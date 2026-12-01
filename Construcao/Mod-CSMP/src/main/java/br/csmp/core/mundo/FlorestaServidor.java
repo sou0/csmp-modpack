@@ -29,8 +29,6 @@ import org.joml.Vector3f;
  */
 @EventBusSubscriber(modid = CsmpMod.ID)
 public final class FlorestaServidor {
-    /** A neblina chega no maximo a esta distancia da borda para dentro. */
-    private static final double FUNDO_MAXIMO = 60.0D;
     private static final DustParticleOptions BRILHO = new DustParticleOptions(new Vector3f(1.0F, 0.08F, 0.05F), 0.9F);
     private static final Map<UUID, Float> ENVIADO = new HashMap<>();
 
@@ -46,13 +44,16 @@ public final class FlorestaServidor {
             return;
         }
         double borda = Double.MAX_VALUE;
+        double raio = Bosques.RAIO;
         if (nivel.dimension() == Level.OVERWORLD) {
             int[] centro = Bosques.maisPerto(nivel, jogador.getBlockX(), jogador.getBlockZ());
             if (centro != null) {
                 borda = Bosques.distanciaDaBorda(centro, jogador.getBlockX(), jogador.getBlockZ());
+                raio = Bosques.raioNaDirecao(centro, jogador.getBlockX(), jogador.getBlockZ());
             }
         }
-        float fundo = borda > 8.0D ? 0.0F : (float) Math.max(0.0D, Math.min(1.0D, (8.0D - borda) / FUNDO_MAXIMO));
+        // gradual: 0 na borda (um pouco antes dela) ate 1 so no centro, onde fica o cemiterio
+        float fundo = borda > 8.0D ? 0.0F : (float) Math.max(0.0D, Math.min(1.0D, (8.0D - borda) / (raio + 8.0D)));
         Float antes = ENVIADO.get(jogador.getUUID());
         if (antes == null || Math.abs(antes - fundo) > 0.01F || (fundo == 0.0F && antes != 0.0F)) {
             ENVIADO.put(jogador.getUUID(), fundo);
