@@ -64,8 +64,26 @@ function Cmd([string]$c) {
     $antes = (Ler-Log).Length
     $stdin.WriteLine($c)
     Start-Sleep -Milliseconds 2000
+    Esperar-Carga $c
     $t = Ler-Log
     if ($t.Length -gt $antes) { return $t.Substring($antes) } else { return '' }
+}
+function Esperar-Carga([string]$c) {
+    # com muitos mods os chunks do forceload demoram a gerar; espera os 4 cantos e o meio carregarem (ate 4 min)
+    if ($c -notmatch 'execute in (\S+) run forceload add (-?\d+) (-?\d+) (-?\d+) (-?\d+)') { return }
+    $d = $Matches[1]; $x1 = [int]$Matches[2]; $z1 = [int]$Matches[3]; $x2 = [int]$Matches[4]; $z2 = [int]$Matches[5]
+    $pontos = @(@($x1, $z1), @($x1, $z2), @($x2, $z1), @($x2, $z2), @([int](($x1 + $x2) / 2), [int](($z1 + $z2) / 2)))
+    $fim = (Get-Date).AddSeconds(240)
+    foreach ($pt in $pontos) {
+        while ((Get-Date) -lt $fim) {
+            $antes = (Ler-Log).Length
+            $stdin.WriteLine("execute in $d if loaded $($pt[0]) 0 $($pt[1])")
+            Start-Sleep -Milliseconds 1500
+            $t = Ler-Log
+            if ($t.Length -gt $antes -and $t.Substring($antes) -match 'Test passed') { break }
+            Start-Sleep -Seconds 2
+        }
+    }
 }
 function Teste([string]$nome, [bool]$ok, [string]$detalhe = '') {
     $testes.Add([pscustomobject]@{ Nome = $nome; Ok = $ok; Detalhe = $detalhe })
@@ -255,8 +273,13 @@ NivelClima 0  0 'Clima 0% -> normal'
         Start-Sleep -Seconds 8
         $r = Cmd "execute in minecraft:overworld positioned $bx 70 $bz if biome ~ ~ ~ csmp:betulas_indoceis"
         Teste 'Bosque: o bioma Betulas Indocis foi pintado no centro' ($r -match 'Test passed') $r.Trim()
+        # o chao pode estar bem alto (o FT's Geology faz montanhas de verdade): mede a superficie no centro
+        $null = Cmd "execute in minecraft:overworld positioned $bx 0 $bz positioned over world_surface run summon minecraft:marker ~ ~ ~ {Tags:[`"csmp_sonda`"]}"
+        $r = Cmd 'data get entity @e[type=minecraft:marker,tag=csmp_sonda,limit=1] Pos[1]'
+        $hy = 80; if ($r -match 'data: (-?\d+)') { $hy = [int]$Matches[1] }
+        $null = Cmd 'kill @e[type=minecraft:marker,tag=csmp_sonda]'
         # estatua completa (pelo comando de teste) -> sigilo do Vazio no mesmo X/Z com o farol aceso
-        $r = Cmd "execute in minecraft:overworld positioned $bx 80 $bz run csmp estatua completar"
+        $r = Cmd "execute in minecraft:overworld positioned $bx $hy $bz run csmp estatua completar"
         Teste 'Estatua: /csmp estatua completar monta a estatua do centro' ($r -match 'Estatua completa') $r.Trim()
         if ($r -match 'ligado a ela: x=(-?\d+) z=(-?\d+)') {
             $sx = [int]$Matches[1]; $sz = [int]$Matches[2]
@@ -267,12 +290,12 @@ NivelClima 0  0 'Clima 0% -> normal'
             Teste "Estatua: farol do Vazio aceso no sigilo ligado ($sx, $sz)" ($r2 -match 'Successfully filled') $r2.Trim()
             $null = Cmd "execute in csmp:vazio run forceload remove $($sx - 8) $($sz - 8) $($sx + 8) $($sz + 8)"
         }
-        $r = Cmd "execute in minecraft:overworld run fill $($bx - 1) -60 $($bz - 1) $($bx + 1) 150 $($bz + 1) minecraft:glass replace csmp:base_estatua"
+        $r = Cmd "execute in minecraft:overworld run fill $($bx - 1) -60 $($bz - 1) $($bx + 1) 319 $($bz + 1) minecraft:glass replace csmp:base_estatua"
         Teste 'Bosque: a base da estatua nasce no centro' ($r -match 'Successfully filled') $r.Trim()
         $olhos = 0
         foreach ($ox in ($bx - 48), ($bx - 16), ($bx + 16)) {
             foreach ($oz in ($bz - 48), ($bz - 16), ($bz + 16)) {
-                foreach ($oy in 40, 72) {
+                foreach ($oy in ($hy - 40), ($hy - 8)) {
                     # com o mod Olho de Betula os olhos sao os dele (grudados no tronco); sem ele, o nosso tronco com olho
                     foreach ($bloco in 'olho_betula:vigia_da_betula', 'csmp:betula_olho') {
                         $r = Cmd "execute in minecraft:overworld run fill $ox $oy $oz $($ox + 31) $($oy + 31) $($oz + 31) minecraft:air replace $bloco"

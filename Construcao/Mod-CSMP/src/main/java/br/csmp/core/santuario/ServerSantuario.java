@@ -39,7 +39,8 @@ import org.joml.Vector3f;
  * Regras do ritual de reviver:
  *  1. No overworld, a estatua e montada colocando itens na base, um por vez (so depois que um admin revela os
  *     rituais). Nada e conferido na hora.
- *  2. Estatua completa: os simbolos do Vazio a ate {@link #ALCANCE_DO_SINAL} blocos (mesmo x, z) acendem um farol.
+ *  2. Basta UMA estatua completa no mundo para TODOS os simbolos do Vazio acenderem um farol (as florestas com
+ *     estatua sao raras; assim nenhum farol fica morto). Cada farol fica ligado a estatua completa mais perto dele.
  *  3. Quem esta preso (morreu e caiu no Vazio) precisa ficar a ate {@link #RAIO_DO_FAROL} blocos de um farol aceso.
  *  4. Ativar a estatua (amuleto na mao, ou agachado de maos vazias) confere a ordem: errada, a estatua quebra e quem
  *     ativou e punido; certa, abre o menu com os presos perto de um farol ligado a ela. Escolhido alguem, o ritual troca
@@ -48,7 +49,7 @@ import org.joml.Vector3f;
  *  Presos tem uma aura vermelha.
  */
 public final class ServerSantuario {
-    /** Alcance entre a estatua do overworld e os simbolos do Vazio que ela acende. */
+    /** Distancia usada so para decidir se ja existe um sigilo "embaixo" da estatua (ver garantirSigilo). */
     public static final double ALCANCE_DO_SINAL = 500.0D;
     /** Distancia maxima do farol para um preso aparecer no menu. */
     public static final double RAIO_DO_FAROL = 16.0D;
@@ -113,13 +114,26 @@ public final class ServerSantuario {
         List<BlockPos> prontas = EstatuasProntas.todas(servidor);
         List<BlockPos[]> pares = new ArrayList<>();
         for (BlockPos sigilo : sigilos()) {
-            for (BlockPos base : prontas) {
-                if (distanciaHorizontal(base, sigilo) <= ALCANCE_DO_SINAL) {
-                    pares.add(new BlockPos[] {sigilo, base});
-                }
+            BlockPos base = maisPerto(prontas, sigilo);
+            if (base != null) {
+                pares.add(new BlockPos[] {sigilo, base});
             }
         }
         return pares;
+    }
+
+    /** A estatua (da lista) mais perto do sigilo em x/z, sem limite de distancia; null se a lista estiver vazia. */
+    private static BlockPos maisPerto(List<BlockPos> estatuas, BlockPos sigilo) {
+        BlockPos melhor = null;
+        double menor = Double.MAX_VALUE;
+        for (BlockPos base : estatuas) {
+            double d = distanciaHorizontal(base, sigilo);
+            if (d < menor) {
+                menor = d;
+                melhor = base;
+            }
+        }
+        return melhor;
     }
 
     public static boolean preso(ServerPlayer jogador) {
@@ -195,7 +209,7 @@ public final class ServerSantuario {
             if (!estado.is(CsmpRegistro.SIGILO.get())) {
                 continue;
             }
-            boolean ligar = prontas.stream().anyMatch(base -> distanciaHorizontal(base, sigilo) <= ALCANCE_DO_SINAL);
+            boolean ligar = !prontas.isEmpty(); // qualquer estatua completa acende todos os farois
             if (estado.getValue(SigiloBlock.ATIVO) != ligar) {
                 vazio.setBlock(sigilo, estado.setValue(SigiloBlock.ATIVO, ligar), 3);
                 if (ligar) {
@@ -234,7 +248,7 @@ public final class ServerSantuario {
         }
     }
 
-    /** Presos que podem ser revividos por esta estatua: a ate 16 blocos de um farol aceso ligado a ela. */
+    /** Presos que podem ser revividos por esta estatua: a ate 16 blocos de qualquer farol aceso do Vazio. */
     private static List<ServerPlayer> presosPara(MinecraftServer servidor, BlockPos base) {
         ServerLevel vazio = servidor.getLevel(Vazio.DIMENSAO);
         List<ServerPlayer> lista = new ArrayList<>();
@@ -249,12 +263,12 @@ public final class ServerSantuario {
         return lista;
     }
 
-    /** Farol aceso, ligado a esta estatua, a ate 16 blocos do jogador (o mais perto), ou null. */
+    /** Farol aceso (qualquer um do Vazio) a ate 16 blocos do jogador (o mais perto), ou null. */
     private static BlockPos faroLPerto(ServerLevel vazio, ServerPlayer jogador, BlockPos base) {
         BlockPos melhor = null;
         double menor = Double.MAX_VALUE;
         for (BlockPos sigilo : sigilos()) {
-            if (distanciaHorizontal(sigilo, base) > ALCANCE_DO_SINAL || !vazio.isLoaded(sigilo) || !aceso(vazio, sigilo)) {
+            if (!vazio.isLoaded(sigilo) || !aceso(vazio, sigilo)) {
                 continue;
             }
             double d = Math.sqrt(jogador.distanceToSqr(sigilo.getX() + 0.5D, sigilo.getY() + 1.0D, sigilo.getZ() + 0.5D));
