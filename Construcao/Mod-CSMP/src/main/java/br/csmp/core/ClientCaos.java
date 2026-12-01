@@ -20,6 +20,8 @@ public final class ClientCaos {
     private static double atual = Double.NaN;
     private static double original = Double.NaN;
     private static int contador;
+    /** Se as nuvens 3D estavam ligadas antes de entrar na floresta (null = fora da floresta). */
+    private static Boolean nuvensOriginais;
 
     private ClientCaos() {}
 
@@ -43,6 +45,16 @@ public final class ClientCaos {
     public static void onTick(ClientTickEvent.Post event) {
         if (!ModList.get().isLoaded("createsky")) return;
         float nevoa = br.csmp.core.mundo.ClientNeblina.cheia();
+        // dentro da nevoa da floresta as nuvens 3D somem de vez (nao entram na nevoa e cortavam as arvores)
+        if (nevoa > 0.05F) {
+            if (nuvensOriginais == null) {
+                nuvensOriginais = SkysBridge.ligadas();
+            }
+            SkysBridge.ligar(false);
+        } else if (nuvensOriginais != null) {
+            SkysBridge.ligar(nuvensOriginais);
+            nuvensOriginais = null;
+        }
         if (caos < 0 && nevoa <= 0.0F && Double.isNaN(atual)) return;
         if (++contador % 5 != 0) return; // 4x por segundo
         if (Double.isNaN(atual)) {
@@ -64,6 +76,10 @@ public final class ClientCaos {
         if (!Double.isNaN(original) && ModList.get().isLoaded("createsky")) {
             SkysBridge.setCoverage(original);
         }
+        if (nuvensOriginais != null && ModList.get().isLoaded("createsky")) {
+            SkysBridge.ligar(nuvensOriginais);
+        }
+        nuvensOriginais = null;
         atual = Double.NaN;
         original = Double.NaN;
     }

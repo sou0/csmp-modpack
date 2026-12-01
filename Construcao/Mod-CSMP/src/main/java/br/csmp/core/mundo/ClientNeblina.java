@@ -126,9 +126,58 @@ public final class ClientNeblina {
         var nivel = Minecraft.getInstance().level;
         float dia = nivel == null ? 1.0F : Math.max(0.0F, Math.min(1.0F, (nivel.getSkyDarken(1.0F) - 0.2F) / 0.8F));
         float luz = 0.10F + 0.90F * dia;
+        CINZA[0] = 0.72F * luz;
+        CINZA[1] = 0.74F * luz;
+        CINZA[2] = 0.77F * luz;
         return new float[] {
-                r + (0.72F * luz - r) * f,
-                g + (0.74F * luz - g) * f,
-                b + (0.77F * luz - b) * f};
+                r + (CINZA[0] - r) * f,
+                g + (CINZA[1] - g) * f,
+                b + (CINZA[2] - b) * f};
+    }
+
+    /** Ultimo cinza calculado para a nevoa (usado para pintar o ceu). */
+    private static final float[] CINZA = {0.72F, 0.74F, 0.77F};
+
+    /**
+     * Pinta o ceu (o desenhado por qualquer mod: Atmospherics, Create Sky...) com o cinza da nevoa, logo depois dele e
+     * antes do terreno. Sem isso, os chunks que o Sodium deixa de desenhar atras da nevoa (ele economiza o que a nevoa
+     * esconde) viravam "buracos" azuis com o ceu aparecendo.
+     */
+    @SubscribeEvent
+    public static void pintarCeu(net.neoforged.neoforge.client.event.RenderLevelStageEvent evento) {
+        if (evento.getStage() != net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) {
+            return;
+        }
+        float f = agora(evento.getPartialTick().getGameTimeDeltaPartialTick(false));
+        if (f <= 0.001F || !nevoaPropria(evento.getCamera())) {
+            return;
+        }
+        com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
+        com.mojang.blaze3d.systems.RenderSystem.depthMask(false);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        com.mojang.blaze3d.systems.RenderSystem.disableCull();
+        com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
+        com.mojang.blaze3d.systems.RenderSystem.backupProjectionMatrix();
+        com.mojang.blaze3d.systems.RenderSystem.setProjectionMatrix(new org.joml.Matrix4f(), com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z);
+        var pilha = com.mojang.blaze3d.systems.RenderSystem.getModelViewStack();
+        pilha.pushMatrix();
+        pilha.identity();
+        com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
+        var pincel = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(
+                com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+        float r = CINZA[0], g = CINZA[1], b = CINZA[2];
+        pincel.addVertex(-1.0F, -1.0F, 0.0F).setColor(r, g, b, f);
+        pincel.addVertex(1.0F, -1.0F, 0.0F).setColor(r, g, b, f);
+        pincel.addVertex(1.0F, 1.0F, 0.0F).setColor(r, g, b, f);
+        pincel.addVertex(-1.0F, 1.0F, 0.0F).setColor(r, g, b, f);
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(pincel.buildOrThrow());
+        pilha.popMatrix();
+        com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
+        com.mojang.blaze3d.systems.RenderSystem.restoreProjectionMatrix();
+        com.mojang.blaze3d.systems.RenderSystem.enableCull();
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.depthMask(true);
+        com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
     }
 }
