@@ -1,5 +1,5 @@
 {
-  "versao": "2026-12-01 00:28",
+  "versao": "2026-12-01 01:10",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
   "instalador": 7,
@@ -1517,6 +1517,7 @@
     {"c": "mods/bettercombat-neoforge-2.4.0+1.21.1.jar", "t": 1045389, "h": "bacbc8c86671663e9998b141c5732250c1f4d4fb"},
     {"c": "mods/burnt_basic-1.10.5.4-neoforge-1.21.1.jar", "t": 8829311, "h": "0312d90851fdb5556aa6f4a491d1888f9d78bd4a"},
     {"c": "mods/CameraOverhaul-v2.1.2-neoforge+mc[1.21-1.21.1].jar", "t": 139528, "h": "bffa09a609a1c59efe976e00e8c83dd484fc7ba8"},
+    {"c": "mods/castle_in_the_sky-1.21.1.1.jar", "t": 4239582, "h": "5cb283e49b1469b3acca7815813c765a1c194e15"},
     {"c": "mods/cinecreate-0.1.1-neoforge-1.21.1.jar", "t": 491377, "h": "b59ac21ff69ec3c687692eab5aecbb170330b167"},
     {"c": "mods/Cinematic Interaction-NeoForge-1.21.1-0.18.30.jar", "t": 1302874, "h": "6ce24a0d4ebd7bd34e2c41ed5e3bea6d34fe58b6"},
     {"c": "mods/cinematic_belongings-1.21.1-1.8.2.jar", "t": 430049, "h": "53a07be8ae8f5d1a1fb51c9f0674ed1622b12f39"},
@@ -1652,7 +1653,7 @@
     {"c": "mods/the-illusioner-1.3.0-1.21.1-neoforge.jar", "t": 16458124, "h": "b78cedb474366d3ce567aac2bb76e6602a390ff4"},
     {"c": "mods/toucanlib-neoforge-1.21.1-1.0.0.jar", "t": 353643, "h": "3daba47c4160970339004574f8c54fbfdce879b4"},
     {"c": "mods/touch_n_motion_neoforge_1.21.1_1.0.5.jar", "t": 1115913, "h": "888c6175492105f4df7be86ad5bc0fb65332064e"},
-    {"c": "mods/tremor-neoforge-1.21.1-1.4.1.jar", "t": 2458508, "h": "f5d465a125906ed6dc9d3b26eca34fd59d64c6f4"},
+    {"c": "mods/tremor-neoforge-1.21.1-2.0.0.jar", "t": 10805058, "h": "024a09be3462f2a231ade11ba7329279ccd6e488"},
     {"c": "mods/ultraterraforged-1.0.4-1.21.1-neoforge.jar", "t": 1882092, "h": "0c66f92b1b8bc36d8e31081e7d738ffb60beb87f"},
     {"c": "mods/vanilla_timber-2.3.8-1.21.1-neoforge.jar", "t": 1060101, "h": "e2add59677424622758426c3ff978b00d5b4a3ea"},
     {"c": "mods/Vanishmod-1.21.1-1.1.21.jar", "t": 75408, "h": "6397006062d4d87e4573721183b70b746b593b8d"},
