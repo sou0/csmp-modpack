@@ -25,6 +25,7 @@ public class CsmpMod {
         CsmpRegistro.ENTIDADES.register(modBus);
         CsmpRegistro.BLOCOS_ENTIDADE.register(modBus);
         CsmpRegistro.ITENS.register(modBus);
+        br.csmp.core.vazio.PassoParticula.TIPOS.register(modBus);
         modBus.addListener(CsmpNetwork::register);
         modBus.addListener(CsmpMod::atributos);
         modBus.addListener(CsmpMod::abas);
@@ -77,6 +78,7 @@ public class CsmpMod {
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(CsmpRegistro.PECA_RACHADA.get());
             event.accept(CsmpRegistro.AMULETO.get());
+            event.accept(CsmpRegistro.REMOVEDOR.get());
             event.accept(CsmpRegistro.VENDA.get());
         }
         if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {

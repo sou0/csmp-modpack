@@ -49,13 +49,30 @@ public class ProfetaEntity extends PathfinderMob {
         return true;
     }
 
-    /**
-     * Bloqueia todo dano, menos o que ignora invulnerabilidade (/kill, vazio) e jogadores no criativo.
-     * Precisa ser aqui: o jogo decide o dano por este metodo, nao por isInvulnerable().
-     */
+    /** Nao morre de nada (nem criativo, nem /kill): so o Removedor do administrador tira ele do mundo. */
     @Override
     public boolean isInvulnerableTo(DamageSource fonte) {
-        return !(fonte.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || fonte.isCreativePlayer());
+        return !fonte.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD);
+    }
+
+    @Override
+    public boolean hurt(DamageSource fonte, float quantidade) {
+        return false;
+    }
+
+    @Override
+    public void kill() {
+        // nao morre por comando
+    }
+
+    @Override
+    public boolean fireImmune() {
+        return true;
+    }
+
+    @Override
+    public boolean ignoreExplosion(net.minecraft.world.level.Explosion explosao) {
+        return true;
     }
 
     @Override

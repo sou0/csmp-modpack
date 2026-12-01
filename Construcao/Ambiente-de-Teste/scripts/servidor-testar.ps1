@@ -255,6 +255,18 @@ NivelClima 0  0 'Clima 0% -> normal'
         Start-Sleep -Seconds 8
         $r = Cmd "execute in minecraft:overworld positioned $bx 70 $bz if biome ~ ~ ~ csmp:betulas_indoceis"
         Teste 'Bosque: o bioma Betulas Indocis foi pintado no centro' ($r -match 'Test passed') $r.Trim()
+        # estatua completa (pelo comando de teste) -> sigilo do Vazio no mesmo X/Z com o farol aceso
+        $r = Cmd "execute in minecraft:overworld positioned $bx 80 $bz run csmp estatua completar"
+        Teste 'Estatua: /csmp estatua completar monta a estatua do centro' ($r -match 'Estatua completa') $r.Trim()
+        if ($r -match 'ligado a ela: x=(-?\d+) z=(-?\d+)') {
+            $sx = [int]$Matches[1]; $sz = [int]$Matches[2]
+            $null = Cmd "execute in csmp:vazio run forceload add $($sx - 8) $($sz - 8) $($sx + 8) $($sz + 8)"
+            Start-Sleep -Seconds 6
+            # mundo de teste: troca o sigilo aceso por vidro para contar (fill do mesmo estado nao conta)
+            $r2 = Cmd "execute in csmp:vazio run fill $($sx - 3) 0 $($sz - 3) $($sx + 3) 40 $($sz + 3) minecraft:glass replace csmp:sigilo[ativo=true]"
+            Teste "Estatua: farol do Vazio aceso no sigilo ligado ($sx, $sz)" ($r2 -match 'Successfully filled') $r2.Trim()
+            $null = Cmd "execute in csmp:vazio run forceload remove $($sx - 8) $($sz - 8) $($sx + 8) $($sz + 8)"
+        }
         $r = Cmd "execute in minecraft:overworld run fill $($bx - 1) -60 $($bz - 1) $($bx + 1) 150 $($bz + 1) minecraft:glass replace csmp:base_estatua"
         Teste 'Bosque: a base da estatua nasce no centro' ($r -match 'Successfully filled') $r.Trim()
         $olhos = 0

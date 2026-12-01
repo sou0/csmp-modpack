@@ -195,13 +195,33 @@ public final class ServerSanidade {
         }
     }
 
-    /** Ao renascer, se a morte sorteou o Vazio, leva o jogador para la. */
+    /** Entrou no Vazio por qualquer caminho (comando, ritual, portal): a insanidade recomeca do zero. */
+    @SubscribeEvent
+    public static void aoTrocarDeMundo(PlayerEvent.PlayerChangedDimensionEvent evento) {
+        if (evento.getEntity() instanceof ServerPlayer jogador && evento.getTo() == Vazio.DIMENSAO) {
+            Sanidade.definir(jogador, 0.0F);
+        }
+    }
+
+    /** Ao renascer, se a morte sorteou o Vazio, leva o jogador para la (e preso que morre no Vazio continua la). */
     @SubscribeEvent
     public static void aoRenascer(PlayerEvent.PlayerRespawnEvent evento) {
         if (!(evento.getEntity() instanceof ServerPlayer jogador)) {
             return;
         }
         var dados = jogador.getPersistentData();
+        if (!dados.getBoolean("csmp_cair_no_vazio") && dados.getBoolean(Sanidade.PRESO)) {
+            // preso que morre dentro do Vazio nao escapa: renasce no Vazio de novo
+            ServerLevel vazio = jogador.server.getLevel(Vazio.DIMENSAO);
+            if (vazio != null && !Vazio.eh(jogador.level())) {
+                BlockPos destino = VazioEntrada.pontoDeEntrada(vazio, jogador);
+                jogador.teleportTo(vazio, destino.getX() + 0.5D, destino.getY(), destino.getZ() + 0.5D, jogador.getYRot(), 0.0F);
+                jogador.sendSystemMessage(net.minecraft.network.chat.Component.literal("Nem a morte te tira daqui.")
+                        .withStyle(net.minecraft.ChatFormatting.DARK_RED, net.minecraft.ChatFormatting.ITALIC));
+            }
+            Sanidade.definir(jogador, 0.0F);
+            return;
+        }
         if (dados.getBoolean("csmp_cair_no_vazio")) {
             dados.putBoolean("csmp_cair_no_vazio", false);
             dados.putBoolean(Sanidade.PRESO, true);
@@ -210,6 +230,7 @@ public final class ServerSanidade {
             if (vazio != null) {
                 BlockPos destino = VazioEntrada.pontoDeEntrada(vazio, jogador);
                 jogador.teleportTo(vazio, destino.getX() + 0.5D, destino.getY(), destino.getZ() + 0.5D, jogador.getYRot(), 0.0F);
+                Sanidade.definir(jogador, 0.0F); // a insanidade recomeca do zero ao entrar no Vazio
                 jogador.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                                 "Voce abre os olhos. Nao e o seu mundo. Voce esta preso.")
                         .withStyle(net.minecraft.ChatFormatting.DARK_RED, net.minecraft.ChatFormatting.ITALIC));

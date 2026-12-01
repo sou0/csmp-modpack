@@ -163,6 +163,9 @@ public final class CsmpRegistro {
     public static final DeferredItem<Item> PECA_RACHADA = ITENS.registerSimpleItem("peca_rachada");
     public static final DeferredItem<br.csmp.core.sanidade.VendaItem> VENDA = ITENS.register("venda",
             () -> new br.csmp.core.sanidade.VendaItem(new Item.Properties().stacksTo(1)));
+    /** Removedor de entidades: so administrador (permissao 2) usa; tira do mundo a entidade clicada (nao jogadores). */
+    public static final DeferredItem<Item> REMOVEDOR = ITENS.registerItem("removedor",
+            propriedades -> new Item(propriedades.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final DeferredItem<Item> AMULETO = ITENS.registerItem("amuleto",
             propriedades -> new Item(propriedades.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final DeferredItem<BlockItem> ITEM_CHAO_VAZIO = ITENS.registerSimpleBlockItem(CHAO_VAZIO);

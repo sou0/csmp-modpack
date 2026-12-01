@@ -39,6 +39,37 @@ public class EstatuaEntity extends Mob {
         this.setNoGravity(true);
         this.setPersistenceRequired();
         this.setNoAi(true);
+        this.setNoGravity(true);
+    }
+
+    /** Lugar e direcao em que a estatua foi posta: ela fica travada ai. */
+    private net.minecraft.world.phys.Vec3 ancora;
+    private float direcao = Float.NaN;
+
+    private void travar() {
+        if (ancora == null) {
+            ancora = this.position();
+        }
+        if (Float.isNaN(direcao)) {
+            direcao = this.getYRot();
+        }
+        this.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        if (this.position().distanceToSqr(ancora) > 1.0E-4D) {
+            this.setPos(ancora.x, ancora.y, ancora.z);
+        }
+        this.setYRot(direcao);
+        this.yRotO = direcao;
+        this.setXRot(0.0F);
+        this.xRotO = 0.0F;
+        this.yBodyRot = direcao;
+        this.yBodyRotO = direcao;
+        this.yHeadRot = direcao;
+        this.yHeadRotO = direcao;
+    }
+
+    @Override
+    public boolean isPushedByFluid() {
+        return false;
     }
 
     public static AttributeSupplier.Builder criarAtributos() {
@@ -79,6 +110,7 @@ public class EstatuaEntity extends Mob {
     @Override
     public void tick() {
         super.tick();
+        travar();
         if (this.level().isClientSide && brilha() && this.tickCount % 6 == 0) {
             this.level().addParticle(ParticleTypes.END_ROD, this.getX() + (this.random.nextDouble() - 0.5D) * 0.8D,
                     this.getY() + this.random.nextDouble() * 1.9D, this.getZ() + (this.random.nextDouble() - 0.5D) * 0.8D,
@@ -90,6 +122,14 @@ public class EstatuaEntity extends Mob {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Partes", partes());
+        if (ancora != null) {
+            tag.putDouble("AncoraX", ancora.x);
+            tag.putDouble("AncoraY", ancora.y);
+            tag.putDouble("AncoraZ", ancora.z);
+        }
+        if (!Float.isNaN(direcao)) {
+            tag.putFloat("Direcao", direcao);
+        }
         tag.putBoolean("Brilha", brilha());
     }
 
@@ -97,6 +137,12 @@ public class EstatuaEntity extends Mob {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         definirPartes(tag.getInt("Partes"));
+        if (tag.contains("AncoraX")) {
+            ancora = new net.minecraft.world.phys.Vec3(tag.getDouble("AncoraX"), tag.getDouble("AncoraY"), tag.getDouble("AncoraZ"));
+        }
+        if (tag.contains("Direcao")) {
+            direcao = tag.getFloat("Direcao");
+        }
         definirBrilho(tag.getBoolean("Brilha"));
     }
 

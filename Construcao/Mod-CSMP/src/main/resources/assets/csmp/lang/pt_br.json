@@ -50,5 +50,6 @@
   "gui.csmp.ritual.insanidade": "Insanidade ao cair: %s%%",
   "gui.csmp.ritual.modo_amuleto": "O amuleto será oferecido.",
   "gui.csmp.ritual.modo_troca": "Sem amuleto: você toma o lugar de quem voltar.",
-  "subtitles.csmp.paranoia.sussurros": "Sussurros"
+  "subtitles.csmp.paranoia.sussurros": "Sussurros",
+  "item.csmp.removedor": "Removedor (administrador)"
 }

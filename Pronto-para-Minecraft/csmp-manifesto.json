@@ -1,5 +1,5 @@
 {
-  "versao": "2026-11-29 00:43",
+  "versao": "2026-11-30 23:47",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
   "instalador": 7,
@@ -1539,7 +1539,7 @@
     {"c": "mods/createsky-0.1.2.jar", "t": 128209, "h": "f63505a620ea2ff05e9eddc1f57a9dd66ce8f7ce"},
     {"c": "mods/critical_strike-neoforge-1.0.4+1.21.1.jar", "t": 133273, "h": "e6bf40bd03826c5ce2d57153b8bd9f3463cf5111"},
     {"c": "mods/cruor-neoforge-1.21.1-0.1.5-beta.jar", "t": 797990, "h": "4d7280fe23cdf640d32045a5140fd5bbd20b5b9a"},
-    {"c": "mods/csmp-core-0.1.0.jar", "t": 1325153, "h": "618cbb9dfa21519c1584cb442db0e972e2be5191"},
+    {"c": "mods/csmp-core-0.1.0.jar", "t": 1337911, "h": "55ca7654f3d35bc73529ea91e186d4221325fe9d"},
     {"c": "mods/csmp-mago-1.0.5-neoforge-1.21.1.jar", "t": 28641, "h": "0ea214c06248f6baa0550d8c37bf4ea83aa5f325"},
     {"c": "mods/curios-neoforge-9.6.1+1.21.1.jar", "t": 411934, "h": "0655348ff267e114dff016332ea7ed4527b43284"},
     {"c": "mods/deeperdarker-neoforge-1.21.1-1.4.1.jar", "t": 3906057, "h": "b6094adde68bd4b909bc75c64901e1f3fb99ad8f"},

@@ -48,15 +48,14 @@ public class ChaoVazioBlock extends Block {
 
     @Override
     public void stepOn(Level nivel, BlockPos pos, BlockState estado, Entity entidade) {
-        if (nivel instanceof ServerLevel servidor && !estado.getValue(POWERED)
-                && entidade.getKnownMovement().length() > 0.1D) {
+        // anda de verdade (no servidor o jogador nao informa velocidade: compara com a posicao do tick anterior)
+        double andou = Math.abs(entidade.getX() - entidade.xo) + Math.abs(entidade.getZ() - entidade.zo);
+        if (nivel instanceof ServerLevel servidor && !estado.getValue(POWERED) && andou > 0.02D) {
             servidor.setBlockAndUpdate(pos, estado.setValue(POWERED, true));
             servidor.scheduleTick(pos, this, 12);
-            ParticleType<?> tipo = BuiltInRegistries.PARTICLE_TYPE
-                    .getOptional(ResourceLocation.parse("the_beyond:auroracite_step")).orElse(null);
-            ParticleOptions particula = tipo instanceof ParticleOptions opcoes ? opcoes : ParticleTypes.CRIMSON_SPORE;
-            servidor.sendParticles(particula, pos.getX() + 0.5D, pos.getY() + 1.01D, pos.getZ() + 0.5D,
-                    1, 0.1D, 0.0D, 0.1D, 0.0D);
+            // quadrado vermelho deitado no chao (o do auroracite e azul)
+            servidor.sendParticles(PassoParticula.PASSO.get(), pos.getX() + 0.5D, pos.getY() + 1.02D, pos.getZ() + 0.5D,
+                    1, 0.0D, 0.0D, 0.0D, 0.0D);
             // o "piso" por cima da terra: passo do auroracite mais baixo, procurado agora (registro ja completo)
             SoundEvent piso = som("the_beyond:block.auroracite.step", null);
             if (piso != null && !entidade.isSteppingCarefully()) {

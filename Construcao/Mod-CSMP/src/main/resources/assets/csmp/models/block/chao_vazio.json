@@ -1,4 +1,9 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "textures": { "all": "csmp:block/chao_vazio" }
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "csmp:block/chao_vazio_topo",
+    "side": "csmp:block/chao_vazio_lado",
+    "bottom": "csmp:block/chao_vazio_baixo",
+    "particle": "csmp:block/chao_vazio_baixo"
+  }
 }

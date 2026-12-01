@@ -142,6 +142,9 @@ public final class ServerSantuario {
         if (tick % 20 == 0) {
             atualizarFarois(servidor, vazio);
         }
+        if (tick % 20 == 0) {
+            brilhoVermelho(servidor, vazio);
+        }
         if (tick % 8 == 0) {
             for (ServerPlayer jogador : vazio.players()) {
                 if (preso(jogador)) {
@@ -151,6 +154,33 @@ public final class ServerSantuario {
         }
         if (tick % 40 == 0) {
             ressoar(servidor, vazio);
+        }
+    }
+
+    private static final String TIME_DO_VAZIO = "csmp_vazio";
+
+    /**
+     * Quem esta no Vazio fica com o Brilho do jogo (o contorno visto atraves das paredes), em vermelho: o contorno
+     * usa a cor do time, entao os jogadores do Vazio entram no time "csmp_vazio" (vermelho) e saem dele ao voltar.
+     */
+    private static void brilhoVermelho(MinecraftServer servidor, ServerLevel vazio) {
+        var placar = servidor.getScoreboard();
+        var time = placar.getPlayerTeam(TIME_DO_VAZIO);
+        if (time == null) {
+            time = placar.addPlayerTeam(TIME_DO_VAZIO);
+            time.setColor(ChatFormatting.DARK_RED);
+        }
+        for (ServerPlayer jogador : servidor.getPlayerList().getPlayers()) {
+            String nome = jogador.getScoreboardName();
+            if (Vazio.eh(jogador.level())) {
+                jogador.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 60, 0, true, false, false));
+                if (placar.getPlayersTeam(nome) != time) {
+                    placar.addPlayerToTeam(nome, time);
+                }
+            } else if (placar.getPlayersTeam(nome) == time) {
+                placar.removePlayerFromTeam(nome, time);
+                jogador.removeEffect(net.minecraft.world.effect.MobEffects.GLOWING);
+            }
         }
     }
 
@@ -252,6 +282,9 @@ public final class ServerSantuario {
                             return r ? 1 : 0;
                         }))));
         evento.getDispatcher().register(Commands.literal("csmp").requires(fonte -> fonte.hasPermission(2))
+                .then(Commands.literal("estatua").then(Commands.literal("completar")
+                        .executes(ctx -> completarPorComando(ctx.getSource())))));
+        evento.getDispatcher().register(Commands.literal("csmp").requires(fonte -> fonte.hasPermission(2))
                 .then(Commands.literal("santuario")
                         .then(Commands.literal("trocar")
                                 .then(Commands.argument("x", IntegerArgumentType.integer())
@@ -268,6 +301,43 @@ public final class ServerSantuario {
                                                                         IntegerArgumentType.getInteger(ctx, "z"),
                                                                         IntegerArgumentType.getInteger(ctx, "vx"),
                                                                         IntegerArgumentType.getInteger(ctx, "vz"))))))))));
+    }
+
+    /**
+     * /csmp estatua completar: monta na hora a estatua mais proxima (a ate 64 blocos), na ordem certa, e garante o
+     * sigilo com o farol no Vazio nas mesmas coordenadas. So para testar.
+     */
+    private static int completarPorComando(CommandSourceStack fonte) {
+        ServerLevel overworld = fonte.getServer().overworld();
+        BlockPos aqui = BlockPos.containing(fonte.getPosition());
+        BlockPos melhor = null;
+        double menor = 64.0D;
+        for (BlockPos b : bases()) {
+            double d = Math.sqrt(b.distSqr(aqui));
+            if (d <= menor && overworld.isLoaded(b)) {
+                menor = d;
+                melhor = b;
+            }
+        }
+        if (melhor == null || !(overworld.getBlockEntity(melhor) instanceof BaseEstatuaBE base)) {
+            fonte.sendFailure(Component.literal("Nenhuma base de estatua carregada a ate 64 blocos daqui (use /csmp bosque e va ate o centro)."));
+            return 0;
+        }
+        base.limpar();
+        for (String id : EstatuaPassos.passos()) {
+            base.adicionar(id);
+        }
+        atualizarEstatua(overworld, melhor, EstatuaPassos.mascaraPara(EstatuaPassos.passos().size()));
+        EstatuasProntas.marcar(fonte.getServer(), melhor, true);
+        garantirSigilo(fonte.getServer(), melhor);
+        BlockPos alvo = melhor;
+        int[] sigilo = br.csmp.core.vazio.VazioConsultas.loteMaisPerto(fonte.getServer().overworld().getSeed(),
+                alvo.getX(), alvo.getZ(), 500, "estatua");
+        String onde = sigilo != null && Math.hypot(sigilo[0] - alvo.getX(), sigilo[1] - alvo.getZ()) <= 480.0D
+                ? "x=" + sigilo[0] + " z=" + sigilo[1] : "x=" + alvo.getX() + " z=" + alvo.getZ();
+        fonte.sendSuccess(() -> Component.literal("Estatua completa em " + alvo.toShortString()
+                + ". Sigilo do Vazio ligado a ela: " + onde + " (o farol acende em ate 1 segundo)."), true);
+        return 1;
     }
 
     private static int revelar(CommandSourceStack fonte, boolean valor) {
@@ -422,8 +492,30 @@ public final class ServerSantuario {
         }
         if (completa) {
             EstatuasProntas.marcar(nivel.getServer(), pos, true);
+            garantirSigilo(nivel.getServer(), pos);
             nivel.playSound(null, pos, CsmpSons.SANTUARIO_CHAMADO.get(), SoundSource.BLOCKS, 1.0F, 1.4F);
         }
+    }
+
+    /**
+     * O farol do Vazio so acende num sigilo a ate 500 blocos da estatua (mesmo X/Z). O mapa do Vazio sorteia onde ficam
+     * os sigilos, entao pode nao haver nenhum perto: nesse caso, constroi o cemiterio com o sigilo no Vazio exatamente
+     * nas coordenadas da estatua, para o farol sempre existir e os presos saberem onde esperar.
+     */
+    static void garantirSigilo(MinecraftServer servidor, BlockPos estatua) {
+        ServerLevel vazio = servidor.getLevel(Vazio.DIMENSAO);
+        if (vazio == null) {
+            return;
+        }
+        int[] perto = br.csmp.core.vazio.VazioConsultas.loteMaisPerto(servidor.overworld().getSeed(),
+                estatua.getX(), estatua.getZ(), 500, "estatua");
+        if (perto != null && Math.hypot(perto[0] - estatua.getX(), perto[1] - estatua.getZ()) <= 480.0D) {
+            return;
+        }
+        vazio.getChunk(estatua.getX() >> 4, estatua.getZ() >> 4); // gera o chunk do Vazio, se ainda nao existir
+        int y = EstatuaFeature.encontrarChao(vazio, estatua.getX(), estatua.getZ());
+        EstatuaFeature.construir(vazio, new BlockPos(estatua.getX(), y, estatua.getZ()), true);
+        registrarSigilo(new BlockPos(estatua.getX(), y, estatua.getZ()));
     }
 
     /** Treme a camera de quem esta a ate 16 blocos da base. */
