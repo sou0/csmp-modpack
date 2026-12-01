@@ -79,7 +79,9 @@ public final class FlorestaServidor {
                     if (tipo == null || !"olho_betula".equals(tipo.getNamespace())) {
                         continue;
                     }
-                    if (be.getUpdateTag(nivel.registryAccess()).getInt("Watching") != jogador.getId()) {
+                    // so os olhos a ate 24 blocos (antes montava os dados de todos os olhos de 25 chunks, a cada segundo)
+                    if (be.getBlockPos().distToCenterSqr(jogador.position()) > 24.0D * 24.0D
+                            || be.getUpdateTag(nivel.registryAccess()).getInt("Watching") != jogador.getId()) {
                         continue;
                     }
                     ServerSanidade.drenarOlho(jogador, tempo);

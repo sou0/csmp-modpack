@@ -55,18 +55,20 @@ public final class ClientCaos {
             SkysBridge.ligar(nuvensOriginais);
             nuvensOriginais = null;
         }
-        if (caos < 0 && nevoa <= 0.0F && Double.isNaN(atual)) return;
-        if (++contador % 5 != 0) return; // 4x por segundo
+        if (nuvensOriginais != null) return; // nuvens desligadas na floresta: nada a ajustar
+        if (caos < 0 && Double.isNaN(atual)) return;
+        // cada ajuste faz o Create Sky refazer as nuvens (pesado): no maximo um a cada 2 segundos, em passos maiores
+        if (++contador % 40 != 0) return;
         if (Double.isNaN(atual)) {
             original = SkysBridge.coverage();
             atual = original;
         }
         double base = caos >= 0 ? alvo(caos) : original;
         // metade do caminho para dentro da floresta ja sem nuvens
-        double alvo = base * Math.max(0.0D, 1.0D - nevoa * 2.0D);
+        double alvo = base;
         double dif = alvo - atual;
-        if (Math.abs(dif) < 0.01) return;
-        atual += Math.signum(dif) * Math.min(Math.abs(dif), nevoa > 0.0F ? 0.04 : 0.03);
+        if (Math.abs(dif) < 0.02) return;
+        atual += Math.signum(dif) * Math.min(Math.abs(dif), 0.08);
         SkysBridge.setCoverage(atual);
     }
 

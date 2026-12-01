@@ -35,11 +35,11 @@ public final class NevoaParticula {
         private Tufo(ClientLevel nivel, double x, double y, double z, double forca, SpriteSet sprites) {
             super(nivel, x, y, z);
             this.pickSprite(sprites);
-            this.lifetime = 180 + this.random.nextInt(140);
+            this.lifetime = 280 + this.random.nextInt(160);
             this.gravity = 0.0F;
             this.hasPhysics = false;
             this.friction = 1.0F;
-            this.quadSize = 2.2F + this.random.nextFloat() * 2.6F;
+            this.quadSize = 3.5F + this.random.nextFloat() * 3.0F;
             this.xd = (this.random.nextDouble() - 0.5D) * 0.025D;
             this.yd = (this.random.nextDouble() - 0.5D) * 0.004D;
             this.zd = (this.random.nextDouble() - 0.5D) * 0.025D;

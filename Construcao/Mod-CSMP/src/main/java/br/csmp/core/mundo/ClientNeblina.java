@@ -23,7 +23,7 @@ public final class ClientNeblina {
     /** Ate onde se enxerga no fundo da floresta (em blocos): as arvores alem disso somem no cinza. */
     private static final float DISTANCIA_NO_FUNDO = 20.0F;
     /** Maximo de tufos de nevoa vivos ao mesmo tempo. */
-    private static final int MAXIMO_DE_TUFOS = 600;
+    private static final int MAXIMO_DE_TUFOS = 120;
     /** Distancia (em blocos) ate onde nascem tufos em volta do jogador. */
     private static final float RAIO_DOS_TUFOS = 22.0F;
 
@@ -66,7 +66,7 @@ public final class ClientNeblina {
             return;
         }
         int limite = (int) (MAXIMO_DE_TUFOS * f);
-        int porTick = 2 + (int) (6 * f);
+        int porTick = 1 + (int) (2 * f);
         var nivel = mc.level;
         var jogador = mc.player;
         for (int i = 0; i < porTick && NevoaParticula.vivos < limite; i++) {
@@ -87,6 +87,11 @@ public final class ClientNeblina {
     private static float agora(double parcial) {
         float f = anterior + (atual - anterior) * (float) parcial;
         return f * f * (3.0F - 2.0F * f); // suaviza o comeco e o fim
+    }
+
+    /** Ate onde os olhos das betulas sao desenhados: 48 blocos fora da nevoa, 28 no fundo dela (atras disso, so cinza). */
+    public static int distanciaDosOlhos() {
+        return 48 - (int) (20.0F * atual);
     }
 
     /** A floresta nao entra embaixo d'agua, na lava, na neve em po, nem com cegueira ou escuridao. */

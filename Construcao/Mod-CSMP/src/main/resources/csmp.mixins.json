@@ -9,7 +9,8 @@
   ],
   "client": [
     "ClientLevelMixin",
-    "FogRendererMixin"
+    "FogRendererMixin",
+    "OlhoDistanciaMixin"
   ],
   "injectors": {
     "defaultRequire": 1

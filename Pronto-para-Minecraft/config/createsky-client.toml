@@ -70,12 +70,12 @@
 
 [quality]
 	#Lower detail clouds past 700 blocks so they reach the horizon
-	farClouds = true
+	farClouds = false
 	#Max raymarch steps for clouds. Lower is faster but far away clouds can get cut off
 	# Default: 384
 	# Range: 64 ~ 1024
-	cloudSteps = 384
+	cloudSteps = 192
 	#Raymarch steps for light shafts
 	# Default: 32
 	# Range: 8 ~ 96
-	shaftSteps = 32
+	shaftSteps = 16
