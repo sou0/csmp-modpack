@@ -23,6 +23,12 @@ public final class MundoComandos {
     private MundoComandos() {}
 
     public static void comandos(RegisterCommandsEvent evento) {
+        if (net.neoforged.fml.ModList.get().isLoaded("csmp_mago")) {
+            // o mod Magos do CSMP so tem /mago set <jogador> (colocar); aqui entra o /mago remover <jogador> (tirar)
+            evento.getDispatcher().register(Commands.literal("mago").requires(fonte -> fonte.hasPermission(2))
+                    .then(Commands.literal("remover").then(Commands.argument("jogador", EntityArgument.player())
+                            .executes(ctx -> removerMago(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador"))))));
+        }
         evento.getDispatcher().register(Commands.literal("csmp").requires(fonte -> fonte.hasPermission(2))
                 .then(Commands.literal("bosque").executes(ctx -> bosque(ctx.getSource())))
                 .then(Commands.literal("vazio")
@@ -141,7 +147,7 @@ public final class MundoComandos {
             java.lang.reflect.Method sync = Class.forName("br.mago.Gate").getDeclaredMethod("sync", ServerPlayer.class);
             sync.setAccessible(true);
             sync.invoke(null, jogador);
-        } catch (ReflectiveOperationException e) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
             fonte.sendFailure(Component.literal("Magia desligada, mas nao consegui avisar o cliente (" + e + "). Peca para ele entrar de novo."));
             return 1;
         }

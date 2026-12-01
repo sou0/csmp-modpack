@@ -133,6 +133,11 @@ NivelClima 0  0 'Clima 0% -> normal'
     $null = Cmd 'damage @e[type=csmp:profeta,limit=1] 5 minecraft:generic'
     $r = Cmd 'execute if entity @e[type=csmp:profeta,nbt={Health:20.0f}]'
     Teste 'NPC Profeta nao sofre dano (vida continua 20)' ($r -match 'Test passed') $r.Trim()
+    # Magos do CSMP (mod do Gabriel, aceitando o Ars 5.14) com o /mago remover do csmp-core, e a trava dos cajados
+    $r = Cmd 'help mago'
+    Teste 'Magos: /mago tem set (colocar) e remover (tirar)' ($r -match 'mago set' -and $r -match 'mago remover') $r.Trim()
+    $r = Cmd 'help csmp staff'
+    Teste 'Cajados: /csmp staff liberar e bloquear existem' ($r -match 'staff liberar' -and $r -match 'staff bloquear') $r.Trim()
     $null = Cmd 'kill @e[type=csmp:profeta]'
     # Dimensao Vazio: gera o chao proprio e aceita a arvore preta gigante
     $null = Cmd 'execute in csmp:vazio run forceload add 0 0 95 95'
