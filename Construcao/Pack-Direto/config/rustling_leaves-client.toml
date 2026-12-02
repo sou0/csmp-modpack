@@ -3,7 +3,7 @@
 	#are not counted: they are stored as leaf litter and cost almost nothing.
 	# Default: 8000
 	# Range: 0 ~ 40000
-	maxLeaves = 1500
+	maxLeaves = 800
 	#How often leaves fall from trees (multiplier, 0 disables falling leaves).
 	# Default: 1.0
 	# Range: 0.0 ~ 10.0
@@ -16,12 +16,12 @@
 	#Radius around the camera, in blocks, in which trees drop leaves.
 	# Default: 32
 	# Range: 8 ~ 96
-	spawnRadius = 16
+	spawnRadius = 12
 	#Thickness of the natural leaf carpet under trees, in leaves per quarter block (0 = no carpet).
 	#Falling leaves stop thickening it beyond this; piles you make are not limited.
 	# Default: 4
 	# Range: 0 ~ 40
-	carpetDepth = 4
+	carpetDepth = 2
 	#How many in-game days fallen leaves lie on the ground before they have rotted away. They thin out
 	#gradually, leaf by leaf; thick piles last longer than a thin carpet. Under trees new leaves keep falling,
 	#so the forest floor stays covered. 0 keeps leaves until something moves them. Snow clears leaves anyway;
@@ -51,7 +51,7 @@
 	#Beyond about 70 blocks they are drawn as a cheap simplified layer.
 	# Default: 128
 	# Range: 48 ~ 256
-	litterDistance = 48
+	litterDistance = 24
 	#With Immersive Weathering installed, its leaf piles are drawn as leaf litter of this mod: they look like
 	#its leaf piles and the leaves on top react to wind and footsteps (the pile itself stays as long as the block).
 	#Off: the piles keep their own look and falling leaves land on top of them.

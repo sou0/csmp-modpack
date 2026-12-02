@@ -14,7 +14,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 @EventBusSubscriber(modid = CsmpMod.ID, value = Dist.CLIENT)
 public final class OlhosOrcamento {
     /** Quantos olhos desenhar por quadro, no maximo (aproximado). */
-    public static final int ALVO = 24;
+    public static final int ALVO = 10;
     private static final float MINIMO = 8.0F;
 
     private static float raio = 32.0F;

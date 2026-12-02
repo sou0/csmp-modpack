@@ -1,8 +1,8 @@
 {
   "gpuRenderer": true,
-  "gpuDistance": "adaptive",
+  "gpuDistance": "half",
   "wavingFoliage": true,
-  "wavingLeaves": true,
+  "wavingLeaves": false,
   "weatherWind": true,
   "weatherWindDistance": "half",
   "wavingIntensity": 1.0,
