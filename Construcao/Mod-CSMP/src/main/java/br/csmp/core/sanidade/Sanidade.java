@@ -27,6 +27,19 @@ public final class Sanidade {
     }
 
     public static void somar(ServerPlayer jogador, float delta) {
+        if (delta > 0.0F && livre(jogador)) {
+            return; // no criativo (e espectador) ninguem fica insano
+        }
         definir(jogador, obter(jogador) + delta);
+    }
+
+    /** Criativo ou espectador: a insanidade nao sobe e os efeitos nao aparecem. */
+    public static boolean livre(ServerPlayer jogador) {
+        return jogador.isCreative() || jogador.isSpectator();
+    }
+
+    /** A insanidade que vale para os efeitos: 0 no criativo/espectador, o valor guardado nos outros modos. */
+    public static float efetiva(ServerPlayer jogador) {
+        return livre(jogador) ? 0.0F : obter(jogador);
     }
 }

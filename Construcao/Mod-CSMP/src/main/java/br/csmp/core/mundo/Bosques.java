@@ -61,6 +61,20 @@ public final class Bosques {
         return guardado.length == 0 ? null : guardado;
     }
 
+    /** Poe no cache os centros guardados no mundo (BosquesSalvos); eles valem mais que um calculo novo. */
+    static void carregar(long semente, java.util.Map<Long, int[]> guardados) {
+        if (sementeDoCache != semente) {
+            CACHE.clear();
+            sementeDoCache = semente;
+        }
+        CACHE.putAll(guardados);
+    }
+
+    /** Os centros ja conhecidos para esta semente (para BosquesSalvos guardar). */
+    static java.util.Map<Long, int[]> calculados(long semente) {
+        return sementeDoCache == semente ? new java.util.HashMap<>(CACHE) : java.util.Map.of();
+    }
+
     private static int[] procurarCentro(net.minecraft.server.level.ServerLevel nivel, long semente, int cx, int cz) {
         var gerador = nivel.getChunkSource().getGenerator();
         var amostrador = nivel.getChunkSource().randomState().sampler();

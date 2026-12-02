@@ -43,25 +43,45 @@ public final class FlorestaServidor {
         if ((tempo + jogador.getId()) % 10L != 0L) {
             return;
         }
-        double borda = Double.MAX_VALUE;
-        double raio = Bosques.RAIO;
-        if (nivel.dimension() == Level.OVERWORLD) {
-            int[] centro = Bosques.maisPerto(nivel, jogador.getBlockX(), jogador.getBlockZ());
-            if (centro != null) {
-                borda = Bosques.distanciaDaBorda(centro, jogador.getBlockX(), jogador.getBlockZ());
-                raio = Bosques.raioNaDirecao(centro, jogador.getBlockX(), jogador.getBlockZ());
-            }
-        }
-        // gradual: 0 na borda (um pouco antes dela) ate 1 so no centro, onde fica o cemiterio
-        float fundo = borda > 8.0D ? 0.0F : (float) Math.max(0.0D, Math.min(1.0D, (8.0D - borda) / (raio + 8.0D)));
+        // a profundidade vem do bioma que de fato esta pintado no mapa (e nao do centro calculado): se os mods de
+        // terreno mudarem depois que o mundo foi gerado, o centro calculado pode mudar, mas o bioma pintado nao
+        boolean dentro = nivel.dimension() == Level.OVERWORLD
+                && nivel.getBiome(jogador.blockPosition()).is(Bosques.BIOMA);
+        float fundo = dentro ? (float) Math.min(1.0D, distanciaAteAFora(nivel, jogador.blockPosition()) / Bosques.RAIO) : 0.0F;
         Float antes = ENVIADO.get(jogador.getUUID());
         if (antes == null || Math.abs(antes - fundo) > 0.01F || (fundo == 0.0F && antes != 0.0F)) {
             ENVIADO.put(jogador.getUUID(), fundo);
             PacketDistributor.sendToPlayer(jogador, new NeblinaPayload(fundo));
         }
-        if (borda <= 16.0D && (tempo + jogador.getId()) % 20L == 0L) {
+        if (dentro && (tempo + jogador.getId()) % 20L == 0L) {
             olhosOlhando(nivel, jogador, tempo);
         }
+    }
+
+    /**
+     * Distancia ate a borda da floresta, medida no bioma pintado: 16 direcoes, de 6 em 6 blocos, ate achar um bioma
+     * que nao e o das Betulas. So olha chunks carregados (um chunk nao carregado conta como floresta seguindo).
+     */
+    private static double distanciaAteAFora(ServerLevel nivel, BlockPos pos) {
+        double menor = Bosques.RAIO;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int d = 0; d < 16; d++) {
+            double ang = d * Math.PI / 8.0D;
+            double dx = Math.cos(ang), dz = Math.sin(ang);
+            for (int passo = 6; passo < menor; passo += 6) {
+                int x = pos.getX() + (int) Math.round(dx * passo);
+                int z = pos.getZ() + (int) Math.round(dz * passo);
+                if (!nivel.hasChunk(x >> 4, z >> 4)) {
+                    break;
+                }
+                p.set(x, pos.getY(), z);
+                if (!nivel.getBiome(p).is(Bosques.BIOMA)) {
+                    menor = passo;
+                    break;
+                }
+            }
+        }
+        return menor;
     }
 
     /** Olhos do mod Olho de Betula (bloco com entidade) a ate 2 chunks, que estao mirando este jogador. */

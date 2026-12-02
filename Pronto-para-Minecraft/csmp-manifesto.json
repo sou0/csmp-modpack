@@ -1,5 +1,5 @@
 {
-  "versao": "2026-12-01 22:35",
+  "versao": "2026-12-01 22:58",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
   "instalador": 7,
@@ -1706,7 +1706,7 @@
     {"c": "mods/createsky-0.1.2.jar", "t": 128209, "h": "f63505a620ea2ff05e9eddc1f57a9dd66ce8f7ce"},
     {"c": "mods/critical_strike-neoforge-1.0.4+1.21.1.jar", "t": 133273, "h": "e6bf40bd03826c5ce2d57153b8bd9f3463cf5111"},
     {"c": "mods/cruor-neoforge-1.21.1-0.1.5-beta.jar", "t": 797990, "h": "4d7280fe23cdf640d32045a5140fd5bbd20b5b9a"},
-    {"c": "mods/csmp-core-0.1.0.jar", "t": 37854965, "h": "2b114b0550f3ff9e14f38231df1af23e36cdcda7"},
+    {"c": "mods/csmp-core-0.1.0.jar", "t": 37858570, "h": "17f405169b5fbb3b445c8123ab5c812484bb1e7c"},
     {"c": "mods/csmp-mago-1.0.5-ars5.14-neoforge-1.21.1.jar", "t": 28591, "h": "e3253b122e4a64904d11d02602e2056ef3c53818"},
     {"c": "mods/cupboard-1.21.1-4.2.jar", "t": 30517, "h": "6c2d786a161f49470dad92b2edaefdac38a1e79b"},
     {"c": "mods/curios-neoforge-9.6.1-1.21.1.jar", "t": 411934, "h": "0655348ff267e114dff016332ea7ed4527b43284"},
@@ -1811,6 +1811,7 @@
     {"c": "mods/superchunk-0.6.1.jar", "t": 7198916, "h": "f1424012854b486c23028bd77264dac56deb3e62"},
     {"c": "mods/sway-2.4.5-neoforge+1.21.1.jar", "t": 74388, "h": "6c1664020f8f0e0bd3771fbebdc4707993527a18"},
     {"c": "mods/talking-huds-1.0.2-1.21.1-neoforge.jar", "t": 282505, "h": "67734e099d89243decf4a4d63b3e12dcd55fbb86"},
+    {"c": "mods/Terralith_1.21.x_v2.6.2.jar", "t": 2814865, "h": "d4a9fe71b841f70edfb4b280f9bf5c58e4a28224"},
     {"c": "mods/the_beyond-1.0.1.jar", "t": 13843490, "h": "8b6dba68ae4cfb32e364daef3df4023ff56db495"},
     {"c": "mods/the-illusioner-1.3.0-1.21.1-neoforge.jar", "t": 16458124, "h": "b78cedb474366d3ce567aac2bb76e6602a390ff4"},
     {"c": "mods/toucanlib-neoforge-1.21.1-1.0.0.jar", "t": 353643, "h": "3daba47c4160970339004574f8c54fbfdce879b4"},

@@ -127,10 +127,10 @@ public final class ServerSanidade {
         }
         // o cliente so precisa saber a insanidade para desenhar os efeitos na tela
         if (tempo % 40L == 0L) {
-            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(jogador, new SanidadePayload(Sanidade.obter(jogador)));
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(jogador, new SanidadePayload(Sanidade.efetiva(jogador)));
         }
         // insanidade 50 ou mais: sons falsos (passos, portas) que so o proprio jogador ouve, de vez em quando
-        if (tempo % 400L == 0L && Sanidade.obter(jogador) >= 50.0F && jogador.getRandom().nextFloat() < 0.5F) {
+        if (tempo % 400L == 0L && Sanidade.efetiva(jogador) >= 50.0F && jogador.getRandom().nextFloat() < 0.5F) {
             Paranoia.somFalso(jogador, 9.0D);
         }
     }
@@ -165,7 +165,7 @@ public final class ServerSanidade {
         if (morto instanceof ServerPlayer jogador) {
             Sanidade.somar(jogador, 5.0F);
             // a insanidade ja foi somada: decide agora se a morte leva ao Vazio
-            if (!Vazio.eh(jogador.level()) && jogador.getRandom().nextDouble() < chanceDeVazio(Sanidade.obter(jogador))) {
+            if (!Vazio.eh(jogador.level()) && jogador.getRandom().nextDouble() < chanceDeVazio(Sanidade.efetiva(jogador))) {
                 jogador.getPersistentData().putBoolean("csmp_cair_no_vazio", true);
             }
         }
