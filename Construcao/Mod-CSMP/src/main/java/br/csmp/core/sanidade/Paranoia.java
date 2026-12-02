@@ -40,7 +40,10 @@ public final class Paranoia {
     static void tick(ServerPlayer jogador, long tempo) {
         boolean usando = ServerSanidade.temVenda(jogador);
         float p = obter(jogador);
-        p = usando ? p + 5.0F : p - 2.5F;
+        // com a venda: +5 a cada 5 s; andando no chao da floresta das Betulas: +1; fora dela, sem a venda: -2,5
+        boolean noBosque = jogador.onGround() && !br.csmp.core.vazio.Vazio.eh(jogador.level())
+                && jogador.level().getBiome(jogador.blockPosition()).is(br.csmp.core.mundo.Bosques.BIOMA);
+        p = usando ? p + 5.0F : noBosque ? p + 1.0F : p - 2.5F;
         definir(jogador, p);
         p = obter(jogador);
         if (usando && p >= 100.0F && !jogador.getPersistentData().contains(ARRANCAR_EM)) {
