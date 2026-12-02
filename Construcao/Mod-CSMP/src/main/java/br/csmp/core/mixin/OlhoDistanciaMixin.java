@@ -4,6 +4,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -24,5 +25,20 @@ public abstract class OlhoDistanciaMixin {
             at = @At("HEAD"), require = 0)
     private void csmp$contar(CallbackInfo info) {
         br.csmp.core.mundo.OlhosOrcamento.desenhou();
+    }
+
+    /** Olho parado: desenha pelo desenho guardado (OlhoCache) e pula a montagem do mod. */
+    @Inject(method = "render(Lbr/betula/Eye;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V",
+            at = @At("HEAD"), cancellable = true, require = 0)
+    @SuppressWarnings("unchecked")
+    private void csmp$desenhoGuardado(@Coerce net.minecraft.world.level.block.entity.BlockEntity olho, float parcial,
+                                      com.mojang.blaze3d.vertex.PoseStack pose,
+                                      net.minecraft.client.renderer.MultiBufferSource buffers, int luz, int sobreposicao,
+                                      CallbackInfo info) {
+        if (br.csmp.core.mundo.OlhoCache.desenhar(
+                (net.minecraft.client.renderer.blockentity.BlockEntityRenderer<net.minecraft.world.level.block.entity.BlockEntity>) (Object) this,
+                olho, parcial, buffers, luz, sobreposicao)) {
+            info.cancel();
+        }
     }
 }

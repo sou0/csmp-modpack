@@ -11,7 +11,8 @@
     "ClientLevelMixin",
     "FogRendererMixin",
     "OlhoDistanciaMixin",
-    "OlhoGradeMixin"
+    "OlhoGradeMixin",
+    "OlhoAcessor"
   ],
   "injectors": {
     "defaultRequire": 1
