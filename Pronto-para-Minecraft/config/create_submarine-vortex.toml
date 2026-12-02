@@ -29,7 +29,7 @@
 	#Lower it on weak graphics cards.
 	# Default: 256
 	# Range: 16 ~ 8192
-	maxLights = 256
+	maxLights = 128
 	#Light fades in steps of one texture pixel, like Minecraft's own textures.
 	#Turn off for a smooth gradient.
 	pixelLighting = true
@@ -37,13 +37,13 @@
 	#HALF and QUARTER cost four and sixteen times less on the graphics card; the edges of
 	#blocks stay sharp and the pixel steps up close keep their size.
 	#Allowed Values: FULL, HALF, QUARTER
-	lightResolution = "FULL"
+	lightResolution = "HALF"
 	#Each frame shifts the light slightly and blends it with the previous frames, smoothing its
 	#grain and its edges, most of all at half or quarter resolution.
 	temporalAccumulation = false
 	#Solid blocks stop coloured light and cast shadows, within 64 blocks of the camera.
 	#Costs more on the graphics card.
-	shadows = true
+	shadows = false
 	#Coloured lights glow through the water around them, and the Sonar's beams show in it.
 	haze = true
 	#Every block of the mod that gives off light, or has glowing parts, glows in a colour
