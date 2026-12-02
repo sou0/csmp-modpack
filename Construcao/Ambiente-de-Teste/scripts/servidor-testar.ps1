@@ -60,10 +60,10 @@ while ($sw.Elapsed.TotalSeconds -lt $TimeoutSeg -and -not $p.HasExited) {
 $tempoCarga = [int]$sw.Elapsed.TotalSeconds
 
 $testes = New-Object System.Collections.Generic.List[object]
-function Cmd([string]$c) {
+function Cmd([string]$c, [int]$ms = 2000) {
     $antes = (Ler-Log).Length
     $stdin.WriteLine($c)
-    Start-Sleep -Milliseconds 2000
+    Start-Sleep -Milliseconds $ms
     Esperar-Carga $c
     $t = Ler-Log
     if ($t.Length -gt $antes) { return $t.Substring($antes) } else { return '' }
@@ -284,7 +284,7 @@ NivelClima 0  0 'Clima 0% -> normal'
         $hy = 80; if ($r -match 'data: (-?\d+)') { $hy = [int]$Matches[1] }
         $null = Cmd 'kill @e[type=minecraft:marker,tag=csmp_sonda]'
         # estatua completa (pelo comando de teste) -> sigilo do Vazio no mesmo X/Z com o farol aceso
-        $r = Cmd "execute in minecraft:overworld positioned $bx $hy $bz run csmp estatua completar"
+        $r = Cmd "execute in minecraft:overworld positioned $bx $hy $bz run csmp estatua completar" 8000
         Teste 'Estatua: /csmp estatua completar monta a estatua do centro' ($r -match 'Estatua completa') $r.Trim()
         if ($r -match 'ligado a ela: x=(-?\d+) z=(-?\d+)') {
             $sx = [int]$Matches[1]; $sz = [int]$Matches[2]

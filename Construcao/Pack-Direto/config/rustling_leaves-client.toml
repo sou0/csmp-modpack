@@ -3,7 +3,7 @@
 	#are not counted: they are stored as leaf litter and cost almost nothing.
 	# Default: 8000
 	# Range: 0 ~ 40000
-	maxLeaves = 8000
+	maxLeaves = 1500
 	#How often leaves fall from trees (multiplier, 0 disables falling leaves).
 	# Default: 1.0
 	# Range: 0.0 ~ 10.0
@@ -16,7 +16,7 @@
 	#Radius around the camera, in blocks, in which trees drop leaves.
 	# Default: 32
 	# Range: 8 ~ 96
-	spawnRadius = 32
+	spawnRadius = 16
 	#Thickness of the natural leaf carpet under trees, in leaves per quarter block (0 = no carpet).
 	#Falling leaves stop thickening it beyond this; piles you make are not limited.
 	# Default: 4
@@ -42,7 +42,7 @@
 	#Pixel shadows: falling leaves cast a crisp shadow on the ground under them, leaves on piles cast
 	#one on the leaves below, and piles shade the ground around their foot. With a shader pack only the
 	#shadows inside piles are drawn: the pack casts its own.
-	shadows = true
+	shadows = false
 	#Share of leaves that fall in autumn colors (yellow, orange, red, brown) instead of the tree's color.
 	# Default: 0.35
 	# Range: 0.0 ~ 1.0
@@ -51,7 +51,7 @@
 	#Beyond about 70 blocks they are drawn as a cheap simplified layer.
 	# Default: 128
 	# Range: 48 ~ 256
-	litterDistance = 128
+	litterDistance = 48
 	#With Immersive Weathering installed, its leaf piles are drawn as leaf litter of this mod: they look like
 	#its leaf piles and the leaves on top react to wind and footsteps (the pile itself stays as long as the block).
 	#Off: the piles keep their own look and falling leaves land on top of them.

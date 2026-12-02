@@ -89,9 +89,9 @@ public final class ClientNeblina {
         return f * f * (3.0F - 2.0F * f); // suaviza o comeco e o fim
     }
 
-    /** Ate onde os olhos das betulas sao desenhados: 48 blocos fora da nevoa, 28 no fundo dela (atras disso, so cinza). */
+    /** Teto da distancia dos olhos: 48 blocos fora da nevoa, 24 no fundo dela (o resto e ajustado pelo OlhosOrcamento). */
     public static int distanciaDosOlhos() {
-        return 48 - (int) (20.0F * atual);
+        return 48 - (int) (24.0F * atual);
     }
 
     /** A floresta nao entra embaixo d'agua, na lava, na neve em po, nem com cegueira ou escuridao. */
