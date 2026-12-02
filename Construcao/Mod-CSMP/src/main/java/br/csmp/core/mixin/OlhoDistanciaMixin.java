@@ -19,7 +19,8 @@ public abstract class OlhoDistanciaMixin {
         return br.csmp.core.mundo.OlhosOrcamento.distancia();
     }
 
-    @Inject(method = "render(Lbr/betula/Eye;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V",
+    // conta cada olho desenhado (um bloco de olho pode ter 1, 2, 3 ou mais olhos, conforme o desenho sorteado)
+    @Inject(method = "renderEye(Lbr/betula/EyePose;FFFFZLbr/betula/BarkFace;[[Lbr/betula/EyeSurface$Point;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V",
             at = @At("HEAD"), require = 0)
     private void csmp$contar(CallbackInfo info) {
         br.csmp.core.mundo.OlhosOrcamento.desenhou();
