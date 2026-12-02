@@ -19,6 +19,7 @@ public final class OlhosOrcamento {
 
     private static float raio = 32.0F;
     private static int contados = 0;
+    private static int ultimo = 0;
 
     private OlhosOrcamento() {}
 
@@ -42,6 +43,16 @@ public final class OlhosOrcamento {
             raio += 0.25F;
         }
         raio = Math.max(MINIMO, Math.min(teto, raio));
+        ultimo = contados;
         contados = 0;
+    }
+
+    /** Linha no F3 para conferir o orcamento: quantos olhos foram desenhados no ultimo quadro e ate que distancia. */
+    @SubscribeEvent
+    public static void f3(net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent.DebugText evento) {
+        if (net.minecraft.client.Minecraft.getInstance().getDebugOverlay().showDebugScreen()) {
+            evento.getLeft().add("CSMP olhos: " + ultimo + " desenhados (alvo " + ALVO + "), ate " + distancia()
+                    + " blocos; nevoa " + Math.round(ClientNeblina.cheia() * 100) + "%");
+        }
     }
 }
