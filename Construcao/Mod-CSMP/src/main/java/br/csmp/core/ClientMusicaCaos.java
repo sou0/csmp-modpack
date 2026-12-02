@@ -13,7 +13,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
- * Trilha do caos do mundo (no overworld), no volume de Musica do jogador:
+ * Trilha do caos do mundo (no overworld), obrigatoria: so o volume Geral (Master) do jogo abaixa ela.
  *  fase 1: 25-49% | fase 2: 50-74% | fase 3: 75-99% | fase 4: 100%.
  * Abaixo de 25% fica a musica normal do Minecraft. Trocar de fase faz uma passagem suave (uma some, a outra entra)
  * e, enquanto uma fase toca, a musica normal do jogo fica calada. A fase 5 (final) ainda nao e usada.
@@ -87,7 +87,8 @@ public final class ClientMusicaCaos {
         private float nivel = 0.0F;
 
         Faixa(SoundEvent som, int fase) {
-            super(som, SoundSource.MUSIC, SoundInstance.createUnseededRandom());
+            // categoria MASTER: so o volume Geral do jogo mexe nela (a trilha do caos e obrigatoria no grupo)
+            super(som, SoundSource.MASTER, SoundInstance.createUnseededRandom());
             this.fase = fase;
             this.looping = true;
             this.delay = 0;
