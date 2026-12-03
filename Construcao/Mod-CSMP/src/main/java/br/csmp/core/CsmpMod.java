@@ -27,6 +27,7 @@ public class CsmpMod {
         CsmpRegistro.ITENS.register(modBus);
         br.csmp.core.vazio.PassoParticula.TIPOS.register(modBus);
         br.csmp.core.mundo.NevoaParticula.TIPOS.register(modBus);
+        br.csmp.core.mundo.SculkDoCaos.registrar(modBus);
         modBus.addListener(CsmpNetwork::register);
         modBus.addListener(CsmpMod::atributos);
         modBus.addListener(CsmpMod::abas);

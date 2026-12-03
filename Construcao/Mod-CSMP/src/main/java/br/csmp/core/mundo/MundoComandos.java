@@ -17,6 +17,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *  /csmp insanidade definir <jogador> <valor>   define a insanidade (0 a 100).
  *  /csmp paranoia definir <jogador> <valor>     define a paranoia (100 com a venda = arranca).
  *  /csmp venda animar <jogador>      toca so a animacao de arrancar a venda.
+ *  /csmp sculk [recuar]             mostra (ou desfaz perto de voce) o sculk que o caos espalhou.
  *  /csmp chaosfalar <jogadores> <mensagem>   o Caos fala com eles (caixa de dialogo com o olho).
  *  /mago remover <jogador>, /mago ver <jogador>, /mago lista   completam o /mago set do mod Magos do CSMP.
  */
@@ -41,6 +42,7 @@ public final class MundoComandos {
                                         new String[] {"rua", "casa", "loja", "capela", "praca", "ruina", "estatua"}, b))
                                 .executes(ctx -> vazio(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "tipo")))))
                 .then(br.csmp.core.caos.CaosFalaComando.comando())
+                .then(SculkDoCaos.comando())
                 .then(Commands.literal("libertar").then(Commands.argument("jogador", EntityArgument.player())
                         .executes(ctx -> libertar(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador")))))
                 .then(Commands.literal("preso")

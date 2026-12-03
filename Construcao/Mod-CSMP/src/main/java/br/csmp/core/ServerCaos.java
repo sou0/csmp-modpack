@@ -61,7 +61,7 @@ public final class ServerCaos {
                 .withPermission(4), "function csmp_caos:atualizar");
     }
 
-    static int ler(MinecraftServer server) {
+    public static int ler(MinecraftServer server) {
         Scoreboard sb = server.getScoreboard();
         Objective obj = sb.getObjective("csmp_caos");
         if (obj == null) return 0;

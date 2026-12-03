@@ -321,6 +321,27 @@ NivelClima 0  0 'Clima 0% -> normal'
     $null = Cmd 'execute in minecraft:overworld run fill 0 -40 0 15 -38 15 minecraft:stone'
     $r = Cmd 'execute in minecraft:overworld run place feature csmp:minerio_sculk 8 -39 8'
     Teste 'Minerio sculk (csmp:minerio_sculk) e colocado' ($r -match 'Placed') $r.Trim()
+    # --- Sculk do caos: cresce a partir de um sculk com o caos alto e volta tudo ao normal quando ele cai
+    $null = Cmd 'execute in minecraft:overworld run forceload add 0 0 47 47'
+    $null = Cmd 'execute in minecraft:overworld run fill 0 200 0 47 200 47 minecraft:grass_block'
+    $null = Cmd 'execute in minecraft:overworld run fill 0 201 0 47 201 47 minecraft:short_grass'
+    $null = Cmd 'execute in minecraft:overworld run setblock 24 200 24 minecraft:sculk'
+    $null = Cmd 'execute in minecraft:overworld run setblock 24 201 24 minecraft:air'
+    $null = Cmd 'function csmp_caos:admin/definir {valor:100}'
+    $null = Cmd 'execute in minecraft:overworld positioned 24 201 24 run csmp sculk passo 300' 6000
+    $r = Cmd 'execute in minecraft:overworld positioned 24 201 24 run csmp sculk'
+    $cresceu = if ($r -match 'Neste chunk: (\d+)') { [int]$Matches[1] } else { 0 }
+    Teste "Sculk do caos cresce com o caos em 100% ($cresceu blocos no chunk do sculk)" ($cresceu -ge 20) $r.Trim()
+    $null = Cmd 'function csmp_caos:admin/definir {valor:0}'
+    $null = Cmd 'execute in minecraft:overworld positioned 24 201 24 run csmp sculk passo 600' 6000
+    $r = Cmd 'execute in minecraft:overworld positioned 24 201 24 run csmp sculk'
+    Teste 'Sculk do caos recua com o caos em 0%' ($r -match 'Neste chunk: 0\.') $r.Trim()
+    # sobra so o sculk da semente; e a grama de cima voltou onde o sculk recuou
+    $r = Cmd 'execute in minecraft:overworld run fill 0 200 0 47 200 47 minecraft:grass_block replace minecraft:sculk'
+    Teste 'Sculk do caos: o chao volta a ser grama (so a semente era sculk)' ($r -match 'filled 1 block') $r.Trim()
+    $r = Cmd 'execute in minecraft:overworld run fill 0 201 0 47 201 47 minecraft:short_grass replace minecraft:air'
+    Teste 'Sculk do caos: a grama baixa de cima volta junto (so falta a da semente)' ($r -match 'filled 1 block') $r.Trim()
+    $null = Cmd 'execute in minecraft:overworld run forceload remove 0 0 47 47'
 # Persistencia: grava 42, desliga, religa o MESMO mundo e confere se o caos continua 42
     $null = Cmd 'function csmp_caos:admin/definir {valor:42}'
     $null = Cmd 'function csmp_caos:admin/config_ganho {valor:7}'
