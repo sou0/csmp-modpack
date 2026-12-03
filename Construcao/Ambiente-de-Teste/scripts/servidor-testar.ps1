@@ -342,6 +342,37 @@ NivelClima 0  0 'Clima 0% -> normal'
     $r = Cmd 'execute in minecraft:overworld run fill 0 201 0 47 201 47 minecraft:short_grass replace minecraft:air'
     Teste 'Sculk do caos: a grama baixa de cima volta junto (so falta a da semente)' ($r -match 'filled 1 block') $r.Trim()
     $null = Cmd 'execute in minecraft:overworld run forceload remove 0 0 47 47'
+    # Sculk do caos como virus: sem NENHUM sculk antes (superficie normal), o caos alto cria focos sozinho
+    $null = Cmd 'execute in minecraft:overworld run forceload add 192 192 239 239'
+    $null = Cmd 'execute in minecraft:overworld run fill 192 200 192 239 200 239 minecraft:grass_block'
+    $null = Cmd 'execute in minecraft:overworld run fill 192 201 192 239 201 239 minecraft:air'
+    $null = Cmd 'function csmp_caos:admin/definir {valor:100}'
+    $null = Cmd 'execute in minecraft:overworld positioned 216 201 216 run csmp sculk passo 300' 6000
+    $r = Cmd 'execute in minecraft:overworld run fill 192 200 192 239 200 239 minecraft:sculk_catalyst replace minecraft:sculk'
+    $null = Cmd 'execute in minecraft:overworld run fill 192 200 192 239 200 239 minecraft:sculk replace minecraft:sculk_catalyst'
+    $focos = if ($r -match 'filled (\d+) block') { [int]$Matches[1] } else { 0 }
+    Teste "Sculk do caos nasce sozinho (foco) e se espalha sem sculk antes ($focos blocos)" ($focos -ge 20) $r.Trim()
+    $null = Cmd 'function csmp_caos:admin/definir {valor:0}'
+    $null = Cmd 'execute in minecraft:overworld positioned 216 201 216 run csmp sculk passo 800' 8000
+    $r = Cmd 'execute in minecraft:overworld run fill 192 200 192 239 200 239 minecraft:grass_block replace minecraft:sculk'
+    Teste 'Sculk do caos (focos) recua todo com o caos em 0%' (-not ($r -match 'filled [1-9]')) $r.Trim()
+    $null = Cmd 'execute in minecraft:overworld run forceload remove 192 192 239 239'
+    # Sculk do caos numa caverna fechada: cresce a partir do sculk que ja existia la embaixo (nao so na superficie)
+    $null = Cmd 'execute in minecraft:overworld run forceload add 320 320 351 351'
+    $null = Cmd 'execute in minecraft:overworld run fill 320 100 320 351 112 351 minecraft:stone'
+    $null = Cmd 'execute in minecraft:overworld run fill 322 102 322 349 108 349 minecraft:air'
+    $null = Cmd 'execute in minecraft:overworld run setblock 335 101 335 minecraft:sculk'
+    $null = Cmd 'function csmp_caos:admin/definir {valor:100}'
+    $null = Cmd 'execute in minecraft:overworld positioned 335 103 335 run csmp sculk passo 300' 6000
+    $r = Cmd 'execute in minecraft:overworld run fill 321 101 321 350 109 350 minecraft:sculk_catalyst replace minecraft:sculk'
+    $null = Cmd 'execute in minecraft:overworld run fill 321 101 321 350 109 350 minecraft:sculk replace minecraft:sculk_catalyst'
+    $caverna = if ($r -match 'filled (\d+) block') { [int]$Matches[1] } else { 0 }
+    Teste "Sculk do caos cresce dentro de caverna a partir do sculk de la ($caverna blocos)" ($caverna -ge 20) $r.Trim()
+    $null = Cmd 'function csmp_caos:admin/definir {valor:0}'
+    $null = Cmd 'execute in minecraft:overworld positioned 335 103 335 run csmp sculk passo 800' 8000
+    $r = Cmd 'execute in minecraft:overworld run fill 321 101 321 350 109 350 minecraft:stone replace minecraft:sculk'
+    Teste 'Sculk do caos (caverna) recua e sobra so o sculk original' ($r -match 'filled 1 block') $r.Trim()
+    $null = Cmd 'execute in minecraft:overworld run forceload remove 320 320 351 351'
     # Command block liberado por admin: o comando existe (sem ninguem online so avisa que nao achou jogador)
     $r = Cmd 'csmp commandblock liberar @a'
     Teste 'Comando /csmp commandblock liberar existe' ($r -match 'No player was found|Nenhum jogador') $r.Trim()
