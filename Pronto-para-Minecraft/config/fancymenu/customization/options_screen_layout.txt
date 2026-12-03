@@ -29,7 +29,8 @@ menu_background {
 menu_background {
   instance_identifier = 01d07f64-473b-454f-ae79-8ee7fb6cf210-1795991751127
   background_type = image
-  show_background = false
+  show_background = true
+  image_path = [source:local]/config/fancymenu/assets/mainmenucspm2.gif
   slide = false
   repeat_texture = false
   parallax = false
@@ -48,7 +49,7 @@ menu_background {
 menu_background {
   instance_identifier = 66c43203-0609-44e9-8682-f5a1b55ed92f-1795991751127
   background_type = video
-  show_background = true
+  show_background = false
   source = [source:local]/config/fancymenu/assets/mainmenucspm2.mp4
   loop = true
   volume = 1.0
