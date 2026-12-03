@@ -21,6 +21,7 @@ public final class ServerCaos {
         MinecraftServer server = event.getServer();
         if (server.getTickCount() % 20 != 0) return;
         int valor = ler(server);
+        ClimaDoCaos.atualizar(server, valor);
         if (valor != ultimo) {
             ultimo = valor;
             PacketDistributor.sendToAllPlayers(new CaosPayload(valor));
@@ -30,6 +31,13 @@ public final class ServerCaos {
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             PacketDistributor.sendToPlayer(player, new CaosPayload(ler(player.server)));
+        }
+    }
+
+    /** Renasceu (inclusive voltando do Vazio): recebe na hora o clima do mundo onde apareceu. */
+    public static void onRenascer(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            br.csmp.core.compat.Atmospherics.sincronizar(player);
         }
     }
 

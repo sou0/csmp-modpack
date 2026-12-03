@@ -59,6 +59,11 @@ function Apontar-Menu-Local($pastaJogo) {
     }
 }
 
+function Desligar-Atualizador($pastaJogo) {
+    # Nas pastas de teste o pack vem do Pack-Direto; o csmp-atualizador voltaria tudo para o que esta no GitHub.
+    Set-Content -Path "$pastaJogo\csmp-atualizador.properties" -Value "ativo=nao" -Encoding ASCII
+}
+
 function Sync-TLauncher {
     # O TLauncher usa a pasta da propria versao ("CSMP") como diretorio de jogo dos mods
     $jogo = "$TLauncher\versions\CSMP"
@@ -66,6 +71,7 @@ function Sync-TLauncher {
     Write-Host '  config...';        Espelhar "$Pack\config"        "$jogo\config"
     Write-Host '  resourcepacks...'; Espelhar "$Pack\resourcepacks" "$jogo\resourcepacks"
     Apontar-Menu-Local $jogo
+    Desligar-Atualizador $jogo
     $opt = "$jogo\options.txt"
     if (-not (Test-Path $opt)) {
         "lang:pt_br`nonboardAccessibility:false`nresourcePacks:[`"vanilla`"]`nincompatibleResourcePacks:[]`n" |
@@ -98,6 +104,7 @@ function Sync-Cliente {
     Write-Host '  config...';        Espelhar "$Pack\config"        "$Instancia\config"
     Write-Host '  resourcepacks...'; Espelhar "$Pack\resourcepacks" "$Instancia\resourcepacks"
     Apontar-Menu-Local $Instancia
+    Desligar-Atualizador $Instancia
     # options.txt so e criado se ainda nao existir (nao sobrescreve suas opcoes)
     $opt = "$Instancia\options.txt"
     if (-not (Test-Path $opt)) {

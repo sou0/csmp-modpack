@@ -133,7 +133,7 @@
 	stormEffectAmount = 1.0
 	#Draw grey curtains of rain hanging under distant storm cells, and the dust wall of an
 	#approaching sandstorm.
-	distantRainCurtains = true
+	distantRainCurtains = false
 	#Rain and snow fall slanted with the wind, heavier in storms, and sweep across in gusts.
 	slantedRain = true
 	#In a solar eclipse keep Minecraft's square sun instead of the mod's round pixel sun.

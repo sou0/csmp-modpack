@@ -36,7 +36,7 @@ public final class PassoParticula {
             this.lifetime = 18;
             this.gravity = 0.0F;
             this.hasPhysics = false;
-            this.quadSize = 0.42F;
+            this.quadSize = 0.22F;
             this.xd = 0.0D;
             this.yd = 0.0D;
             this.zd = 0.0D;
@@ -47,7 +47,7 @@ public final class PassoParticula {
         public void tick() {
             super.tick();
             float t = (float) this.age / this.lifetime;
-            this.quadSize = 0.42F + 0.16F * t;
+            this.quadSize = 0.22F + 0.08F * t; // metade do lado: de 0,44 a 0,6 bloco
             this.alpha = 1.0F - t * t;
         }
 

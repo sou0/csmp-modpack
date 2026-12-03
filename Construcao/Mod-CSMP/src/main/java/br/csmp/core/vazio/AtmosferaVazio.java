@@ -49,15 +49,15 @@ public final class AtmosferaVazio {
         return new Vec3(0.66F - 0.30F * c + p, 0.05F - 0.02F * c, 0.07F - 0.03F * c);
     }
 
+    /** O ceu do Vazio e preto, igual ao fundo da nevoa (senao aparecem buracos onde o terreno some). */
     public static Vec3 corCeu(long tempo, float parcial) {
-        float c = chuva(tempo, parcial);
-        float p = pulso(tempo, parcial, 0.013F) * 0.05F;
-        return new Vec3(0.30F - 0.14F * c + p, 0.02F, 0.035F - 0.012F * c);
+        return corNevoa(tempo, parcial);
     }
 
+    /** Quase preto, com um resto de vermelho que some durante a chuva. */
     public static Vec3 corNevoa(long tempo, float parcial) {
         float c = chuva(tempo, parcial);
-        return new Vec3(0.20F - 0.10F * c, 0.02F - 0.01F * c, 0.04F - 0.02F * c);
+        return new Vec3(0.008F - 0.004F * c, 0.0F, 0.001F);
     }
 
     /** Distancia da nevoa: perto e densa, e ainda mais fechada durante a chuva. */

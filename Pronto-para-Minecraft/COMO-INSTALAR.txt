@@ -16,8 +16,16 @@ COMO INSTALAR
    Dica: se a pasta mods ja tiver outros mods, limpe-a antes para nao misturar versoes.
 4. Abra o jogo com o perfil do NeoForge e clique em "Entrar no CSMP".
 
+ATUALIZACAO AUTOMATICA
+O mod csmp-atualizador confere o pack toda vez que o jogo abre e baixa so o que mudou, em qualquer
+launcher e em qualquer pasta. Quando ele pedir, feche o jogo e abra de novo.
+Da ate para instalar so com ele: coloque o csmp-atualizador na pasta mods de um NeoForge vazio e abra
+o jogo (ele baixa o pack inteiro).
+Opcoes: arquivo csmp-atualizador.properties na pasta do jogo (ativo=nao desliga; versao=leve para PCs
+mais fracos).
+
 CONTEUDO
-- mods/           173 mods (.jar), incluindo o csmp-core (mod proprio: Medidor de Caos, clima, mobs)
+- mods/           174 mods (.jar), incluindo o csmp-core (mod proprio: Medidor de Caos, clima, mobs)
 - config/         configuracoes do pack (inclui o menu inicial personalizado)
 - resourcepacks/  resourcepacks incluidos neste pack
 

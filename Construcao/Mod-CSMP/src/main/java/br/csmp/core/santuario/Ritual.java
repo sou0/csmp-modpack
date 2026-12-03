@@ -203,6 +203,8 @@ final class Ritual {
             trocarLote();
             return false;
         }
+        ArvoresSoltas.limpar(this.overworld, this.ox, this.yOverworld, this.oz, this.colunas);
+        ArvoresSoltas.limpar(this.vazio, this.vx, this.yVazio, this.vz, this.colunas);
         finalizar();
         return true;
     }

@@ -45,7 +45,7 @@ public class VazioMundoFeature extends Feature<NoneFeatureConfiguration> {
         List<VazioMapa.Lote> perto = VazioMapa.lotes(semente, x0 - 40, z0 - 40, x0 + 56, z0 + 56);
         Random r = new Random(chunk.toLong() ^ semente);
         for (VazioMapa.Rua rua : ruas) {
-            desenharRua(n, rua, x0, z0, new Random(rua.semente()));
+            desenharRua(n, rua, ruas, x0, z0, new Random(rua.semente()));
         }
         plantarArvores(contexto, x0, z0, ruas, perto, contexto.random());
         for (VazioMapa.Lote lote : perto) {
@@ -61,7 +61,7 @@ public class VazioMundoFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     /** Desenha so a parte da rua que cai neste chunk; o resto e desenhado pelos chunks vizinhos com o mesmo calculo. */
-    private static void desenharRua(WorldGenLevel n, VazioMapa.Rua rua, int x0, int z0, Random r) {
+    private static void desenharRua(WorldGenLevel n, VazioMapa.Rua rua, List<VazioMapa.Rua> todas, int x0, int z0, Random r) {
         double comprimento = rua.comprimento();
         int passos = Math.max(8, (int) (comprimento * 3.0D));
         int y = VazioMapa.Y - 1;
@@ -93,6 +93,8 @@ public class VazioMundoFeature extends Feature<NoneFeatureConfiguration> {
                     } else {
                         bloco = sorte < 0.55D ? Blocks.BLACKSTONE.defaultBlockState() : Blocks.POLISHED_BLACKSTONE.defaultBlockState();
                     }
+                } else if (pertoDeOutra(todas, rua, x + 0.5D, z + 0.5D, ASFALTO)) {
+                    continue; // cruzamento: a calcada nao atravessa o asfalto da outra rua
                 } else {
                     bloco = sorte < 0.15D ? Blocks.CRACKED_STONE_BRICKS.defaultBlockState()
                             : sorte < 0.25D ? Blocks.MOSSY_STONE_BRICKS.defaultBlockState() : Blocks.STONE_BRICKS.defaultBlockState();
@@ -116,12 +118,22 @@ public class VazioMundoFeature extends Feature<NoneFeatureConfiguration> {
                 double lado = ladoDoPoste ? 1.0D : -1.0D;
                 int px = (int) Math.floor(p[0] + nn[0] * lado * (CALCADA + 0.6D));
                 int pz = (int) Math.floor(p[1] + nn[1] * lado * (CALCADA + 0.6D));
-                if (noChunk(px, pz, x0, z0)) {
+                if (noChunk(px, pz, x0, z0) && !pertoDeOutra(todas, rua, px + 0.5D, pz + 0.5D, CALCADA + 0.5D)) {
                     Direction paraRua = cardinal(-nn[0] * lado, -nn[1] * lado);
                     ConstrucoesVazio.poste(n, new BlockPos(px, VazioMapa.Y, pz), paraRua, new Random(VazioMapa.h(rua.semente(), px, pz, 9)));
                 }
             }
         }
+    }
+
+    /** (x, z) esta a menos de {@code limite} do meio de alguma outra rua? */
+    private static boolean pertoDeOutra(List<VazioMapa.Rua> todas, VazioMapa.Rua esta, double x, double z, double limite) {
+        for (VazioMapa.Rua outra : todas) {
+            if (outra != esta && !outra.equals(esta) && outra.distancia(x, z) <= limite) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Direction cardinal(double dx, double dz) {

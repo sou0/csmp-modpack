@@ -14,6 +14,7 @@ execute unless score #nv csmp_cfg = #nivel_clima csmp_cfg run function csmp_caos
 #  50-74%  ~1 a cada 100 s por jogador, distantes (25-45 blocos)
 #  75%+    ~1 a cada 25 s por jogador, proximos (10-25 blocos)
 #  90%+    o dobro disso
-execute if score #nv csmp_cfg matches 2 as @a[gamemode=!spectator] at @s if predicate csmp_caos:sorte_1 run function csmp_caos:clima/raio_longe
-execute if score #nv csmp_cfg matches 3 as @a[gamemode=!spectator] at @s if predicate csmp_caos:sorte_4 run function csmp_caos:clima/raio
-execute if score #caos csmp_caos matches 90.. as @a[gamemode=!spectator] at @s if predicate csmp_caos:sorte_4 run function csmp_caos:clima/raio
+# O caos nao alcanca o Vazio: la nao cai raio.
+execute if score #nv csmp_cfg matches 2 as @a[gamemode=!spectator] at @s unless dimension csmp:vazio if predicate csmp_caos:sorte_1 run function csmp_caos:clima/raio_longe
+execute if score #nv csmp_cfg matches 3 as @a[gamemode=!spectator] at @s unless dimension csmp:vazio if predicate csmp_caos:sorte_4 run function csmp_caos:clima/raio
+execute if score #caos csmp_caos matches 90.. as @a[gamemode=!spectator] at @s unless dimension csmp:vazio if predicate csmp_caos:sorte_4 run function csmp_caos:clima/raio

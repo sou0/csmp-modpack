@@ -12,17 +12,23 @@ import net.minecraft.core.Direction;
  * partir da semente e da posicao, entao qualquer chunk chega ao mesmo plano sem guardar nada e sem uma construcao
  * nascer dentro da outra.
  * <ul>
- *   <li><b>Ruas:</b> uma rede de nos espalhados (a cada {@link #G} blocos, deslocados ao acaso); parte dos pares
- *       vizinhos ganha uma rua em curva, e muitas ruas sao so um pedaco (comecam e terminam no meio do nada).</li>
+ *   <li><b>Ruas:</b> uma unica rede ligada. Ha um cruzamento a cada {@link #G} blocos (deslocado ao acaso) e cada um
+ *       puxa uma rua em curva para um vizinho mais perto do centro do Vazio, entao dali sempre se chega a qualquer
+ *       outro. Algumas ligacoes extras fecham voltas, parte das pontas e podada (mais floresta) e as pontas que ficam
+ *       sao ruas sem saida que terminam numa construcao. As ruas desviam das estatuas.</li>
  *   <li><b>Lotes:</b> casas, lojas, capelas, pracas e ruinas ao lado das ruas, viradas para elas; pontos estranhos
  *       (monolito, balanco, escada, portas, fonte) longe das ruas; estatuas raras.</li>
- *   <li><b>Sem sobreposicao:</b> os lotes sao aceitos por prioridade (estatua, depois ruas, depois pontos) e um lote
+ *   <li><b>Sem sobreposicao:</b> os lotes sao aceitos por prioridade (estatua, fim de rua, ruas, pontos) e um lote
  *       so entra se nao encosta em nenhum ja aceito nem numa rua alheia.</li>
  * </ul>
  */
 final class VazioMapa {
-    /** Distancia media entre os nos da rede de ruas. */
-    static final int G = 80;
+    /** Distancia media entre os cruzamentos. Grande de proposito: entre uma rua e outra fica a floresta. */
+    static final int G = 144;
+    /** Chance de dois cruzamentos vizinhos ganharem uma ligacao a mais (volta). */
+    private static final double CHANCE_DE_VOLTA = 0.05D;
+    /** Chance de uma rua de ponta nao existir (clareia a rede sem soltar nenhum pedaco). */
+    private static final double CHANCE_DE_PODA = 0.30D;
     /** Primeiro ar acima do chao do Vazio (o chao fica em y = 3). */
     static final int Y = 4;
     /** Celula das estatuas: uma a cada 26x26 chunks, com 45% de chance (raras de achar). */
@@ -65,8 +71,12 @@ final class VazioMapa {
 
     // ------------------------------------------------------------------ ruas
 
-    /** Uma rua: curva de Bezier quadratica (a -> b, puxada por c) e o trecho [t0, t1] que existe de fato. */
-    record Rua(double ax, double az, double cx, double cz, double bx, double bz, double t0, double t1, long semente) {
+    /**
+     * Uma rua: curva de Bezier quadratica (a -> b, puxada por c) e o trecho [t0, t1] que existe de fato. Em
+     * {@code semSaida}, o ponto a e o fim de uma rua que nao continua.
+     */
+    record Rua(double ax, double az, double cx, double cz, double bx, double bz, double t0, double t1, long semente,
+               boolean semSaida) {
         double[] ponto(double t) {
             double v = 1.0D - t;
             return new double[] {v * v * ax + 2 * v * t * cx + t * t * bx, v * v * az + 2 * v * t * cz + t * t * bz};
@@ -91,55 +101,154 @@ final class VazioMapa {
             return total;
         }
 
-        /** Distancia aproximada de (x, z) ate o trecho existente da rua. */
+        /** Distancia de (x, z) ate o trecho existente da rua (a curva vista como 32 pedacos retos). */
         double distancia(double x, double z) {
             double menor = Double.MAX_VALUE;
-            for (int i = 0; i <= 48; i++) {
-                double[] p = ponto(t0 + (t1 - t0) * i / 48.0D);
-                menor = Math.min(menor, Math.hypot(p[0] - x, p[1] - z));
+            double[] a = ponto(t0);
+            for (int i = 1; i <= 32; i++) {
+                double[] b = ponto(t0 + (t1 - t0) * i / 32.0D);
+                double dx = b[0] - a[0];
+                double dz = b[1] - a[1];
+                double l2 = dx * dx + dz * dz;
+                double f = l2 < 1.0E-9D ? 0.0D : Math.max(0.0D, Math.min(1.0D, ((x - a[0]) * dx + (z - a[1]) * dz) / l2));
+                menor = Math.min(menor, Math.hypot(a[0] + dx * f - x, a[1] + dz * f - z));
+                a = b;
             }
             return menor;
         }
     }
 
+    /** Posicao da estatua da celula (ci, cj), ou null se a celula nao tem. */
+    private static int[] estatua(long s, int ci, int cj) {
+        long k = h(s, ci, cj, 50);
+        if (u(k) >= 0.45D) {
+            return null;
+        }
+        return new int[] {ci * CELULA_ESTATUA + 60 + (int) (u(k * 3 + 1) * (CELULA_ESTATUA - 120)),
+                cj * CELULA_ESTATUA + 60 + (int) (u(k * 5 + 2) * (CELULA_ESTATUA - 120))};
+    }
+
+    private static List<int[]> estatuasEm(long s, double x0, double z0, double x1, double z1) {
+        List<int[]> achadas = new ArrayList<>();
+        for (int ci = Math.floorDiv((int) x0, CELULA_ESTATUA); ci <= Math.floorDiv((int) x1, CELULA_ESTATUA); ci++) {
+            for (int cj = Math.floorDiv((int) z0, CELULA_ESTATUA); cj <= Math.floorDiv((int) z1, CELULA_ESTATUA); cj++) {
+                int[] e = estatua(s, ci, cj);
+                if (e != null) {
+                    achadas.add(e);
+                }
+            }
+        }
+        return achadas;
+    }
+
+    /** Cruzamento (i, j): na grade, deslocado ao acaso e afastado das estatuas. */
     private static double[] no(long s, int i, int j) {
         long k = h(s, i, j, 1);
-        return new double[] {i * (double) G + (u(k) - 0.5D) * G * 0.55D, j * (double) G + (u(k * 31 + 7) - 0.5D) * G * 0.55D};
+        double x = i * (double) G + (u(k) - 0.5D) * G * 0.4D;
+        double z = j * (double) G + (u(k * 31 + 7) - 0.5D) * G * 0.4D;
+        for (int[] e : estatuasEm(s, x - 40, z - 40, x + 40, z + 40)) {
+            double d = Math.hypot(x - e[0], z - e[1]);
+            if (d < 32.0D) {
+                double dx = d < 1.0D ? 1.0D : (x - e[0]) / d;
+                double dz = d < 1.0D ? 0.0D : (z - e[1]) / d;
+                x = e[0] + dx * 32.0D;
+                z = e[1] + dz * 32.0D;
+            }
+        }
+        return new double[] {x, z};
+    }
+
+    /** O cruzamento vizinho para onde (i, j) puxa a sua rua: um passo mais perto do centro. O centro nao tem. */
+    private static int[] pai(long s, int i, int j) {
+        if (i == 0 && j == 0) {
+            return null;
+        }
+        boolean porX = j == 0 || (i != 0 && u(h(s, i, j, 11)) < 0.5D);
+        return porX ? new int[] {i - Integer.signum(i), j} : new int[] {i, j - Integer.signum(j)};
+    }
+
+    private static boolean ehPai(long s, int i, int j, int pi, int pj) {
+        int[] p = pai(s, i, j);
+        return p != null && p[0] == pi && p[1] == pj;
+    }
+
+    /** Ligacao a mais entre (i, j) e o vizinho a leste (dir 0) ou ao sul (dir 1). */
+    private static boolean volta(long s, int i, int j, int dir) {
+        int bi = dir == 0 ? i + 1 : i;
+        int bj = dir == 0 ? j : j + 1;
+        return u(h(s, i, j, 20 + dir)) < CHANCE_DE_VOLTA && !ehPai(s, i, j, bi, bj) && !ehPai(s, bi, bj, i, j);
+    }
+
+    /** Cruzamento que so tem a propria rua: ninguem chega por ele. */
+    private static boolean ponta(long s, int i, int j) {
+        if (i == 0 && j == 0) {
+            return false;
+        }
+        return !ehPai(s, i + 1, j, i, j) && !ehPai(s, i - 1, j, i, j) && !ehPai(s, i, j + 1, i, j) && !ehPai(s, i, j - 1, i, j)
+                && !volta(s, i, j, 0) && !volta(s, i, j, 1) && !volta(s, i - 1, j, 0) && !volta(s, i, j - 1, 1);
+    }
+
+    /** A curva da rua entre dois cruzamentos, desviando de estatuas. */
+    private static Rua curva(long s, double[] a, double[] b, long k, boolean semSaida) {
+        double mx = (a[0] + b[0]) / 2.0D;
+        double mz = (a[1] + b[1]) / 2.0D;
+        double nx = -(b[1] - a[1]);
+        double nz = b[0] - a[0];
+        double sorteada = (u(k * 13 + 3) - 0.5D) * 0.5D;
+        List<int[]> estatuas = estatuasEm(s, Math.min(a[0], b[0]) - 90, Math.min(a[1], b[1]) - 90,
+                Math.max(a[0], b[0]) + 90, Math.max(a[1], b[1]) + 90);
+        Rua primeira = null;
+        for (double c : new double[] {sorteada, -sorteada, 0.35D, -0.35D, 0.5D, -0.5D, 0.7D, -0.7D}) {
+            Rua rua = new Rua(a[0], a[1], mx + nx * c, mz + nz * c, b[0], b[1], 0.0D, 1.0D, k, semSaida);
+            if (primeira == null) {
+                primeira = rua;
+            }
+            boolean livre = true;
+            for (int[] e : estatuas) {
+                if (rua.distancia(e[0], e[1]) < 21.0D) {
+                    livre = false;
+                    break;
+                }
+            }
+            if (livre) {
+                return rua;
+            }
+        }
+        return primeira;
     }
 
     private static List<Rua> calcularRuas(long s, int minX, int minZ, int maxX, int maxZ) {
         List<Rua> ruas = new ArrayList<>();
-        for (int i = Math.floorDiv(minX, G) - 1; i <= Math.floorDiv(maxX, G) + 1; i++) {
-            for (int j = Math.floorDiv(minZ, G) - 1; j <= Math.floorDiv(maxZ, G) + 1; j++) {
+        for (int i = Math.floorDiv(minX, G) - 2; i <= Math.floorDiv(maxX, G) + 2; i++) {
+            for (int j = Math.floorDiv(minZ, G) - 2; j <= Math.floorDiv(maxZ, G) + 2; j++) {
                 for (int dir = 0; dir < 2; dir++) {
-                    long k = h(s, i, j, 10 + dir);
-                    if (u(k) >= 0.42D) {
+                    int bi = dir == 0 ? i + 1 : i;
+                    int bj = dir == 0 ? j : j + 1;
+                    // de = o cruzamento que puxa a rua; para = onde ela chega
+                    int[] de = {i, j};
+                    int[] para = {bi, bj};
+                    boolean semSaida = false;
+                    if (ehPai(s, bi, bj, i, j)) {
+                        de = new int[] {bi, bj};
+                        para = new int[] {i, j};
+                    }
+                    if (ehPai(s, de[0], de[1], para[0], para[1])) {
+                        semSaida = ponta(s, de[0], de[1]);
+                        if (semSaida && u(h(s, de[0], de[1], 30)) < CHANCE_DE_PODA) {
+                            continue;
+                        }
+                    } else if (!volta(s, i, j, dir)) {
                         continue;
                     }
-                    double[] a = no(s, i, j);
-                    double[] b = dir == 0 ? no(s, i + 1, j) : no(s, i, j + 1);
-                    double mx = (a[0] + b[0]) / 2.0D;
-                    double mz = (a[1] + b[1]) / 2.0D;
-                    double nx = -(b[1] - a[1]);
-                    double nz = b[0] - a[0];
-                    double curva = (u(k * 13 + 3) - 0.5D) * 0.9D;
-                    double cx = mx + nx * curva;
-                    double cz = mz + nz * curva;
-                    double t0 = 0.0D;
-                    double t1 = 1.0D;
-                    if (u(k * 17 + 5) >= 0.45D) {
-                        // so um pedaco de rua, que comeca e termina no meio do nada
-                        t0 = u(k * 19 + 1) * 0.45D;
-                        t1 = Math.min(1.0D, t0 + 0.3D + u(k * 23 + 9) * 0.45D);
-                    }
-                    double x0 = Math.min(Math.min(a[0], b[0]), cx) - 12;
-                    double x1 = Math.max(Math.max(a[0], b[0]), cx) + 12;
-                    double z0 = Math.min(Math.min(a[1], b[1]), cz) - 12;
-                    double z1 = Math.max(Math.max(a[1], b[1]), cz) + 12;
+                    Rua rua = curva(s, no(s, de[0], de[1]), no(s, para[0], para[1]), h(s, i, j, 10 + dir), semSaida);
+                    double x0 = Math.min(Math.min(rua.ax(), rua.bx()), rua.cx()) - 12;
+                    double x1 = Math.max(Math.max(rua.ax(), rua.bx()), rua.cx()) + 12;
+                    double z0 = Math.min(Math.min(rua.az(), rua.bz()), rua.cz()) - 12;
+                    double z1 = Math.max(Math.max(rua.az(), rua.bz()), rua.cz()) + 12;
                     if (x1 < minX || x0 > maxX || z1 < minZ || z0 > maxZ) {
                         continue;
                     }
-                    ruas.add(new Rua(a[0], a[1], cx, cz, b[0], b[1], t0, t1, k));
+                    ruas.add(rua);
                 }
             }
         }
@@ -178,23 +287,31 @@ final class VazioMapa {
         // estatuas (raras)
         for (int ci = Math.floorDiv(ex0, CELULA_ESTATUA); ci <= Math.floorDiv(ex1, CELULA_ESTATUA); ci++) {
             for (int cj = Math.floorDiv(ez0, CELULA_ESTATUA); cj <= Math.floorDiv(ez1, CELULA_ESTATUA); cj++) {
-                long k = h(s, ci, cj, 50);
-                if (u(k) >= 0.45D) {
-                    continue;
+                int[] e = estatua(s, ci, cj);
+                if (e != null) {
+                    candidatos.add(new Lote(e[0], e[1], ESTATUA, Direction.SOUTH, raioDe(ESTATUA), h(s, ci, cj, 50), 0));
                 }
-                int x = ci * CELULA_ESTATUA + 60 + (int) (u(k * 3 + 1) * (CELULA_ESTATUA - 120));
-                int z = cj * CELULA_ESTATUA + 60 + (int) (u(k * 5 + 2) * (CELULA_ESTATUA - 120));
-                candidatos.add(new Lote(x, z, ESTATUA, Direction.SOUTH, raioDe(ESTATUA), k, 0));
             }
         }
-        // construcoes ao lado das ruas, viradas para elas
         for (Rua rua : ruas) {
-            double[] vagas = {0.18D, 0.38D, 0.62D, 0.82D};
-            for (int v = 0; v < vagas.length; v++) {
-                double t = vagas[v];
-                if (t < rua.t0() + 0.06D || t > rua.t1() - 0.06D) {
-                    continue;
-                }
+            // rua sem saida termina em algum lugar: uma construcao de frente para quem chega
+            if (rua.semSaida()) {
+                long k = h(rua.semente(), 99, 7, 3);
+                double[] fim = rua.ponto(0.0D);
+                double[] antes = rua.ponto(0.04D);
+                double l = Math.max(1.0E-6D, Math.hypot(fim[0] - antes[0], fim[1] - antes[1]));
+                double dx = (fim[0] - antes[0]) / l;
+                double dz = (fim[1] - antes[1]) / l;
+                double sorteio = u(k * 7 + 11);
+                int tipo = sorteio < 0.40D ? CAPELA : sorteio < 0.70D ? PRACA : CASA;
+                int raio = raioDe(tipo);
+                candidatos.add(new Lote((int) Math.round(fim[0] + dx * (raio + 3.0D)), (int) Math.round(fim[1] + dz * (raio + 3.0D)),
+                        tipo, cardinal(-dx, -dz), raio, k, 1));
+            }
+            // construcoes ao lado das ruas, viradas para elas: uma vaga a cada ~25 blocos
+            int vagas = Math.max(2, (int) Math.round(rua.comprimento() / 25.0D));
+            for (int v = 0; v < vagas; v++) {
+                double t = rua.t0() + (rua.t1() - rua.t0()) * (v + 0.5D) / vagas;
                 long k = h(rua.semente(), v, 7, 3);
                 if (u(k) >= 0.55D) {
                     continue;
@@ -209,7 +326,7 @@ final class VazioMapa {
                 int x = (int) Math.round(p[0] + n[0] * lado * afastamento);
                 int z = (int) Math.round(p[1] + n[1] * lado * afastamento);
                 Direction frente = cardinal(-n[0] * lado, -n[1] * lado);
-                candidatos.add(new Lote(x, z, tipo, frente, raio, k, 1));
+                candidatos.add(new Lote(x, z, tipo, frente, raio, k, 2));
             }
         }
         // pontos estranhos, longe das ruas
@@ -223,7 +340,7 @@ final class VazioMapa {
                 int x = pi * CELULA_PONTO + 12 + (int) (u(k * 7 + 1) * (CELULA_PONTO - 24));
                 int z = pj * CELULA_PONTO + 12 + (int) (u(k * 11 + 3) * (CELULA_PONTO - 24));
                 Direction frente = Direction.from2DDataValue((int) (u(k * 13 + 9) * 4));
-                candidatos.add(new Lote(x, z, tipo, frente, raioDe(tipo), k, 2));
+                candidatos.add(new Lote(x, z, tipo, frente, raioDe(tipo), k, 3));
             }
         }
         candidatos.sort(Comparator.comparingInt(Lote::prioridade).thenComparingLong(Lote::semente));
@@ -238,7 +355,7 @@ final class VazioMapa {
             }
             if (livre && c.tipo() != ESTATUA) {
                 // a rua da propria construcao fica a raio + 4; qualquer rua mais perto que isso a atravessaria
-                double folga = c.prioridade() == 2 ? c.raio() + 5.0D : c.raio() + 2.5D;
+                double folga = c.prioridade() == 3 ? c.raio() + 5.0D : c.raio() + 2.5D;
                 for (Rua rua : ruas) {
                     if (rua.distancia(c.x(), c.z()) < folga) {
                         livre = false;

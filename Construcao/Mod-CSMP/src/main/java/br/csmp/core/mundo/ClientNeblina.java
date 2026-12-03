@@ -166,6 +166,11 @@ public final class ClientNeblina {
         if (f <= 0.001F || !nevoaPropria(evento.getCamera())) {
             return;
         }
+        pintarTela(CINZA[0], CINZA[1], CINZA[2], ceu(f));
+    }
+
+    /** Cobre a tela inteira com uma cor; chamado depois do ceu e antes do terreno. */
+    public static void pintarTela(float r, float g, float b, float a) {
         com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
         com.mojang.blaze3d.systems.RenderSystem.depthMask(false);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
@@ -180,7 +185,6 @@ public final class ClientNeblina {
         com.mojang.blaze3d.systems.RenderSystem.applyModelViewMatrix();
         var pincel = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(
                 com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
-        float r = CINZA[0], g = CINZA[1], b = CINZA[2], a = ceu(f);
         pincel.addVertex(-1.0F, -1.0F, 0.0F).setColor(r, g, b, a);
         pincel.addVertex(1.0F, -1.0F, 0.0F).setColor(r, g, b, a);
         pincel.addVertex(1.0F, 1.0F, 0.0F).setColor(r, g, b, a);

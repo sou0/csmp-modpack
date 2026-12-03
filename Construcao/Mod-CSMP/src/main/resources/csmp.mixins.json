@@ -5,7 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "NoiseBasedChunkGeneratorMixin",
-    "BiomeSourceMixin"
+    "BiomeSourceMixin",
+    "PassoVazioMixin"
   ],
   "client": [
     "ClientLevelMixin",
@@ -15,7 +16,8 @@
     "OlhoAcessor",
     "FolhagemOrcamentoMixin",
     "NuvensNevoaMixin",
-    "NuvensDesenhoMixin"
+    "NuvensDesenhoMixin",
+    "FundoVideoMixin"
   ],
   "injectors": {
     "defaultRequire": 1

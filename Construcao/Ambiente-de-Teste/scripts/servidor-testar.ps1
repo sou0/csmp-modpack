@@ -121,6 +121,11 @@ NivelClima 30 0 'Clima abaixo de 50% -> normal (sem tempestade)'
 NivelClima 60 2 'Clima 50-74% -> tempestade'
 NivelClima 90 3 'Clima 75%+ -> apocalipse (tempestade + raios)'
 NivelClima 0  0 'Clima 0% -> normal'
+# O que faz chover de verdade no pack e o clima por regiao do Create: Atmospherics: o caos tem que forca-lo
+foreach ($passo in @(@(30, 'forcado cloudy'), @(60, 'forcado storm'), @(90, 'forcado thunderstorm'), @(0, 'clima devolvido'))) {
+    $r = Cmd "function csmp_caos:admin/definir {valor:$($passo[0])}" 3500
+    Teste "Caos $($passo[0])%: clima do Atmospherics ($($passo[1]))" ($r -match "CSMP clima\] caos $($passo[0]): $($passo[1])" -and $r -notmatch 'recusou o comando') $r.Trim()
+}
 # Mob do mod csmp: o Monstro Corrupto existe e pode ser invocado
     $null = Cmd 'summon csmp:monstro_corrupto ~ ~ ~'
     $r = Cmd 'execute if entity @e[type=csmp:monstro_corrupto]'
@@ -256,6 +261,8 @@ NivelClima 0  0 'Clima 0% -> normal'
     Teste 'Rituais comecam escondidos (so admin revela)' ($r -match 'escondidos') $r.Trim()
     $r = Cmd 'csmp rituais revelar'
     Teste 'Admin revela os rituais' ($r -match 'Rituais revelados') $r.Trim()
+    # um pedaco de arvore solto no ar, que a troca nao pode deixar sobrando em nenhum dos lados
+    $null = Cmd 'execute in minecraft:overworld positioned 211 64 211 positioned over world_surface run setblock ~ ~20 ~ minecraft:cherry_log'
     $r = Cmd 'csmp santuario trocar 208 208'
     Teste 'Ritual de troca inicia (acha a base nas duas dimensoes)' ($r -match 'Ritual iniciado') $r.Trim()
     Start-Sleep -Seconds 9
@@ -263,6 +270,9 @@ NivelClima 0  0 'Clima 0% -> normal'
     Teste 'Troca: o overworld passou a ter o piso preto do Vazio' ($r -match 'Successfully filled') $r.Trim()
     $r = Cmd 'execute in csmp:vazio run fill 209 0 208 212 60 208 minecraft:glass replace minecraft:stone_bricks'
     Teste 'Troca: o Vazio passou a ter a pedra do overworld' ($r -match 'Successfully filled') $r.Trim()
+    $r = Cmd 'execute in minecraft:overworld run fill 207 40 207 215 160 215 minecraft:glass replace minecraft:cherry_log'
+    $r2 = Cmd 'execute in csmp:vazio run fill 207 0 207 215 100 215 minecraft:glass replace minecraft:cherry_log'
+    Teste 'Troca: nao sobra pedaco de arvore voando' (-not ("$r $r2" -match 'Successfully filled')) "$r $r2".Trim()
     # --- Floresta das Betulas Indocis: gera de verdade no overworld, com bioma, estatua e olhos nas betulas
     $r = Cmd 'csmp bosque'
     if ($r -match 'x=(-?\d+) z=(-?\d+)') {
@@ -352,6 +362,14 @@ NivelClima 0  0 'Clima 0% -> normal'
     $null = Cmd 'execute in minecraft:overworld run fill 192 200 192 239 200 239 minecraft:sculk replace minecraft:sculk_catalyst'
     $focos = if ($r -match 'filled (\d+) block') { [int]$Matches[1] } else { 0 }
     Teste "Sculk do caos nasce sozinho (foco) e se espalha sem sculk antes ($focos blocos)" ($focos -ge 20) $r.Trim()
+    # Nivel geral: um lugar novo, com o nivel do mundo ja alto, alcanca em poucas passadas
+    $null = Cmd 'execute in minecraft:overworld run forceload add 592 592 639 639'
+    $null = Cmd 'execute in minecraft:overworld run fill 592 200 592 639 200 639 minecraft:grass_block'
+    $null = Cmd 'execute in minecraft:overworld positioned 616 201 616 run csmp sculk passo 10' 6000
+    $r = Cmd 'execute in minecraft:overworld run fill 592 200 592 639 200 639 minecraft:sculk_catalyst replace minecraft:sculk'
+    $alcancou = if ($r -match 'filled (\d+) block') { [int]$Matches[1] } else { 0 }
+    Teste "Sculk do caos: lugar novo alcanca o nivel geral ($alcancou blocos em 10 passadas)" ($alcancou -ge 150) $r.Trim()
+    $null = Cmd 'execute in minecraft:overworld run forceload remove 592 592 639 639'
     $null = Cmd 'function csmp_caos:admin/definir {valor:0}'
     $null = Cmd 'execute in minecraft:overworld positioned 216 201 216 run csmp sculk passo 800' 8000
     $r = Cmd 'execute in minecraft:overworld run fill 192 200 192 239 200 239 minecraft:grass_block replace minecraft:sculk'

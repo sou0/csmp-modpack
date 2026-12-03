@@ -34,13 +34,21 @@ public class ChaoVazioBlock extends Block {
         this.registerDefaultState(this.stateDefinition.any().setValue(POWERED, false));
     }
 
-    /** Sons de terra (como o bloco de terra do jogo); o passo do auroracite toca junto em stepOn. */
+    /** Sons de terra (como o bloco de terra do jogo); o passo especial toca junto, ver {@link #somEspecial}. */
     public static SoundType tipoDeSom() {
         return SoundType.GRAVEL;
     }
 
-    private static SoundEvent som(String id, SoundEvent padrao) {
-        return BuiltInRegistries.SOUND_EVENT.getOptional(ResourceLocation.parse(id)).orElse(padrao);
+    /**
+     * O som especial por cima da terra (passo do auroracite do The Beyond, se estiver instalado). Chamado junto com o
+     * passo comum do jogo (PassoVazioMixin). O volume e baixo o bastante para a terra continuar audivel.
+     */
+    public static void somEspecial(Entity entidade) {
+        SoundEvent piso = BuiltInRegistries.SOUND_EVENT
+                .getOptional(ResourceLocation.parse("the_beyond:block.auroracite.step")).orElse(null);
+        if (piso != null) {
+            entidade.playSound(piso, 0.25F, 0.9F + entidade.level().random.nextFloat() * 0.2F);
+        }
     }
 
     @Override
@@ -65,12 +73,6 @@ public class ChaoVazioBlock extends Block {
             // quadrado vermelho deitado no chao (o do auroracite e azul)
             servidor.sendParticles(PassoParticula.PASSO.get(), pos.getX() + 0.5D, pos.getY() + 1.02D, pos.getZ() + 0.5D,
                     1, 0.0D, 0.0D, 0.0D, 0.0D);
-            // o "piso" por cima da terra: passo do auroracite mais baixo, procurado agora (registro ja completo)
-            SoundEvent piso = som("the_beyond:block.auroracite.step", null);
-            if (piso != null && !entidade.isSteppingCarefully()) {
-                servidor.playSound(null, pos, piso, net.minecraft.sounds.SoundSource.BLOCKS, 0.45F,
-                        0.9F + servidor.random.nextFloat() * 0.2F);
-            }
         }
         super.stepOn(nivel, pos, estado, entidade);
     }

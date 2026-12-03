@@ -49,6 +49,9 @@ public final class ClientCaos {
      * ficava "colada" na tela como um png (so saia com F11); refazer a tela limpa isso.
      */
     private static int refazerTela;
+    /** Mundo do tick anterior, e quantos ticks ainda contam como "acabei de chegar" nele. */
+    private static net.minecraft.client.multiplayer.ClientLevel mundoAnterior;
+    private static int chegando;
 
     private static boolean nuvensNoVazio() {
         try {
@@ -67,6 +70,15 @@ public final class ClientCaos {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         if (refazerTela > 0 && --refazerTela == 0 && mc.getWindow() != null) {
             mc.resizeDisplay(); // o mesmo que o F11 fazia: refaz as imagens guardadas do Create Sky
+        }
+        // chegando a um mundo (voltando do Vazio, renascendo), as nuvens assumem logo o clima de la, sem transicao
+        if (mc.level != mundoAnterior) {
+            mundoAnterior = mc.level;
+            chegando = 200;
+        }
+        if (chegando > 0 && mc.level != null) {
+            chegando--;
+            br.csmp.core.compat.Atmospherics.nuvensSemTransicao();
         }
         float nevoa = br.csmp.core.mundo.ClientNeblina.cheia();
         // some ao passar de 5% de nevoa e so volta abaixo de 1%: na borda da nevoa nao fica piscando

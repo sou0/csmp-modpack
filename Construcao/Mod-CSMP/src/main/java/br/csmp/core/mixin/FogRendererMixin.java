@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Nevoeiro da Floresta das Betulas aplicado POR ULTIMO. Outros mods de nevoa (o Atmospherics, por exemplo) mudam a
  * nevoa no fim destes mesmos metodos e apagavam a nossa; com prioridade alta este mixin roda depois deles.
- * Fora da floresta nao faz nada.
+ * Vale tambem para a nevoa do Vazio. Fora desses dois lugares nao faz nada.
  */
 @Mixin(value = FogRenderer.class, priority = 3000)
 public abstract class FogRendererMixin {
@@ -25,8 +25,11 @@ public abstract class FogRendererMixin {
     @Inject(method = "setupFog", at = @At("TAIL"))
     private static void csmp$nevoeiroDaFloresta(Camera camera, FogRenderer.FogMode modo, float longe, boolean grossa,
                                                 float parcial, CallbackInfo info) {
-        float[] distancias = ClientNeblina.distancias(camera, modo, RenderSystem.getShaderFogStart(),
-                RenderSystem.getShaderFogEnd(), parcial);
+        float[] distancias = br.csmp.core.vazio.ClientCeuVazio.distancias(camera, parcial);
+        if (distancias == null) {
+            distancias = ClientNeblina.distancias(camera, modo, RenderSystem.getShaderFogStart(),
+                    RenderSystem.getShaderFogEnd(), parcial);
+        }
         if (distancias != null) {
             RenderSystem.setShaderFogStart(distancias[0]);
             RenderSystem.setShaderFogEnd(distancias[1]);
@@ -37,7 +40,10 @@ public abstract class FogRendererMixin {
     @Inject(method = "setupColor", at = @At("TAIL"))
     private static void csmp$corDoNevoeiro(Camera camera, float parcial, ClientLevel nivel, int distancia, float chefe,
                                            CallbackInfo info) {
-        float[] cor = ClientNeblina.cor(camera, fogRed, fogGreen, fogBlue, parcial);
+        float[] cor = br.csmp.core.vazio.ClientCeuVazio.cor(camera, parcial);
+        if (cor == null) {
+            cor = ClientNeblina.cor(camera, fogRed, fogGreen, fogBlue, parcial);
+        }
         if (cor != null) {
             fogRed = cor[0];
             fogGreen = cor[1];

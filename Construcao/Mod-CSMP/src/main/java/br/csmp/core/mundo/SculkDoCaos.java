@@ -37,6 +37,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * O sculk acompanha o Medidor de Caos no overworld, como um virus. Acima de 20% de caos aparecem focos de infeccao
  * no chao (mais focos e mais rapido quanto maior o caos) e cada foco se espalha para as colunas vizinhas, passando de
  * um chunk para o outro, ate uma quantidade por chunk que cresce com o caos (cerca de 2/3 do chao do chunk em 100%).
+ * Essa quantidade e um nivel GERAL do mundo ({@link NivelSculk}) que sobe e desce com o tempo: quem chega num lugar
+ * que estava descarregado ve os chunks alcancarem o mesmo nivel do resto em pouco tempo.
  * Antes ele so crescia a partir de sculk que ja existisse no chao, e na superficie quase nunca tem: nao comecava. Quando o caos desce, ele recua pelo mesmo caminho: cada bloco que virou sculk fica
  * anotado no proprio chunk com o bloco que era antes, e volta na ordem contraria (o ultimo a virar sculk e o primeiro a
  * voltar). Sculk quebrado ou trocado por um jogador no meio do caminho e so esquecido. So mexe nos chunks perto dos
@@ -82,6 +84,16 @@ public final class SculkDoCaos {
     private static final int INTERVALO = 4;        // ticks entre passos
     private static final int MAXIMO_POR_CHUNK = 170;
 
+    private static final int RAIO_ALCANCE = 8;      // chunks em volta do jogador que sao levados ao nivel geral
+    private static final int COTA_POR_PASSO = 96;   // blocos mudados por passo para alcancar o nivel (servidor inteiro)
+    private static final int COTA_POR_CHUNK = 24;   // e no maximo isto num mesmo chunk por passo
+    private static final int TENTATIVAS_POR_PASSO = 900;
+    private static final int FOLGA = 5;             // diferenca pequena fica por conta do crescimento normal
+    /** Chunk onde quase nada pega (mar, gelo, construcao): espera um tempo antes de insistir. */
+    private static final java.util.Map<Long, Long> ESPERA = new java.util.HashMap<>();
+    /** Deslocamentos de chunk dentro do raio, do mais perto para o mais longe. */
+    private static final int[][] ANEIS = aneis();
+
     private SculkDoCaos() {}
 
     public static void registrar(IEventBus modBus) {
@@ -93,6 +105,26 @@ public final class SculkDoCaos {
         if (caos <= 20) return 0;
         double t = Math.min(1.0D, (caos - 20) / 80.0D);
         return (int) Math.round(Math.pow(t, 1.2D) * MAXIMO_POR_CHUNK);
+    }
+
+    private static int[][] aneis() {
+        List<int[]> lista = new ArrayList<>();
+        for (int x = -RAIO_ALCANCE; x <= RAIO_ALCANCE; x++) {
+            for (int z = -RAIO_ALCANCE; z <= RAIO_ALCANCE; z++) {
+                lista.add(new int[] {x, z});
+            }
+        }
+        lista.sort(java.util.Comparator.comparingInt(d -> d[0] * d[0] + d[1] * d[1]));
+        return lista.toArray(new int[0][]);
+    }
+
+    /**
+     * Anda o nivel geral o equivalente a `segundos` de jogo. Subir leva uns 6 minutos de 0 ao maximo em 100% de caos;
+     * descer, uns 3 minutos.
+     */
+    private static int andarNivel(net.minecraft.server.MinecraftServer servidor, int caos, double segundos) {
+        double subida = (0.05D + 0.45D * forca(caos)) * segundos;
+        return (int) NivelSculk.avancar(servidor, alvo(caos), subida, 0.9D * segundos);
     }
 
     /** 0 em 20% de caos, 1 em 100%. */
@@ -117,17 +149,83 @@ public final class SculkDoCaos {
         ServerLevel mundo = servidor.overworld();
         if (mundo.players().isEmpty()) return;
         int caos = ServerCaos.ler(servidor);
-        int alvo = alvo(caos);
+        int nivel = andarNivel(servidor, caos, INTERVALO / 20.0D);
         RandomSource r = mundo.getRandom();
+        List<BlockPos> perto = new ArrayList<>();
         for (ServerPlayer jogador : mundo.players()) {
             if (jogador.isSpectator()) continue;
+            perto.add(jogador.blockPosition());
             ChunkPos centro = jogador.chunkPosition();
             for (int i = 0; i < CHUNKS_POR_VEZ; i++) {
                 int cx = centro.x + r.nextInt(RAIO_CHUNKS * 2 + 1) - RAIO_CHUNKS;
                 int cz = centro.z + r.nextInt(RAIO_CHUNKS * 2 + 1) - RAIO_CHUNKS;
-                processar(mundo, cx, cz, jogador.getBlockY(), caos, alvo, chanceFoco(caos), r);
+                processar(mundo, cx, cz, jogador.getBlockY(), caos, nivel, chanceFoco(caos), r);
             }
         }
+        alcancar(mundo, perto, nivel, r);
+    }
+
+    /**
+     * Leva os chunks em volta dos jogadores ao nivel geral, comecando pelos mais perto: quem esta muito abaixo (lugar
+     * que ficou descarregado enquanto a infeccao andava) cresce depressa, quem esta muito acima recua depressa.
+     */
+    private static void alcancar(ServerLevel mundo, List<BlockPos> centros, int nivel, RandomSource r) {
+        int cota = COTA_POR_PASSO;
+        int tentativas = TENTATIVAS_POR_PASSO;
+        long agora = mundo.getGameTime();
+        if (ESPERA.size() > 4096) ESPERA.clear();
+        java.util.Set<Long> vistos = new java.util.HashSet<>();
+        for (int[] d : ANEIS) {
+            for (BlockPos centro : centros) {
+                if (cota <= 0 || tentativas <= 0) return;
+                LevelChunk chunk = mundo.getChunkSource().getChunkNow((centro.getX() >> 4) + d[0], (centro.getZ() >> 4) + d[1]);
+                if (chunk == null || !vistos.add(chunk.getPos().toLong())) continue;
+                int tem = chunk.hasData(REGISTRO) ? chunk.getData(REGISTRO).blocosSculk : 0;
+                if (tem > nivel + FOLGA || (nivel == 0 && tem > 0)) {
+                    Registro reg = chunk.getData(REGISTRO);
+                    int quantos = Math.min(Math.min(COTA_POR_CHUNK, cota), tem - nivel);
+                    for (int i = 0; i < quantos && recuar(mundo, chunk, reg); i++) {
+                        cota--;
+                    }
+                } else if (tem < nivel - FOLGA && vizinhosCarregados(mundo, chunk.getPos())) {
+                    Long ate = ESPERA.get(chunk.getPos().toLong());
+                    if (ate != null && agora < ate) continue;
+                    Registro reg = chunk.getData(REGISTRO);
+                    int quantos = Math.min(Math.min(COTA_POR_CHUNK, cota), nivel - tem);
+                    int yRef = alturaDeReferencia(mundo, chunk, centro);
+                    int feitos = 0;
+                    int gastas = 0;
+                    while (feitos < quantos && gastas < quantos * 6 && tentativas > 0) {
+                        gastas++;
+                        tentativas--;
+                        boolean pegou = reg.blocosSculk == 0 || r.nextFloat() < 0.08F
+                                ? foco(mundo, chunk, reg, yRef, r, false)
+                                : crescer(mundo, chunk, reg, nivel, yRef, r, false);
+                        if (pegou) feitos++;
+                    }
+                    cota -= feitos;
+                    if (gastas >= quantos * 6 && feitos * 8 < gastas) {
+                        ESPERA.put(chunk.getPos().toLong(), agora + 200);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Na borda do que esta carregado, olhar o bloco do lado puxaria o chunk vizinho na hora (travada). */
+    private static boolean vizinhosCarregados(ServerLevel mundo, ChunkPos c) {
+        for (int x = c.x - 1; x <= c.x + 1; x++) {
+            for (int z = c.z - 1; z <= c.z + 1; z++) {
+                if (mundo.getChunkSource().getChunkNow(x, z) == null) return false;
+            }
+        }
+        return true;
+    }
+
+    /** Quem esta embaixo da terra leva a infeccao para a altura em que esta; senao ela vai pela superficie do chunk. */
+    private static int alturaDeReferencia(ServerLevel mundo, LevelChunk chunk, BlockPos jogador) {
+        if (jogador.getY() < chao(mundo, jogador.getX(), jogador.getZ()).getY() - 8) return jogador.getY();
+        return chao(mundo, chunk.getPos().getMiddleBlockX(), chunk.getPos().getMiddleBlockZ()).getY() + 1;
     }
 
     /**
@@ -139,12 +237,12 @@ public final class SculkDoCaos {
         if (chunk == null) return;
         Registro reg = chunk.getData(REGISTRO);
         if (alvo > 0 && reg.blocosSculk == 0 && r.nextFloat() < chanceFoco && !vizinhoInfectado(mundo, cx, cz)) {
-            foco(mundo, chunk, reg, yRef, r);
+            foco(mundo, chunk, reg, yRef, r, true);
         }
         int tentativas = MUDANCAS_POR_CHUNK + (int) Math.round(6.0D * forca(caos));
         for (int k = 0; k < tentativas; k++) {
             if (reg.blocosSculk < alvo) {
-                crescer(mundo, chunk, reg, alvo, yRef, r);
+                crescer(mundo, chunk, reg, alvo, yRef, r, true);
             } else if (reg.blocosSculk > alvo) {
                 recuar(mundo, chunk, reg);
             } else {
@@ -222,7 +320,7 @@ public final class SculkDoCaos {
     /**
      * Um foco novo. Primeiro tenta o chao na altura de quem esta perto (caverna, porao); se nao achar, a superficie.
      */
-    private static void foco(ServerLevel mundo, LevelChunk chunk, Registro reg, int yRef, RandomSource r) {
+    private static boolean foco(ServerLevel mundo, LevelChunk chunk, Registro reg, int yRef, RandomSource r, boolean efeitos) {
         int minX = chunk.getPos().getMinBlockX(), minZ = chunk.getPos().getMinBlockZ();
         for (int tentativa = 0; tentativa < 8; tentativa++) {
             int x = minX + r.nextInt(16), z = minZ + r.nextInt(16);
@@ -234,12 +332,15 @@ public final class SculkDoCaos {
                 }
             }
             if (p == null) p = chao(mundo, x, z);
-            if (converter(mundo, chunk, reg, p, r)) {
-                mundo.playSound(null, p, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 1.0F, 0.7F + r.nextFloat() * 0.2F);
-                mundo.sendParticles(ParticleTypes.SCULK_SOUL, p.getX() + 0.5D, p.getY() + 1.1D, p.getZ() + 0.5D, 6, 0.4D, 0.1D, 0.4D, 0.02D);
-                return;
+            if (converter(mundo, chunk, reg, p, efeitos)) {
+                if (efeitos) {
+                    mundo.playSound(null, p, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 1.0F, 0.7F + r.nextFloat() * 0.2F);
+                    mundo.sendParticles(ParticleTypes.SCULK_SOUL, p.getX() + 0.5D, p.getY() + 1.1D, p.getZ() + 0.5D, 6, 0.4D, 0.1D, 0.4D, 0.02D);
+                }
+                return true;
             }
         }
+        return false;
     }
 
     /**
@@ -247,7 +348,8 @@ public final class SculkDoCaos {
      * da altura do jogador: natural, de caverna, colocado) e passa para um bloco encostado nele em qualquer direcao,
      * inclusive parede e teto, desde que o bloco tenha uma face livre.
      */
-    private static void crescer(ServerLevel mundo, LevelChunk chunk, Registro reg, int alvo, int yRef, RandomSource r) {
+    private static boolean crescer(ServerLevel mundo, LevelChunk chunk, Registro reg, int alvo, int yRef, RandomSource r,
+            boolean efeitos) {
         BlockPos semente = null;
         if (!reg.lista.isEmpty() && r.nextFloat() < 0.7F) {
             Mudanca m = reg.lista.get(reg.lista.size() - 1 - r.nextInt(Math.min(reg.lista.size(), 64)));
@@ -257,20 +359,22 @@ public final class SculkDoCaos {
             long[] naturais = naturais(mundo, chunk, yRef);
             if (naturais.length > 0) semente = BlockPos.of(naturais[r.nextInt(naturais.length)]);
         }
-        if (semente == null || !mundo.getBlockState(semente).is(Blocks.SCULK)) return;
+        if (semente == null || !mundo.getBlockState(semente).is(Blocks.SCULK)) return false;
         BlockPos alvoPos = semente.offset(r.nextInt(3) - 1, r.nextInt(3) - 1, r.nextInt(3) - 1);
-        if (alvoPos.equals(semente) || mundo.isOutsideBuildHeight(alvoPos) || !exposto(mundo, alvoPos)) return;
+        if (alvoPos.equals(semente) || mundo.isOutsideBuildHeight(alvoPos) || !exposto(mundo, alvoPos)) return false;
         LevelChunk destino = mundo.getChunkSource().getChunkNow(alvoPos.getX() >> 4, alvoPos.getZ() >> 4);
-        if (destino == null) return;
+        if (destino == null) return false;
         Registro regDestino = destino == chunk ? reg : destino.getData(REGISTRO);
-        if (regDestino.blocosSculk >= alvo) return;
-        if (converter(mundo, destino, regDestino, alvoPos, r) && r.nextInt(3) == 0) {
+        if (regDestino.blocosSculk >= alvo) return false;
+        if (!converter(mundo, destino, regDestino, alvoPos, efeitos)) return false;
+        if (efeitos && r.nextInt(3) == 0) {
             mundo.playSound(null, alvoPos, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.BLOCKS, 0.6F, 0.8F + r.nextFloat() * 0.3F);
         }
+        return true;
     }
 
     /** Troca o bloco em alvoPos por sculk (tirando planta baixa de cima) e anota no chunk para poder voltar. */
-    private static boolean converter(ServerLevel mundo, LevelChunk destino, Registro regDestino, BlockPos alvoPos, RandomSource r) {
+    private static boolean converter(ServerLevel mundo, LevelChunk destino, Registro regDestino, BlockPos alvoPos, boolean efeitos) {
         BlockState antes = mundo.getBlockState(alvoPos);
         if (antes.is(Blocks.SCULK) || !antes.is(BlockTags.SCULK_REPLACEABLE) || antes.hasBlockEntity()) return false;
         BlockPos cima = alvoPos.above();
@@ -289,8 +393,10 @@ public final class SculkDoCaos {
         regDestino.lista.add(new Mudanca(alvoPos.asLong(), antes, true));
         regDestino.blocosSculk++;
         destino.setUnsaved(true);
-        mundo.sendParticles(ParticleTypes.SCULK_CHARGE_POP, alvoPos.getX() + 0.5D, alvoPos.getY() + 1.05D,
-                alvoPos.getZ() + 0.5D, 3, 0.3D, 0.0D, 0.3D, 0.01D);
+        if (efeitos) {
+            mundo.sendParticles(ParticleTypes.SCULK_CHARGE_POP, alvoPos.getX() + 0.5D, alvoPos.getY() + 1.05D,
+                    alvoPos.getZ() + 0.5D, 3, 0.3D, 0.0D, 0.3D, 0.01D);
+        }
         return true;
     }
 
@@ -343,8 +449,9 @@ public final class SculkDoCaos {
         BlockPos p = BlockPos.containing(fonte.getPosition());
         LevelChunk chunk = mundo.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
         int aqui = chunk == null || fonte.getLevel() != mundo ? 0 : chunk.getData(REGISTRO).blocosSculk;
+        int nivel = (int) NivelSculk.ler(fonte.getServer(), alvo(caos));
         fonte.sendSuccess(() -> Component.literal("Caos " + caos + "%: o sculk do caos vai ate " + alvo(caos)
-                + " blocos por chunk. Neste chunk: " + aqui + "."), false);
+                + " blocos por chunk. Neste chunk: " + aqui + ". Nivel geral do mundo: " + nivel + "."), false);
         return 1;
     }
 
@@ -357,9 +464,12 @@ public final class SculkDoCaos {
         // adiantando o tempo: os focos aparecem como se tivesse passado bem mais tempo
         float chance = Math.max(0.05F, chanceFoco(caos));
         for (int v = 0; v < vezes; v++) {
+            // uma passada por todos os chunks em volta vale uns 3 segundos de jogo
+            int nivel = andarNivel(fonte.getServer(), caos, 3.3D);
+            alcancar(mundo, List.of(p), nivel, mundo.getRandom());
             for (int cx = (p.getX() >> 4) - RAIO_CHUNKS; cx <= (p.getX() >> 4) + RAIO_CHUNKS; cx++) {
                 for (int cz = (p.getZ() >> 4) - RAIO_CHUNKS; cz <= (p.getZ() >> 4) + RAIO_CHUNKS; cz++) {
-                    processar(mundo, cx, cz, p.getY(), caos, alvo, chance, mundo.getRandom());
+                    processar(mundo, cx, cz, p.getY(), caos, nivel, chance, mundo.getRandom());
                 }
             }
         }
@@ -382,9 +492,11 @@ public final class SculkDoCaos {
                 }
             }
         }
+        NivelSculk.zerar(fonte.getServer());
+        ESPERA.clear();
         int n = desfeitos;
         fonte.sendSuccess(() -> Component.literal("Sculk do caos desfeito: " + n + " blocos (chunks carregados num raio de 8)."
-                + " Ele volta a crescer se o caos estiver acima de 20%."), true);
+                + " O nivel geral voltou a 0 e cresce de novo se o caos estiver acima de 20%."), true);
         return n;
     }
 }
