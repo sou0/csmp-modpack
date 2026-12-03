@@ -12,7 +12,8 @@
     "FogRendererMixin",
     "OlhoDistanciaMixin",
     "OlhoGradeMixin",
-    "OlhoAcessor"
+    "OlhoAcessor",
+    "FolhagemOrcamentoMixin"
   ],
   "injectors": {
     "defaultRequire": 1
