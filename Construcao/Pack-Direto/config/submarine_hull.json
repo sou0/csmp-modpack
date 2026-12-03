@@ -173,38 +173,6 @@
     "maxWaterDepth": 40,
     "implosionChance": 0.39013878
   },
-  "aeronautics_utility_objects:brass_hydraulic_hinge_head": {
-    "maxWaterDepth": 89,
-    "implosionChance": 0.23040898
-  },
-  "aeronautics_utility_objects:brass_universal_joint": {
-    "maxWaterDepth": 89,
-    "implosionChance": 0.23040898
-  },
-  "aeronautics_utility_objects:damping_stress_bearing": {
-    "maxWaterDepth": 89,
-    "implosionChance": 0.23040898
-  },
-  "aeronautics_utility_objects:hydraulic_connection_head": {
-    "maxWaterDepth": 89,
-    "implosionChance": 0.23040898
-  },
-  "aeronautics_utility_objects:hydraulic_hinge_head": {
-    "maxWaterDepth": 89,
-    "implosionChance": 0.23040898
-  },
-  "aeronautics_utility_objects:hydraulic_hinge_link": {
-    "maxWaterDepth": 89,
-    "implosionChance": 0.23040898
-  },
-  "aeronautics_utility_objects:hydraulic_regulator": {
-    "maxWaterDepth": 89,
-    "implosionChance": 0.23040898
-  },
-  "aeronautics_utility_objects:universal_joint": {
-    "maxWaterDepth": 89,
-    "implosionChance": 0.23040898
-  },
   "aeronauticswinds:anchor": {
     "maxWaterDepth": 89,
     "implosionChance": 0.23027754
@@ -461,9 +429,65 @@
     "maxWaterDepth": 85,
     "implosionChance": 0.25540897
   },
+  "aerowarptics:berth": {
+    "maxWaterDepth": 89,
+    "implosionChance": 0.23027754
+  },
+  "aerowarptics:collapse_cradle": {
+    "maxWaterDepth": 111,
+    "implosionChance": 0.09350506
+  },
+  "aerowarptics:collapse_cradle_base": {
+    "maxWaterDepth": 111,
+    "implosionChance": 0.09350506
+  },
+  "aerowarptics:collapse_cradle_part": {
+    "maxWaterDepth": 111,
+    "implosionChance": 0.09350506
+  },
+  "aerowarptics:cooling_vent": {
+    "maxWaterDepth": 89,
+    "implosionChance": 0.23027754
+  },
+  "aerowarptics:corridor_mouth": {
+    "maxWaterDepth": 30,
+    "implosionChance": 0.05
+  },
+  "aerowarptics:drive_extender": {
+    "maxWaterDepth": 93,
+    "implosionChance": 0.20527755
+  },
+  "aerowarptics:emergency_button": {
+    "maxWaterDepth": 77,
+    "implosionChance": 0.30540898
+  },
+  "aerowarptics:pedestal_button": {
+    "maxWaterDepth": 77,
+    "implosionChance": 0.30540898
+  },
+  "aerowarptics:rift_bond": {
+    "maxWaterDepth": 89,
+    "implosionChance": 0.23027754
+  },
+  "aerowarptics:rift_brazier": {
+    "maxWaterDepth": 89,
+    "implosionChance": 0.23027754
+  },
+  "aerowarptics:rift_casing": {
+    "maxWaterDepth": 49,
+    "implosionChance": 0.30540898
+  },
   "aerowarptics:rift_chute": {
     "maxWaterDepth": 89,
     "implosionChance": 0.23027754
+  },
+  "aerowarptics:rift_collar": {
+    "maxWaterDepth": 100,
+    "implosionChance": 0.16021048
+  },
+  "aerowarptics:rift_coupler": {
+    "maxWaterDepth": 81,
+    "implosionChance": 0.28040898
   },
   "aerowarptics:rift_drive_creative": {
     "maxWaterDepth": 100,
@@ -505,6 +529,18 @@
     "maxWaterDepth": 81,
     "implosionChance": 0.28040898
   },
+  "aerowarptics:rift_plotter": {
+    "maxWaterDepth": 111,
+    "implosionChance": 0.09350506
+  },
+  "aerowarptics:rift_plotter_base": {
+    "maxWaterDepth": 111,
+    "implosionChance": 0.09350506
+  },
+  "aerowarptics:rift_plotter_part": {
+    "maxWaterDepth": 111,
+    "implosionChance": 0.09350506
+  },
   "aerowarptics:rift_portal": {
     "maxWaterDepth": 30,
     "implosionChance": 0.05
@@ -513,13 +549,61 @@
     "maxWaterDepth": 93,
     "implosionChance": 0.20527755
   },
+  "aerowarptics:rift_socket": {
+    "maxWaterDepth": 267,
+    "implosionChance": 0.05
+  },
+  "aerowarptics:rift_sunderer": {
+    "maxWaterDepth": 100,
+    "implosionChance": 0.16021048
+  },
+  "aerowarptics:rift_ward": {
+    "maxWaterDepth": 111,
+    "implosionChance": 0.09350506
+  },
+  "aerowarptics:rift_ward_base": {
+    "maxWaterDepth": 111,
+    "implosionChance": 0.09350506
+  },
+  "aerowarptics:rift_ward_part": {
+    "maxWaterDepth": 111,
+    "implosionChance": 0.09350506
+  },
+  "aerowarptics:rift_wellhead_part": {
+    "maxWaterDepth": 77,
+    "implosionChance": 0.30540898
+  },
+  "aerowarptics:rift_wellhead_port": {
+    "maxWaterDepth": 77,
+    "implosionChance": 0.30540898
+  },
+  "aerowarptics:rift_wound": {
+    "maxWaterDepth": 196,
+    "implosionChance": 0.05
+  },
+  "aerowarptics:scarred_stone": {
+    "maxWaterDepth": 82,
+    "implosionChance": 0.24474148
+  },
   "aerowarptics:spatial_siphon": {
     "maxWaterDepth": 93,
     "implosionChance": 0.20527755
   },
+  "aerowarptics:spatial_stabiliser": {
+    "maxWaterDepth": 89,
+    "implosionChance": 0.23027754
+  },
+  "aerowarptics:spatial_wave_detector": {
+    "maxWaterDepth": 89,
+    "implosionChance": 0.23027754
+  },
   "aerowarptics:warp_anchor": {
     "maxWaterDepth": 93,
     "implosionChance": 0.20527755
+  },
+  "aerowarptics:warp_glass": {
+    "maxWaterDepth": 28,
+    "implosionChance": 0.55876356
   },
   "aperture_innovations:antline": {
     "maxWaterDepth": 25,
@@ -660,10 +744,6 @@
   "archaion:soul_lamp": {
     "maxWaterDepth": 28,
     "implosionChance": 0.55876356
-  },
-  "archers:archers_workbench": {
-    "maxWaterDepth": 45,
-    "implosionChance": 0.3497237
   },
   "ars_additions:archwood_chain": {
     "maxWaterDepth": 68,
@@ -3453,30 +3533,6 @@
     "maxWaterDepth": 49,
     "implosionChance": 0.31021047
   },
-  "castle_in_the_sky:blue_door": {
-    "maxWaterDepth": 99,
-    "implosionChance": 0.17082405
-  },
-  "castle_in_the_sky:fake_beacon": {
-    "maxWaterDepth": 71,
-    "implosionChance": 0.31137055
-  },
-  "castle_in_the_sky:laputa_core": {
-    "maxWaterDepth": 267,
-    "implosionChance": 0.05
-  },
-  "castle_in_the_sky:laputa_miniature": {
-    "maxWaterDepth": 71,
-    "implosionChance": 0.31137055
-  },
-  "castle_in_the_sky:red_door": {
-    "maxWaterDepth": 99,
-    "implosionChance": 0.17082405
-  },
-  "castle_in_the_sky:yellow_door": {
-    "maxWaterDepth": 99,
-    "implosionChance": 0.17082405
-  },
   "copycats:copycat_base": {
     "maxWaterDepth": 85,
     "implosionChance": 0.25540897
@@ -3660,14 +3716,6 @@
   "copycats:wrapped_copycat": {
     "maxWaterDepth": 85,
     "implosionChance": 0.25540897
-  },
-  "cozycauldron:manifold_cauldron": {
-    "maxWaterDepth": 77,
-    "implosionChance": 0.30540898
-  },
-  "cozycauldron:manifold_exit": {
-    "maxWaterDepth": 30,
-    "implosionChance": 0.6
   },
   "create:acacia_window": {
     "maxWaterDepth": 28,
@@ -7822,662 +7870,6 @@
     "implosionChance": 0.25540897
   },
   "frostworks:vent": {
-    "maxWaterDepth": 85,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:anemometer": {
-    "maxWaterDepth": 64,
-    "implosionChance": 0.38637057
-  },
-  "fts_geology:azurite": {
-    "maxWaterDepth": 67,
-    "implosionChance": 0.33637056
-  },
-  "fts_geology:azurite_rock": {
-    "maxWaterDepth": 67,
-    "implosionChance": 0.33637056
-  },
-  "fts_geology:barometer": {
-    "maxWaterDepth": 41,
-    "implosionChance": 0.38637057
-  },
-  "fts_geology:basalt_layer": {
-    "maxWaterDepth": 42,
-    "implosionChance": 0.37263414
-  },
-  "fts_geology:biogas_digester": {
-    "maxWaterDepth": 85,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:chalcopyrite": {
-    "maxWaterDepth": 71,
-    "implosionChance": 0.31137055
-  },
-  "fts_geology:chert": {
-    "maxWaterDepth": 55,
-    "implosionChance": 0.41137058
-  },
-  "fts_geology:chert_iron_ore": {
-    "maxWaterDepth": 67,
-    "implosionChance": 0.33637056
-  },
-  "fts_geology:chert_slab": {
-    "maxWaterDepth": 55,
-    "implosionChance": 0.41137058
-  },
-  "fts_geology:chert_stairs": {
-    "maxWaterDepth": 55,
-    "implosionChance": 0.41137058
-  },
-  "fts_geology:chert_wall": {
-    "maxWaterDepth": 55,
-    "implosionChance": 0.41137058
-  },
-  "fts_geology:cinnabar": {
-    "maxWaterDepth": 67,
-    "implosionChance": 0.33637056
-  },
-  "fts_geology:cooling_lava_crust": {
-    "maxWaterDepth": 50,
-    "implosionChance": 0.30540898
-  },
-  "fts_geology:copper_float": {
-    "maxWaterDepth": 32,
-    "implosionChance": 0.55876356
-  },
-  "fts_geology:copper_porphyry": {
-    "maxWaterDepth": 71,
-    "implosionChance": 0.31137055
-  },
-  "fts_geology:crankshaft": {
-    "maxWaterDepth": 85,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:crude_oil": {
-    "maxWaterDepth": 400,
-    "implosionChance": 0.05
-  },
-  "fts_geology:electrolyzer": {
-    "maxWaterDepth": 85,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:gabbro": {
-    "maxWaterDepth": 74,
-    "implosionChance": 0.295409
-  },
-  "fts_geology:gabbro_copper_ore": {
-    "maxWaterDepth": 86,
-    "implosionChance": 0.22040898
-  },
-  "fts_geology:gabbro_iron_ore": {
-    "maxWaterDepth": 86,
-    "implosionChance": 0.22040898
-  },
-  "fts_geology:gabbro_slab": {
-    "maxWaterDepth": 74,
-    "implosionChance": 0.295409
-  },
-  "fts_geology:gabbro_stairs": {
-    "maxWaterDepth": 74,
-    "implosionChance": 0.295409
-  },
-  "fts_geology:gabbro_wall": {
-    "maxWaterDepth": 74,
-    "implosionChance": 0.295409
-  },
-  "fts_geology:galena": {
-    "maxWaterDepth": 71,
-    "implosionChance": 0.31137055
-  },
-  "fts_geology:gas_compressor": {
-    "maxWaterDepth": 85,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:gas_engine": {
-    "maxWaterDepth": 85,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:gas_heater": {
-    "maxWaterDepth": 85,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:gas_meter": {
-    "maxWaterDepth": 64,
-    "implosionChance": 0.38637057
-  },
-  "fts_geology:gas_pipe": {
-    "maxWaterDepth": 68,
-    "implosionChance": 0.3640562
-  },
-  "fts_geology:gas_seep": {
-    "maxWaterDepth": 72,
-    "implosionChance": 0.30540898
-  },
-  "fts_geology:gas_sensor": {
-    "maxWaterDepth": 72,
-    "implosionChance": 0.33905622
-  },
-  "fts_geology:gas_separator": {
-    "maxWaterDepth": 85,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:gas_tank": {
-    "maxWaterDepth": 97,
-    "implosionChance": 0.18027754
-  },
-  "fts_geology:gas_valve": {
-    "maxWaterDepth": 85,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:geothermal_turbine": {
-    "maxWaterDepth": 85,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:geyser_chamber": {
-    "maxWaterDepth": 267,
-    "implosionChance": 0.05
-  },
-  "fts_geology:geyser_core": {
-    "maxWaterDepth": 267,
-    "implosionChance": 0.05
-  },
-  "fts_geology:geyser_igniter": {
-    "maxWaterDepth": 52,
-    "implosionChance": 0.43337092
-  },
-  "fts_geology:gneiss": {
-    "maxWaterDepth": 75,
-    "implosionChance": 0.28540897
-  },
-  "fts_geology:gneiss_copper_ore": {
-    "maxWaterDepth": 87,
-    "implosionChance": 0.21040899
-  },
-  "fts_geology:gneiss_gold_ore": {
-    "maxWaterDepth": 87,
-    "implosionChance": 0.21040899
-  },
-  "fts_geology:gneiss_iron_ore": {
-    "maxWaterDepth": 87,
-    "implosionChance": 0.21040899
-  },
-  "fts_geology:gneiss_lapis_ore": {
-    "maxWaterDepth": 87,
-    "implosionChance": 0.21040899
-  },
-  "fts_geology:gneiss_slab": {
-    "maxWaterDepth": 75,
-    "implosionChance": 0.28540897
-  },
-  "fts_geology:gneiss_stairs": {
-    "maxWaterDepth": 75,
-    "implosionChance": 0.28540897
-  },
-  "fts_geology:gneiss_wall": {
-    "maxWaterDepth": 75,
-    "implosionChance": 0.28540897
-  },
-  "fts_geology:gold_float": {
-    "maxWaterDepth": 32,
-    "implosionChance": 0.55876356
-  },
-  "fts_geology:gold_gneiss": {
-    "maxWaterDepth": 71,
-    "implosionChance": 0.31137055
-  },
-  "fts_geology:gold_gravel": {
-    "maxWaterDepth": 24,
-    "implosionChance": 0.52299964
-  },
-  "fts_geology:gold_quartz": {
-    "maxWaterDepth": 71,
-    "implosionChance": 0.31137055
-  },
-  "fts_geology:gold_schist": {
-    "maxWaterDepth": 71,
-    "implosionChance": 0.31137055
-  },
-  "fts_geology:gossan_brown": {
-    "maxWaterDepth": 59,
-    "implosionChance": 0.38637057
-  },
-  "fts_geology:gossan_orange": {
-    "maxWaterDepth": 59,
-    "implosionChance": 0.38637057
-  },
-  "fts_geology:gossan_yellow": {
-    "maxWaterDepth": 59,
-    "implosionChance": 0.38637057
-  },
-  "fts_geology:gps_station": {
-    "maxWaterDepth": 64,
-    "implosionChance": 0.38637057
-  },
-  "fts_geology:hot_spring": {
-    "maxWaterDepth": 32,
-    "implosionChance": 0.46115425
-  },
-  "fts_geology:hygrometer": {
-    "maxWaterDepth": 41,
-    "implosionChance": 0.38637057
-  },
-  "fts_geology:malachite": {
-    "maxWaterDepth": 67,
-    "implosionChance": 0.33637056
-  },
-  "fts_geology:malachite_rock": {
-    "maxWaterDepth": 67,
-    "implosionChance": 0.33637056
-  },
-  "fts_geology:marble": {
-    "maxWaterDepth": 49,
-    "implosionChance": 0.31540897
-  },
-  "fts_geology:marble_emerald_ore": {
-    "maxWaterDepth": 58,
-    "implosionChance": 0.24040899
-  },
-  "fts_geology:marble_lapis_ore": {
-    "maxWaterDepth": 58,
-    "implosionChance": 0.24040899
-  },
-  "fts_geology:marble_slab": {
-    "maxWaterDepth": 49,
-    "implosionChance": 0.31540897
-  },
-  "fts_geology:marble_stairs": {
-    "maxWaterDepth": 49,
-    "implosionChance": 0.31540897
-  },
-  "fts_geology:marble_wall": {
-    "maxWaterDepth": 49,
-    "implosionChance": 0.31540897
-  },
-  "fts_geology:microbial_mat_brown": {
-    "maxWaterDepth": 24,
-    "implosionChance": 0.52299964
-  },
-  "fts_geology:microbial_mat_green": {
-    "maxWaterDepth": 24,
-    "implosionChance": 0.52299964
-  },
-  "fts_geology:microbial_mat_orange": {
-    "maxWaterDepth": 24,
-    "implosionChance": 0.52299964
-  },
-  "fts_geology:microbial_mat_yellow": {
-    "maxWaterDepth": 24,
-    "implosionChance": 0.52299964
-  },
-  "fts_geology:mud_pot": {
-    "maxWaterDepth": 27,
-    "implosionChance": 0.50122136
-  },
-  "fts_geology:native_sulfur": {
-    "maxWaterDepth": 27,
-    "implosionChance": 0.50122136
-  },
-  "fts_geology:oil_sandstone": {
-    "maxWaterDepth": 41,
-    "implosionChance": 0.50122136
-  },
-  "fts_geology:peridotite": {
-    "maxWaterDepth": 74,
-    "implosionChance": 0.295409
-  },
-  "fts_geology:peridotite_copper_ore": {
-    "maxWaterDepth": 86,
-    "implosionChance": 0.22040898
-  },
-  "fts_geology:peridotite_diamond_ore": {
-    "maxWaterDepth": 86,
-    "implosionChance": 0.22040898
-  },
-  "fts_geology:peridotite_slab": {
-    "maxWaterDepth": 74,
-    "implosionChance": 0.295409
-  },
-  "fts_geology:peridotite_stairs": {
-    "maxWaterDepth": 74,
-    "implosionChance": 0.295409
-  },
-  "fts_geology:peridotite_wall": {
-    "maxWaterDepth": 74,
-    "implosionChance": 0.295409
-  },
-  "fts_geology:polished_chert": {
-    "maxWaterDepth": 55,
-    "implosionChance": 0.41137058
-  },
-  "fts_geology:polished_gabbro": {
-    "maxWaterDepth": 74,
-    "implosionChance": 0.295409
-  },
-  "fts_geology:polished_gneiss": {
-    "maxWaterDepth": 75,
-    "implosionChance": 0.28540897
-  },
-  "fts_geology:polished_marble": {
-    "maxWaterDepth": 49,
-    "implosionChance": 0.31540897
-  },
-  "fts_geology:polished_peridotite": {
-    "maxWaterDepth": 74,
-    "implosionChance": 0.295409
-  },
-  "fts_geology:polished_quartzite": {
-    "maxWaterDepth": 76,
-    "implosionChance": 0.28040898
-  },
-  "fts_geology:polished_rhyolite": {
-    "maxWaterDepth": 68,
-    "implosionChance": 0.330409
-  },
-  "fts_geology:polished_schist": {
-    "maxWaterDepth": 72,
-    "implosionChance": 0.30540898
-  },
-  "fts_geology:polished_serpentinite": {
-    "maxWaterDepth": 71,
-    "implosionChance": 0.31540897
-  },
-  "fts_geology:polished_shale": {
-    "maxWaterDepth": 36,
-    "implosionChance": 0.42137057
-  },
-  "fts_geology:polished_slate": {
-    "maxWaterDepth": 72,
-    "implosionChance": 0.30540898
-  },
-  "fts_geology:polished_travertine": {
-    "maxWaterDepth": 38,
-    "implosionChance": 0.41137058
-  },
-  "fts_geology:puddle": {
-    "maxWaterDepth": 15,
-    "implosionChance": 0.6
-  },
-  "fts_geology:pyrite": {
-    "maxWaterDepth": 71,
-    "implosionChance": 0.31137055
-  },
-  "fts_geology:pyrite_rock": {
-    "maxWaterDepth": 71,
-    "implosionChance": 0.31137055
-  },
-  "fts_geology:quartz_vein": {
-    "maxWaterDepth": 80,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:quartzite": {
-    "maxWaterDepth": 76,
-    "implosionChance": 0.28040898
-  },
-  "fts_geology:quartzite_gold_ore": {
-    "maxWaterDepth": 88,
-    "implosionChance": 0.20540899
-  },
-  "fts_geology:quartzite_iron_ore": {
-    "maxWaterDepth": 88,
-    "implosionChance": 0.20540899
-  },
-  "fts_geology:quartzite_slab": {
-    "maxWaterDepth": 76,
-    "implosionChance": 0.28040898
-  },
-  "fts_geology:quartzite_stairs": {
-    "maxWaterDepth": 76,
-    "implosionChance": 0.28040898
-  },
-  "fts_geology:quartzite_wall": {
-    "maxWaterDepth": 76,
-    "implosionChance": 0.28040898
-  },
-  "fts_geology:rain_gauge": {
-    "maxWaterDepth": 64,
-    "implosionChance": 0.38637057
-  },
-  "fts_geology:rhyolite": {
-    "maxWaterDepth": 68,
-    "implosionChance": 0.330409
-  },
-  "fts_geology:rhyolite_copper_ore": {
-    "maxWaterDepth": 80,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:rhyolite_gold_ore": {
-    "maxWaterDepth": 80,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:rhyolite_redstone_ore": {
-    "maxWaterDepth": 80,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:rhyolite_slab": {
-    "maxWaterDepth": 68,
-    "implosionChance": 0.330409
-  },
-  "fts_geology:rhyolite_stairs": {
-    "maxWaterDepth": 68,
-    "implosionChance": 0.330409
-  },
-  "fts_geology:rhyolite_wall": {
-    "maxWaterDepth": 68,
-    "implosionChance": 0.330409
-  },
-  "fts_geology:river_water": {
-    "maxWaterDepth": 400,
-    "implosionChance": 0.05
-  },
-  "fts_geology:schist": {
-    "maxWaterDepth": 72,
-    "implosionChance": 0.30540898
-  },
-  "fts_geology:schist_copper_ore": {
-    "maxWaterDepth": 84,
-    "implosionChance": 0.23040898
-  },
-  "fts_geology:schist_emerald_ore": {
-    "maxWaterDepth": 84,
-    "implosionChance": 0.23040898
-  },
-  "fts_geology:schist_gold_ore": {
-    "maxWaterDepth": 84,
-    "implosionChance": 0.23040898
-  },
-  "fts_geology:schist_iron_ore": {
-    "maxWaterDepth": 84,
-    "implosionChance": 0.23040898
-  },
-  "fts_geology:schist_slab": {
-    "maxWaterDepth": 72,
-    "implosionChance": 0.30540898
-  },
-  "fts_geology:schist_stairs": {
-    "maxWaterDepth": 72,
-    "implosionChance": 0.30540898
-  },
-  "fts_geology:schist_wall": {
-    "maxWaterDepth": 72,
-    "implosionChance": 0.30540898
-  },
-  "fts_geology:sea_water": {
-    "maxWaterDepth": 400,
-    "implosionChance": 0.05
-  },
-  "fts_geology:seismograph": {
-    "maxWaterDepth": 45,
-    "implosionChance": 0.3497237
-  },
-  "fts_geology:serpentinite": {
-    "maxWaterDepth": 71,
-    "implosionChance": 0.31540897
-  },
-  "fts_geology:serpentinite_iron_ore": {
-    "maxWaterDepth": 83,
-    "implosionChance": 0.24040899
-  },
-  "fts_geology:serpentinite_redstone_ore": {
-    "maxWaterDepth": 83,
-    "implosionChance": 0.24040899
-  },
-  "fts_geology:serpentinite_slab": {
-    "maxWaterDepth": 71,
-    "implosionChance": 0.31540897
-  },
-  "fts_geology:serpentinite_stairs": {
-    "maxWaterDepth": 71,
-    "implosionChance": 0.31540897
-  },
-  "fts_geology:serpentinite_wall": {
-    "maxWaterDepth": 71,
-    "implosionChance": 0.31540897
-  },
-  "fts_geology:shale": {
-    "maxWaterDepth": 36,
-    "implosionChance": 0.42137057
-  },
-  "fts_geology:shale_coal_ore": {
-    "maxWaterDepth": 45,
-    "implosionChance": 0.34637058
-  },
-  "fts_geology:shale_copper_ore": {
-    "maxWaterDepth": 45,
-    "implosionChance": 0.34637058
-  },
-  "fts_geology:shale_iron_ore": {
-    "maxWaterDepth": 45,
-    "implosionChance": 0.34637058
-  },
-  "fts_geology:shale_slab": {
-    "maxWaterDepth": 36,
-    "implosionChance": 0.42137057
-  },
-  "fts_geology:shale_stairs": {
-    "maxWaterDepth": 36,
-    "implosionChance": 0.42137057
-  },
-  "fts_geology:shale_wall": {
-    "maxWaterDepth": 36,
-    "implosionChance": 0.42137057
-  },
-  "fts_geology:sinter": {
-    "maxWaterDepth": 28,
-    "implosionChance": 0.49081463
-  },
-  "fts_geology:sinter_crust": {
-    "maxWaterDepth": 34,
-    "implosionChance": 0.44013876
-  },
-  "fts_geology:slate": {
-    "maxWaterDepth": 72,
-    "implosionChance": 0.30540898
-  },
-  "fts_geology:slate_coal_ore": {
-    "maxWaterDepth": 84,
-    "implosionChance": 0.23040898
-  },
-  "fts_geology:slate_gold_ore": {
-    "maxWaterDepth": 84,
-    "implosionChance": 0.23040898
-  },
-  "fts_geology:slate_iron_ore": {
-    "maxWaterDepth": 84,
-    "implosionChance": 0.23040898
-  },
-  "fts_geology:slate_slab": {
-    "maxWaterDepth": 72,
-    "implosionChance": 0.30540898
-  },
-  "fts_geology:slate_stairs": {
-    "maxWaterDepth": 72,
-    "implosionChance": 0.30540898
-  },
-  "fts_geology:slate_wall": {
-    "maxWaterDepth": 72,
-    "implosionChance": 0.30540898
-  },
-  "fts_geology:soil_probe": {
-    "maxWaterDepth": 64,
-    "implosionChance": 0.38637057
-  },
-  "fts_geology:spring_source": {
-    "maxWaterDepth": 267,
-    "implosionChance": 0.05
-  },
-  "fts_geology:steam_vent": {
-    "maxWaterDepth": 50,
-    "implosionChance": 0.30540898
-  },
-  "fts_geology:thermoelectric_generator": {
-    "maxWaterDepth": 85,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:thermometer": {
-    "maxWaterDepth": 41,
-    "implosionChance": 0.38637057
-  },
-  "fts_geology:tiltmeter": {
-    "maxWaterDepth": 59,
-    "implosionChance": 0.38637057
-  },
-  "fts_geology:travertine": {
-    "maxWaterDepth": 38,
-    "implosionChance": 0.41137058
-  },
-  "fts_geology:travertine_slab": {
-    "maxWaterDepth": 38,
-    "implosionChance": 0.41137058
-  },
-  "fts_geology:travertine_stairs": {
-    "maxWaterDepth": 38,
-    "implosionChance": 0.41137058
-  },
-  "fts_geology:travertine_wall": {
-    "maxWaterDepth": 38,
-    "implosionChance": 0.41137058
-  },
-  "fts_geology:ventilation_fan": {
-    "maxWaterDepth": 85,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:volcanic_ash": {
-    "maxWaterDepth": 21,
-    "implosionChance": 0.5463528
-  },
-  "fts_geology:volcanic_black_sand": {
-    "maxWaterDepth": 23,
-    "implosionChance": 0.5344535
-  },
-  "fts_geology:volcano_core": {
-    "maxWaterDepth": 196,
-    "implosionChance": 0.05
-  },
-  "fts_geology:volcano_igniter": {
-    "maxWaterDepth": 59,
-    "implosionChance": 0.39013878
-  },
-  "fts_geology:weather_terminal": {
-    "maxWaterDepth": 85,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:well_casing": {
-    "maxWaterDepth": 85,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:well_pump": {
-    "maxWaterDepth": 85,
-    "implosionChance": 0.25540897
-  },
-  "fts_geology:wellhead": {
-    "maxWaterDepth": 85,
-    "implosionChance": 0.25540897
-  },
-  "high_skies:hydrogen_diffuser": {
-    "maxWaterDepth": 85,
-    "implosionChance": 0.25540897
-  },
-  "high_skies:hydrogen_vent": {
     "maxWaterDepth": 85,
     "implosionChance": 0.25540897
   },
@@ -16488,10 +15880,6 @@
   "simulated:yellow_symmetric_sail": {
     "maxWaterDepth": 40,
     "implosionChance": 0.39013878
-  },
-  "spell_engine:spell_binding": {
-    "maxWaterDepth": 57,
-    "implosionChance": 0.4
   },
   "the_beyond:amphora": {
     "maxWaterDepth": 47,

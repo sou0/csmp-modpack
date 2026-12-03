@@ -26,17 +26,19 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("CSMP")]
 [assembly: AssemblyProduct("CSMP")]
 [assembly: AssemblyCopyright("CSMP")]
-[assembly: AssemblyVersion("7.0.0.0")]
-[assembly: AssemblyFileVersion("7.0.0.0")]
+[assembly: AssemblyVersion("8.0.0.0")]
+[assembly: AssemblyFileVersion("8.0.0.0")]
 
 namespace Csmp
 {
     public static class Programa
     {
         /// <summary>Sobe junto com Construcao/Instalador/versao.txt quando este programa muda.</summary>
-        public const int VERSAO = 7;
+        public const int VERSAO = 8;
         public const string REPO = "https://raw.githubusercontent.com/sou0/csmp-modpack/main/";
         public const string PACK = "Pronto-para-Minecraft/";
+        /// <summary>Versao leve (PCs mais fracos): manifesto proprio; a maior parte dos arquivos vem da pasta normal.</summary>
+        public const string PACK_LEVE = "Pronto-Leve/";
         public const string SETUP = "https://github.com/sou0/csmp-modpack/raw/main/Instalador/CSMP-Setup.exe";
 
         [DllImport("user32.dll")]
@@ -167,6 +169,10 @@ namespace Csmp
         public string Caminho;
         public long Tamanho;
         public string Hash;
+        /// <summary>Pasta do GitHub de onde o arquivo vem (ex.: "Pronto-para-Minecraft/").</summary>
+        public string Origem;
+        /// <summary>Link de fora do GitHub (arquivo acima de 100 MB, ex.: Modrinth); null = pasta Origem do repositorio.</summary>
+        public string Link;
     }
 
     public class Estado
@@ -310,6 +316,9 @@ namespace Csmp
         private readonly Label itemArquivos = new Label();
         private readonly Label itemAtalho = new Label();
         private readonly CheckBox moverDeFora = new CheckBox();
+        private readonly CheckBox versaoLeve = new CheckBox();
+        private readonly CheckBox versaoLeveFim = new CheckBox();
+        private readonly LinkLabel trocarVersao = new LinkLabel();
         private readonly CheckBox versoesSeparadas = new CheckBox();
         private readonly RadioButton radioOficial = new RadioButton();
         private readonly RadioButton radioAlternativo = new RadioButton();
@@ -348,11 +357,15 @@ namespace Csmp
         /// <summary>--teste PASTA: instala nessa pasta sem perguntar, sem atalho e sem launcher, grava o log e fecha.</summary>
         private readonly string pastaTeste;
         private readonly string tipoTeste;
+        private readonly string versaoTeste;
 
         // dados do manifesto
         private string versaoPack = "";
         private string versaoNeoForge = "";
         private List<Entrada> arquivos = new List<Entrada>();
+        private List<Entrada> arquivosNormal = new List<Entrada>();
+        /// <summary>null se o GitHub ainda nao tem a versao leve.</summary>
+        private List<Entrada> arquivosLeve;
 
         private EventHandler acaoPrincipal;
         private EventHandler acaoSecundaria;
@@ -364,11 +377,12 @@ namespace Csmp
                 if (args[a] == "--teste") pastaTeste = args[a + 1];
                 if (args[a] == "--tipo") tipoTeste = args[a + 1];          // so para testes
                 if (args[a] == "--minecraft") MINECRAFT = args[a + 1];     // so para testes
+                if (args[a] == "--versao") versaoTeste = args[a + 1];      // so para testes: "leve" ou "normal"
             }
             Text = "CSMP";
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScaleDimensions = new SizeF(96F, 96F);
-            ClientSize = new Size(640, 540);
+            ClientSize = new Size(640, 566);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -397,7 +411,7 @@ namespace Csmp
         private void MontarRodape()
         {
             Panel rodape = new Panel();
-            rodape.SetBounds(0, 476, 640, 64);
+            rodape.SetBounds(0, 502, 640, 64);
             rodape.BackColor = Rodape;
             Panel borda = new Panel();
             borda.SetBounds(0, 0, 640, 1);
@@ -439,7 +453,7 @@ namespace Csmp
 
         private Panel NovaTela(Panel p)
         {
-            p.SetBounds(0, 92, 640, 384);
+            p.SetBounds(0, 92, 640, 410);
             p.BackColor = Color.White;
             p.Visible = false;
             Controls.Add(p);
@@ -506,9 +520,35 @@ namespace Csmp
             p.Controls.Add(itemArquivos);
             p.Controls.Add(itemAtalho);
 
-            moverDeFora.SetBounds(28, 360, 590, 22);
+            versaoLeve.Text = "Versão leve, para PCs mais fracos (sem shaders e com menos efeitos)";
+            versaoLeve.SetBounds(28, 360, 590, 22);
+            versaoLeve.CheckedChanged += delegate { EscolherArquivos(); AtualizarResumo(); };
+            p.Controls.Add(versaoLeve);
+
+            moverDeFora.SetBounds(28, 384, 590, 22);
             moverDeFora.Checked = true;
             p.Controls.Add(moverDeFora);
+        }
+
+        /// <summary>Usa a lista de arquivos da versao normal ou da leve, conforme a escolha do jogador.</summary>
+        private void EscolherArquivos()
+        {
+            bool leve = versaoLeve.Checked && arquivosLeve != null;
+            arquivos = leve ? arquivosLeve : arquivosNormal;
+        }
+
+        private bool UsaLeve()
+        {
+            return Cfg("leve", "nao") == "sim" && arquivosLeve != null;
+        }
+
+        /// <summary>Troca entre a versao normal e a leve e reabre o programa, que ja atualiza os arquivos.</summary>
+        private void TrocarVersao(bool leve)
+        {
+            cfg["leve"] = leve ? "sim" : "nao";
+            SalvarConfig();
+            try { Process.Start(Application.ExecutablePath, "--reaberto"); } catch { }
+            Close();
         }
 
         private void MontarProgresso()
@@ -548,6 +588,13 @@ namespace Csmp
             log.SetBounds(28, 230, 584, 80);
             log.Visible = false;
             p.Controls.Add(log);
+            // durante a atualizacao: trocar entre a versao normal e a leve (o programa reabre e ajusta os arquivos)
+            trocarVersao.LinkColor = Destaque;
+            trocarVersao.ActiveLinkColor = DestaqueClaro;
+            trocarVersao.SetBounds(28, 330, 584, 20);
+            trocarVersao.Visible = false;
+            trocarVersao.LinkClicked += delegate { TrocarVersao(Cfg("leve", "nao") != "sim"); };
+            p.Controls.Add(trocarVersao);
         }
 
         private void MontarFim()
@@ -562,6 +609,27 @@ namespace Csmp
             abrirSozinho.SetBounds(28, 270, 584, 24);
             abrirSozinho.CheckedChanged += delegate { cfg["abrir"] = abrirSozinho.Checked ? "sim" : "nao"; SalvarConfig(); };
             p.Controls.Add(abrirSozinho);
+            versaoLeveFim.Text = "Versão leve, para PCs mais fracos (sem shaders e com menos efeitos)";
+            versaoLeveFim.SetBounds(28, 296, 584, 24);
+            versaoLeveFim.CheckedChanged += delegate
+            {
+                if (mexendoNaOpcao || versaoLeveFim.Checked == (Cfg("leve", "nao") == "sim")) return;
+                DialogResult r = MessageBox.Show(this, versaoLeveFim.Checked
+                        ? "Trocar para a versão leve? Alguns mods de efeitos e os shaders saem, e o CSMP atualiza agora."
+                        : "Voltar para a versão normal? Os mods que saíram voltam, e o CSMP atualiza agora.",
+                        "CSMP", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                if (r == DialogResult.Yes)
+                {
+                    TrocarVersao(versaoLeveFim.Checked);
+                }
+                else
+                {
+                    mexendoNaOpcao = true;
+                    versaoLeveFim.Checked = !versaoLeveFim.Checked;
+                    mexendoNaOpcao = false;
+                }
+            };
+            p.Controls.Add(versaoLeveFim);
         }
 
         private void Mostrar(Panel tela)
@@ -603,6 +671,7 @@ namespace Csmp
             LerConfig();
             LimparVersaoVelha();
             abrirSozinho.Checked = Cfg("abrir", "sim") == "sim";
+            if (versaoTeste != null) cfg["leve"] = versaoTeste == "leve" ? "sim" : "nao"; // so na memoria
             tipo = pastaTeste != null ? (tipoTeste ?? "alternativo") : Cfg("tipo", "alternativo");
             pastaJogo = pastaTeste ?? Cfg("pasta", null);
             // config de versao antiga (sem a escolha do launcher) tambem volta para a tela de boas-vindas
@@ -620,20 +689,29 @@ namespace Csmp
         {
             try
             {
-                Dictionary<string, object> m = BaixarManifesto();
+                Dictionary<string, object> m = BaixarManifesto(Programa.PACK);
                 versaoPack = Convert.ToString(m["versao"]);
                 versaoNeoForge = Convert.ToString(m["neoforge"]);
-                arquivos = new List<Entrada>();
-                foreach (object o in (ArrayList)m["arquivos"])
+                arquivosNormal = LerArquivos(m, Programa.PACK);
+                arquivosLeve = null;
+                try
                 {
-                    Dictionary<string, object> d = (Dictionary<string, object>)o;
-                    Entrada e = new Entrada();
-                    e.Caminho = (string)d["c"];
-                    e.Tamanho = Convert.ToInt64(d["t"]);
-                    e.Hash = (string)d["h"];
-                    arquivos.Add(e);
+                    arquivosLeve = LerArquivos(BaixarManifesto(Programa.PACK_LEVE), Programa.PACK_LEVE);
                 }
-                Log("Pack no GitHub: " + versaoPack + " (" + arquivos.Count + " arquivos)");
+                catch (Exception e)
+                {
+                    Log("Versão leve indisponível agora: " + e.Message);
+                }
+                arquivos = UsaLeve() ? arquivosLeve : arquivosNormal;
+                Log("Pack no GitHub: " + versaoPack + " (" + arquivos.Count + " arquivos" + (UsaLeve() ? ", versão leve" : "") + ")");
+                if (!primeiraInstalacao && arquivosLeve != null)
+                {
+                    Ui(delegate
+                    {
+                        trocarVersao.Text = UsaLeve() ? "Voltar para a versão normal" : "Trocar para a versão leve (PCs mais fracos)";
+                        trocarVersao.Visible = pastaTeste == null;
+                    });
+                }
                 int versaoExe = Convert.ToInt32(m["instalador"]);
                 if (versaoExe > Programa.VERSAO && pastaTeste == null) AvisarVersaoNova(versaoExe);
             }
@@ -662,6 +740,9 @@ namespace Csmp
         {
             Mostrar(telaBoasVindas);
             Botoes("Instalar", delegate { ConfirmarInstalacao(); }, "Cancelar", delegate { Close(); });
+            versaoLeve.Visible = arquivosLeve != null;
+            versaoLeve.Checked = UsaLeve();
+            EscolherArquivos();
             // sugere o launcher que achar no computador; o jogador confirma ou troca
             if (File.Exists(Path.Combine(MINECRAFT, "TLauncher.exe")) || Directory.Exists(Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".tlauncher")))
@@ -870,7 +951,9 @@ namespace Csmp
             if (Cfg("tipo", "") != tipo) cfg.Remove("launcher"); // trocou de launcher: procura o exe de novo
             cfg["tipo"] = tipo;
             cfg["pasta"] = pastaJogo;
+            cfg["leve"] = versaoLeve.Visible && versaoLeve.Checked ? "sim" : "nao";
             SalvarConfig();
+            EscolherArquivos();
             tituloProgresso.Text = "Instalando o CSMP";
             Mostrar(telaProgresso);
             Botoes(null, null, "Cancelar", delegate { Close(); });
@@ -1020,6 +1103,11 @@ namespace Csmp
                 textoFim.Text = texto ?? ("O CSMP está instalado e atualizado (pack de " + versaoPack + ").\n\n" + ComoJogar() + "\n\n" +
                         "Da próxima vez, é só abrir o atalho CSMP na área de trabalho: ele confere se tem atualização e abre o launcher.");
                 abrirSozinho.Visible = podeJogar;
+                mexendoNaOpcao = true;
+                versaoLeveFim.Checked = Cfg("leve", "nao") == "sim";
+                mexendoNaOpcao = false;
+                versaoLeveFim.Visible = podeJogar && arquivosLeve != null;
+                trocarVersao.Visible = false;
                 Mostrar(telaFim);
                 if (podeJogar)
                 {
@@ -1040,12 +1128,36 @@ namespace Csmp
 
         // ------------------------------------------------------------------ manifesto e auto-atualizacao
 
-        private Dictionary<string, object> BaixarManifesto()
+        private static List<Entrada> LerArquivos(Dictionary<string, object> m, string pasta)
+        {
+            List<Entrada> lista = new List<Entrada>();
+            foreach (object o in (ArrayList)m["arquivos"])
+            {
+                Dictionary<string, object> d = (Dictionary<string, object>)o;
+                Entrada e = new Entrada();
+                e.Caminho = (string)d["c"];
+                e.Tamanho = Convert.ToInt64(d["t"]);
+                e.Hash = (string)d["h"];
+                object origem;
+                e.Origem = d.TryGetValue("o", out origem) && origem is string ? (string)origem : pasta;
+                // so pastas do proprio repositorio, terminadas em "/"
+                if (!e.Origem.EndsWith("/") || e.Origem.Contains("..") || e.Origem.Contains(":")) e.Origem = pasta;
+                object link;
+                // so links https de fontes conhecidas; o SHA-1 e conferido depois de baixar de qualquer jeito
+                if (d.TryGetValue("u", out link) && link is string && (((string)link).StartsWith("https://cdn.modrinth.com/")
+                        || ((string)link).StartsWith("https://github.com/sou0/"))) e.Link = (string)link;
+                if (e.Caminho.Contains("..") || Path.IsPathRooted(e.Caminho)) continue;
+                lista.Add(e);
+            }
+            return lista;
+        }
+
+        private Dictionary<string, object> BaixarManifesto(string pasta)
         {
             using (WebClient w = Cliente())
             {
                 w.Encoding = Encoding.UTF8;
-                string json = w.DownloadString(Programa.REPO + Programa.PACK + "csmp-manifesto.json?t=" + DateTime.UtcNow.Ticks);
+                string json = w.DownloadString(Programa.REPO + pasta + "csmp-manifesto.json?t=" + DateTime.UtcNow.Ticks);
                 JavaScriptSerializer js = new JavaScriptSerializer();
                 js.MaxJsonLength = int.MaxValue;
                 return js.Deserialize<Dictionary<string, object>>(json);
@@ -1363,7 +1475,7 @@ namespace Csmp
             string local = Local(e.Caminho);
             Directory.CreateDirectory(Path.GetDirectoryName(local));
             string temp = local + ".baixando";
-            string url = Programa.REPO + Programa.PACK + Url(e.Caminho);
+            string url = e.Link ?? Programa.REPO + (e.Origem ?? Programa.PACK) + Url(e.Caminho);
             for (int tentativa = 1; ; tentativa++)
             {
                 try

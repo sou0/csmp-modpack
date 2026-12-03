@@ -1,0 +1,10 @@
+[
+  {
+    "name": "Projectile",
+    "entityId": "archaion:deepslate_sentinel"
+  },
+  {
+    "name": "galinha",
+    "entityId": "minecraft:chicken"
+  }
+]

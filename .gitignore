@@ -22,3 +22,6 @@ _pack-lider/
 CSMP-modpack.zip
 Construcao/Instalador/saida/
 Construcao/mods-modificados/
+
+# Arquivos acima de 100 MB (limite do GitHub): o CSMP.exe baixa direto da fonte (Construcao\links-externos.txt)
+**/mods/watermedia_binaries-*.jar

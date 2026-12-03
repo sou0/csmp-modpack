@@ -12,7 +12,118 @@
 	warpCorridor = true
 	#Shake the camera during rift formation and exit.
 	screenShake = true
-	#Volume multiplier for warp sounds emitted by this mod.
+	#How loud every sound of this mod's own is: drives, rifts, gates, flotillas, the
+	#Collapse Cradle, the Rift Plotter and the Rift Ward, whether your own or somebody
+	#else's. 1 is the mod's own level, 0 is silence, and 2 is twice as loud - which is how
+	#loud they all used to be. How far a sound carries does not change.
 	# Default: 1.0
 	# Range: 0.0 ~ 2.0
 	effectVolume = 1.0
+	#Bend the view around a rift whose theme does it (Mostly Dangerous) - the sky and
+	#the world behind it pulled round for a moment. Copies the frame while it is bending.
+	#Stands down by itself under Fabulous graphics or while a shader pack is running; the
+	#rift draws a ring of bent light instead, as it also does with this off.
+	riftLensing = true
+	#Widen the field of view while your ship is in a warp corridor or a free cruise.
+	#Off, the view stays exactly as you set it for the whole journey. The corridor and
+	#the starlines are still drawn; those follow warpCorridor.
+	warpFov = true
+	#What you see while a Rift Gate carries you across. Yours alone: every player
+	#picks their own, and it changes nothing about the passage itself. The Passage
+	#button on any gate's dial panel sets this.
+	#KAWOOSH - the pane's light bursts over you and you are flung down a twisting
+	#conduit of blue and violet plasma, to a flare of light at the far end.
+	#TIMEY_WIMEY - a spiral of storm cloud, red sliding to blue, with lightning.
+	#PUNCH_IT - the stars pull out into lines, then the blue-white lane rushes past.
+	#ENERGISE - a column of light and rising motes; you arrive a speck at a time.
+	#FULL_OF_STARS - two planes of every colour streaming out of a burning slit.
+	#DOWN_THE_PIPE - a green pipe in big square pixels, between two irises.
+	#QUIET - no tunnel and no motion: the view dims, holds, and brightens.
+	#The lens easing back as you arrive follows warpFov, and the sound warpSounds.
+	#Allowed Values: KAWOOSH, TIMEY_WIMEY, PUNCH_IT, ENERGISE, FULL_OF_STARS, DOWN_THE_PIPE, QUIET
+	gatePassage = "KAWOOSH"
+	#Play the sounds of a warp: a Rift Drive charging, locking on, winding up, venting
+	#and faulting, the rift opening and closing, and the corridor. Off, none of them is
+	#heard, from your own ship or anybody else's. A few other machines borrow the same
+	#sounds - a Rift Brazier catching, a Rift Probe scanning, a Rift Plotter's rift - and
+	#go quiet with them.
+	warpSounds = true
+	#Draw a Rift Storm's weather: the darkened violet sky and clouds, the rift rain that
+	#replaces ordinary rain while it lasts, the flashes that light the sky, the aurora, the
+	#tears, the vortex overhead, the streaks, the flickering clouds, and the patches of void
+	#on Rift Drives. Off leaves the sky, rain and drives as vanilla draws them. The storm's
+	#bolts still follow riftLightning and its sparks particleDensity, the cloud flashes need
+	#riftLightning as well as this, and the storm itself still happens.
+	riftStormWeather = true
+	#Draw the dock of every Rift Plotter whose dock helper is on: the space behind its entry
+	#where a waiting vehicle is caught, the mark it is held at, and the rim of the rift it will
+	#be sent through. Amber while it waits, brighter while it holds a vehicle, teal once that
+	#vehicle is lined up.
+	plotterDockGuide = true
+	#Draw a Collapse Cradle's pull on its ring: motes of light drifting slowly into the machine
+	#from every Depot it is linked to and every switched-on Spatial Stabiliser steadying it,
+	#so what is connected can be seen. They fade while a collapse runs.
+	cradleLinks = true
+	#Draw a Rift Wellhead's meltdown and the unsettled ground it leaves: the tear swelling out of
+	#its frame, the darkened sky, the flash, the ring of air, the pull towards it, and the motes
+	#and ticking of the zone afterwards. Off, the ground still goes and the zone still hurts.
+	wellheadSpectacle = true
+	#How much a Rift Wellhead's meltdown shakes the view, as a share of what it would: 0 for none
+	#at all, 1 for all of it. Under screenShake, which turns every shake of the mod's off.
+	# Default: 1.0
+	# Range: 0.0 ~ 1.0
+	wellheadShake = 1.0
+	#Draw a Rift Wellhead's pull on its cage: motes drifting into the frame from every switched-on
+	#Spatial Stabiliser it counts, while the collar turns fast enough for them to damp anything.
+	wellheadCageMotes = true
+	#While you hold a Spatial Stabiliser near a formed Rift Wellhead that is short of its cage, mark
+	#where the rest should go to fill it and keep it balanced (teal), and any stabiliser in
+	#reach that is switched off (amber).
+	wellheadCageGuide = true
+	#Draw a formed Rift Wellhead at work: the agitator turned by its shaft, what it is fed falling
+	#into the tear, the essence pooling on the chamber floor and streaming to the piped taps, the
+	#glass glowing and arcs jumping as it strains, and the alarm running round its edges at critical.
+	wellheadWorks = true
+	#Draw a Rift Ward turning a rift aside: the tear caught over the field and dragged across
+	#the sky to its rim, the dimming, and the corridor wrenched sideways for those aboard. Off,
+	#the ward's weight still swings and its toll is still heard.
+	wardSpectacle = true
+	#Draw the few slow motes that settle at the rim of a standing Rift Ward's field.
+	wardMotes = true
+
+#Flotillas: what a fleet shows its crews while it musters and folds.
+[flotilla]
+	#Draw each escort's slot in the sky while a flotilla musters: amber while empty or
+	#adrift, green once a ship is in station.
+	slotMarkers = true
+	#Draw the harmonic tethers between a flagship's coupler and its escorts'.
+	harmonicTethers = true
+	#Show the escort pilot's drift and the way back to the slot while a muster is on.
+	stationHud = true
+	#Show the titles: SOUND STATIONS, each slot's state in the countdown, FLOTILLA
+	#ASSEMBLED and SHAKEN LOOSE. The sounds play either way.
+	flotillaTitles = true
+	#How hard the camera shakes as a fold counts down. 0 is still. screenShake off also
+	#stops it.
+	# Default: 1.0
+	# Range: 0.0 ~ 2.0
+	countdownShake = 1.0
+	#How far the sky dims as a fold counts down. 0 leaves it alone.
+	# Default: 0.5
+	# Range: 0.0 ~ 1.0
+	countdownDimming = 0.5
+	#Ticks the Fold button has to be held to fold with escorts that are not ready,
+	#leaving them behind.
+	# Default: 60
+	# Range: 10 ~ 200
+	forceFoldHoldTicks = 60
+
+#Diagnostics. Off by default and of no interest during normal play.
+[debug]
+	#Log what this client is told about warps, gates and fleets and what it does with
+	#it - each rift cue, a hull jumping across a fold and whether this client had it,
+	#the refusal messages shown to you - plus the graphics settings the effects depend
+	#on. Lines start with [client:...]. Switched on for you whenever you are connected
+	#to a server tracing with debug.trace, so this is only needed to trace this client
+	#on a server that is not.
+	trace = false

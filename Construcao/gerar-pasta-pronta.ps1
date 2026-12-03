@@ -26,15 +26,65 @@ $nomeRaiz = Split-Path $Pronto -Leaf
 $ignorados = @{}
 git -c core.quotepath=off -C (Split-Path $Pronto -Parent) ls-files --others --ignored --exclude-standard -- $nomeRaiz |
     ForEach-Object { $ignorados[$_] = $true }
+# arquivos acima do limite do GitHub: vao para o manifesto com o link de onde baixar ("u")
+$externos = @{}
+if (Test-Path (Join-Path $Raiz 'links-externos.txt')) {
+    Get-Content (Join-Path $Raiz 'links-externos.txt') -Encoding UTF8 | Where-Object { $_.Trim() -and -not $_.StartsWith('#') } |
+        ForEach-Object { $p = $_.Split('|'); $externos[$p[0].Trim()] = $p[1].Trim() }
+}
 $todos | Sort-Object FullName | ForEach-Object {
         $rel = $_.FullName.Substring($Pronto.Length + 1).Replace('\', '/')
-        if ($ignorados.ContainsKey("$nomeRaiz/$rel")) { return }
+        $u = ''
+        if ($ignorados.ContainsKey("$nomeRaiz/$rel")) {
+            if (-not $externos.ContainsKey($rel)) { return }
+            $u = ", `"u`": `"$($externos[$rel])`""
+        } elseif ($_.Length -gt 100MB) {
+            throw "$rel passa de 100 MB (limite do GitHub): ponha no .gitignore e em links-externos.txt"
+        }
         $h = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA1).Hash.ToLower()
         $relJson = $rel.Replace('"', '\"')
-        $linhas.Add("    {`"c`": `"$relJson`", `"t`": $($_.Length), `"h`": `"$h`"}")
+        $linhas.Add("    {`"c`": `"$relJson`", `"t`": $($_.Length), `"h`": `"$h`"$u}")
+}
+foreach ($rel in $externos.Keys) {
+    if (-not (Test-Path (Join-Path $Pronto $rel))) { Write-Warning "links-externos.txt cita $rel, que nao esta no pack" }
 }
 $json = "{`n  `"versao`": `"$(Get-Date -Format 'yyyy-MM-dd HH:mm')`",`n  `"minecraft`": `"1.21.1`",`n  `"neoforge`": `"21.1.267`",`n" +
         "  `"instalador`": $ver,`n  `"arquivos`": [`n" + ($linhas -join ",`n") + "`n  ]`n}`n"
 [IO.File]::WriteAllText("$Pronto\csmp-manifesto.json", $json, (New-Object Text.UTF8Encoding($false)))
 Write-Host "Pasta pronta atualizada: $Pronto  ($qtd mods, $($linhas.Count) arquivos no manifesto)"
+
+# Versao leve (PCs mais fracos): o pack normal menos o que esta em Pack-Leve\remover.txt, com as configs de
+# Pack-Leve\config por cima. Pronto-Leve so guarda essas configs e o manifesto; o resto o CSMP.exe baixa da pasta
+# normal (campo "o" = pasta de origem no GitHub).
+$Leve = Join-Path $Raiz 'Pack-Leve'
+$ProntoLeve = Join-Path (Split-Path $Raiz -Parent) 'Pronto-Leve'
+if (Test-Path $Leve) {
+    New-Item -ItemType Directory -Force "$ProntoLeve\config" | Out-Null
+    robocopy "$Leve\config" "$ProntoLeve\config" /MIR /NFL /NDL /NJH /NJS /NP /R:1 /W:1 | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "robocopy falhou (codigo $LASTEXITCODE): Pack-Leve" }
+    $tirar = @{}
+    Get-Content "$Leve\remover.txt" -Encoding UTF8 | Where-Object { $_.Trim() -and -not $_.StartsWith('#') } |
+        ForEach-Object { $tirar[$_.Trim()] = $true }
+    $proprios = @{}
+    $linhasLeve = New-Object System.Collections.Generic.List[string]
+    Get-ChildItem "$ProntoLeve\config" -Recurse -File | Sort-Object FullName | ForEach-Object {
+        $rel = $_.FullName.Substring($ProntoLeve.Length + 1).Replace('\', '/')
+        $proprios[$rel] = $true
+        $h = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA1).Hash.ToLower()
+        $linhasLeve.Add("    {`"c`": `"$($rel.Replace('"', '\"'))`", `"t`": $($_.Length), `"h`": `"$h`"}")
+    }
+    $faltando = @($tirar.Keys | Where-Object { -not (Test-Path (Join-Path $Pronto $_)) })
+    if ($faltando.Count) { Write-Warning "Pack-Leve\remover.txt cita arquivos que nao estao no pack: $($faltando -join ', ')" }
+    $qtdLeve = 0
+    foreach ($l in $linhas) {
+        $rel = [regex]::Match($l, '"c": "((?:[^"\\]|\\.)*)"').Groups[1].Value.Replace('\"', '"')
+        if ($tirar.ContainsKey($rel) -or $proprios.ContainsKey($rel)) { continue }
+        if ($rel.StartsWith('mods/') -and $rel.EndsWith('.jar')) { $qtdLeve++ }
+        $linhasLeve.Add($l.Replace('{"c":', "{`"o`": `"$nomeRaiz/`", `"c`":"))
+    }
+    $jsonLeve = "{`n  `"versao`": `"$(Get-Date -Format 'yyyy-MM-dd HH:mm')`",`n  `"minecraft`": `"1.21.1`",`n  `"neoforge`": `"21.1.267`",`n" +
+            "  `"instalador`": $ver,`n  `"arquivos`": [`n" + ($linhasLeve -join ",`n") + "`n  ]`n}`n"
+    [IO.File]::WriteAllText("$ProntoLeve\csmp-manifesto.json", $jsonLeve, (New-Object Text.UTF8Encoding($false)))
+    Write-Host "Versao leve atualizada: $ProntoLeve  ($qtdLeve mods, $($linhasLeve.Count) arquivos no manifesto)"
+}
 $global:LASTEXITCODE = 0

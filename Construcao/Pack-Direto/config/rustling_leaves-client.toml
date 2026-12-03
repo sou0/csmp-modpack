@@ -51,7 +51,7 @@
 	#Beyond about 70 blocks they are drawn as a cheap simplified layer.
 	# Default: 128
 	# Range: 48 ~ 256
-	litterDistance = 24
+	litterDistance = 48
 	#With Immersive Weathering installed, its leaf piles are drawn as leaf litter of this mod: they look like
 	#its leaf piles and the leaves on top react to wind and footsteps (the pile itself stays as long as the block).
 	#Off: the piles keep their own look and falling leaves land on top of them.

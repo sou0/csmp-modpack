@@ -1,0 +1,4 @@
+# Arquivos grandes demais para o GitHub (limite de 100 MB): ficam no .gitignore e o CSMP.exe baixa direto deste link.
+# O SHA-1 do arquivo local vai no manifesto e o CSMP.exe confere, entao o link tem que ser exatamente o mesmo arquivo.
+# Formato: caminho na pasta do jogo | link https
+mods/watermedia_binaries-3.0.1.jar | https://cdn.modrinth.com/data/4997XcoK/versions/HTKcN2sw/watermedia_binaries-3.0.1.jar

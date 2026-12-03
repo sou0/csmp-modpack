@@ -41,12 +41,25 @@ public final class ClientCaos {
         return 0.85;
     }
 
+    /** Nuvens escondidas pela nevoa da floresta (as 3D do Create Sky e as normais do jogo). */
+    private static boolean escondidas;
+
+    public static boolean nuvensEscondidas() {
+        return escondidas;
+    }
+
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post event) {
-        if (!ModList.get().isLoaded("createsky")) return;
         float nevoa = br.csmp.core.mundo.ClientNeblina.cheia();
-        // dentro da nevoa da floresta as nuvens 3D somem de vez (nao entram na nevoa e cortavam as arvores)
+        // some ao passar de 5% de nevoa e so volta abaixo de 1%: na borda da nevoa nao fica piscando
         if (nevoa > 0.05F) {
+            escondidas = true;
+        } else if (nevoa < 0.01F) {
+            escondidas = false;
+        }
+        if (!ModList.get().isLoaded("createsky")) return;
+        // dentro da nevoa da floresta as nuvens 3D somem de vez (nao entram na nevoa e cortavam as arvores)
+        if (escondidas) {
             if (nuvensOriginais == null) {
                 nuvensOriginais = SkysBridge.ligadas();
             }
@@ -75,6 +88,7 @@ public final class ClientCaos {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         caos = -1;
+        escondidas = false;
         if (!Double.isNaN(original) && ModList.get().isLoaded("createsky")) {
             SkysBridge.setCoverage(original);
         }

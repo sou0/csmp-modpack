@@ -14,7 +14,7 @@
 		#Enable firefly particles
 		fireflies = true
 		#Enable falling leaves particles
-		fallingLeaves = false
+		fallingLeaves = true
 		#Enable cave dust particles
 		caveDust = true
 		#Enable chest bubbles
@@ -40,7 +40,7 @@
 		#Enable camera shake for loud nearby sounds such as explosions and Warden roars
 		screenShake = true
 		#Enable snow falling off leaves that have snow on top or while it is snowing
-		leafSnow = false
+		leafSnow = true
 		#Enable visible breath from players and mobs in cold places
 		coldBreath = true
 		#Enable dust kicked up when running or landing on loose ground such as sand, dirt, gravel and snow
