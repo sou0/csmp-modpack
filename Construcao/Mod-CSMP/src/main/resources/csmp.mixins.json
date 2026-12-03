@@ -14,7 +14,8 @@
     "OlhoGradeMixin",
     "OlhoAcessor",
     "FolhagemOrcamentoMixin",
-    "NuvensNevoaMixin"
+    "NuvensNevoaMixin",
+    "NuvensDesenhoMixin"
   ],
   "injectors": {
     "defaultRequire": 1

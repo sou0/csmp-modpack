@@ -43,6 +43,20 @@ public final class ClientCaos {
 
     /** Nuvens escondidas pela nevoa da floresta (as 3D do Create Sky e as normais do jogo). */
     private static boolean escondidas;
+    private static boolean escondidasNevoa;
+    /**
+     * Ticks ate refazer as imagens da tela. Ao desligar/ligar as nuvens do Create Sky, a ultima imagem das nuvens
+     * ficava "colada" na tela como um png (so saia com F11); refazer a tela limpa isso.
+     */
+    private static int refazerTela;
+
+    private static boolean nuvensNoVazio() {
+        try {
+            return CsmpConfig.NUVENS_NO_VAZIO.get();
+        } catch (IllegalStateException naoCarregada) {
+            return false;
+        }
+    }
 
     public static boolean nuvensEscondidas() {
         return escondidas;
@@ -50,22 +64,31 @@ public final class ClientCaos {
 
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post event) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (refazerTela > 0 && --refazerTela == 0 && mc.getWindow() != null) {
+            mc.resizeDisplay(); // o mesmo que o F11 fazia: refaz as imagens guardadas do Create Sky
+        }
         float nevoa = br.csmp.core.mundo.ClientNeblina.cheia();
         // some ao passar de 5% de nevoa e so volta abaixo de 1%: na borda da nevoa nao fica piscando
         if (nevoa > 0.05F) {
-            escondidas = true;
+            escondidasNevoa = true;
         } else if (nevoa < 0.01F) {
-            escondidas = false;
+            escondidasNevoa = false;
         }
+        // no Vazio tambem: o Create Sky pintava o ceu de azul por cima do ceu do Vazio e tirava a nevoa vermelha
+        boolean noVazio = mc.level != null && br.csmp.core.vazio.Vazio.eh(mc.level) && !nuvensNoVazio();
+        escondidas = escondidasNevoa || noVazio;
         if (!ModList.get().isLoaded("createsky")) return;
         // dentro da nevoa da floresta as nuvens 3D somem de vez (nao entram na nevoa e cortavam as arvores)
         if (escondidas) {
             if (nuvensOriginais == null) {
                 nuvensOriginais = SkysBridge.ligadas();
+                if (nuvensOriginais) refazerTela = 2;
             }
             SkysBridge.ligar(false);
         } else if (nuvensOriginais != null) {
             SkysBridge.ligar(nuvensOriginais);
+            if (nuvensOriginais) refazerTela = 2;
             nuvensOriginais = null;
         }
         if (nuvensOriginais != null) return; // nuvens desligadas na floresta: nada a ajustar
@@ -89,6 +112,8 @@ public final class ClientCaos {
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         caos = -1;
         escondidas = false;
+        escondidasNevoa = false;
+        refazerTela = 0;
         if (!Double.isNaN(original) && ModList.get().isLoaded("createsky")) {
             SkysBridge.setCoverage(original);
         }

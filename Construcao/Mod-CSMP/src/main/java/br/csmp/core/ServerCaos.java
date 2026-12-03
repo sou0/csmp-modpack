@@ -12,6 +12,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Le o #caos do datapack csmp_caos e avisa os clientes quando muda. */
 public final class ServerCaos {
+    private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
     private static int ultimo = Integer.MIN_VALUE;
 
     private ServerCaos() {}
@@ -39,14 +40,20 @@ public final class ServerCaos {
      * Mortes canceladas (reviver, totem) nao contam.
      */
     public static void onMorte(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
-        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer morto)) return;
+        if (!(event.getEntity() instanceof ServerPlayer morto)) return;
         net.minecraft.world.entity.player.Player matador = null;
         if (event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player p) {
             matador = p;
         } else if (morto.getKillCredit() instanceof net.minecraft.world.entity.player.Player p) {
             matador = p;
         }
-        if (matador == null || matador == morto) return;
+        // registro no console do servidor, para saber por que uma morte contou ou nao
+        String motivo = event.isCanceled() ? "nao contou: morte cancelada (reviver/totem)"
+                : matador == null ? "nao contou: nenhum jogador causou" : matador == morto ? "nao contou: se matou" : "contou";
+        LOG.info("[CSMP caos] {} morreu (causa {}, de {}, credito {}): {}", morto.getName().getString(),
+                event.getSource().getMsgId(), event.getSource().getEntity() == null ? "-" : event.getSource().getEntity().getName().getString(),
+                morto.getKillCredit() == null ? "-" : morto.getKillCredit().getName().getString(), motivo);
+        if (event.isCanceled() || matador == null || matador == morto) return;
         MinecraftServer server = morto.server;
         Scoreboard sb = server.getScoreboard();
         Objective caos = sb.getObjective("csmp_caos");

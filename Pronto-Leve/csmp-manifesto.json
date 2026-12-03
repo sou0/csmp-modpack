@@ -1,5 +1,5 @@
 {
-  "versao": "2026-12-02 23:50",
+  "versao": "2026-12-03 00:34",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
   "instalador": 10,
@@ -1755,7 +1755,7 @@
     {"o": "Pronto-para-Minecraft/", "c": "mods/createsky-0.1.2.jar", "t": 128209, "h": "f63505a620ea2ff05e9eddc1f57a9dd66ce8f7ce"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/critical_strike-neoforge-1.0.4+1.21.1.jar", "t": 133273, "h": "e6bf40bd03826c5ce2d57153b8bd9f3463cf5111"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/cruor-neoforge-1.21.1-0.1.5-beta.jar", "t": 797990, "h": "4d7280fe23cdf640d32045a5140fd5bbd20b5b9a"},
-    {"o": "Pronto-para-Minecraft/", "c": "mods/csmp-core-0.1.0.jar", "t": 37896524, "h": "67bea69826c1f29acb3617ca4a98a2d4b81b736c"},
+    {"o": "Pronto-para-Minecraft/", "c": "mods/csmp-core-0.1.0.jar", "t": 37904963, "h": "6615a6c411d67b80380e0ddde14733f0e527ee34"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/csmp-mago-1.0.5-ars5.14-neoforge-1.21.1.jar", "t": 28591, "h": "e3253b122e4a64904d11d02602e2056ef3c53818"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/cupboard-1.21.1-4.2.jar", "t": 30517, "h": "6c2d786a161f49470dad92b2edaefdac38a1e79b"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/curios-neoforge-9.6.1-1.21.1.jar", "t": 411934, "h": "0655348ff267e114dff016332ea7ed4527b43284"},

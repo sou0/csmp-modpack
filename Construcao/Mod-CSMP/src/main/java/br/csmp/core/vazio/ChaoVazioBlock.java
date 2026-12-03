@@ -26,6 +26,8 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
  */
 public class ChaoVazioBlock extends Block {
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
+    /** Ultima posicao (x, z) em que cada entidade pisou num chao do Vazio (some sozinha quando a entidade some). */
+    private static final java.util.Map<Entity, double[]> ULTIMA = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     public ChaoVazioBlock(Properties propriedades) {
         super(propriedades);
@@ -48,8 +50,15 @@ public class ChaoVazioBlock extends Block {
 
     @Override
     public void stepOn(Level nivel, BlockPos pos, BlockState estado, Entity entidade) {
-        // anda de verdade (no servidor o jogador nao informa velocidade: compara com a posicao do tick anterior)
-        double andou = Math.abs(entidade.getX() - entidade.xo) + Math.abs(entidade.getZ() - entidade.zo);
+        // anda de verdade. Antes comparava com xo/zo (posicao do tick anterior), mas no servidor o pacote de movimento
+        // do jogador chega em momentos diferentes do tick e as vezes xo ja era igual a posicao: o efeito falhava.
+        // Agora guarda a ultima posicao em que cada entidade pisou aqui.
+        double andou = 1.0D;
+        if (nivel instanceof ServerLevel) {
+            double[] antes = ULTIMA.get(entidade);
+            andou = antes == null ? 1.0D : Math.abs(entidade.getX() - antes[0]) + Math.abs(entidade.getZ() - antes[1]);
+            ULTIMA.put(entidade, new double[] {entidade.getX(), entidade.getZ()});
+        }
         if (nivel instanceof ServerLevel servidor && !estado.getValue(POWERED) && andou > 0.02D) {
             servidor.setBlockAndUpdate(pos, estado.setValue(POWERED, true));
             servidor.scheduleTick(pos, this, 12);

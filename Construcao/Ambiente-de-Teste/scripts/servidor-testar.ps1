@@ -342,6 +342,9 @@ NivelClima 0  0 'Clima 0% -> normal'
     $r = Cmd 'execute in minecraft:overworld run fill 0 201 0 47 201 47 minecraft:short_grass replace minecraft:air'
     Teste 'Sculk do caos: a grama baixa de cima volta junto (so falta a da semente)' ($r -match 'filled 1 block') $r.Trim()
     $null = Cmd 'execute in minecraft:overworld run forceload remove 0 0 47 47'
+    # Command block liberado por admin: o comando existe (sem ninguem online so avisa que nao achou jogador)
+    $r = Cmd 'csmp commandblock liberar @a'
+    Teste 'Comando /csmp commandblock liberar existe' ($r -match 'No player was found|Nenhum jogador') $r.Trim()
 # Persistencia: grava 42, desliga, religa o MESMO mundo e confere se o caos continua 42
     $null = Cmd 'function csmp_caos:admin/definir {valor:42}'
     $null = Cmd 'function csmp_caos:admin/config_ganho {valor:7}'
