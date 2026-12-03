@@ -1,5 +1,5 @@
 {
-  "versao": "2026-12-03 02:16",
+  "versao": "2026-12-03 02:40",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
   "instalador": 10,
@@ -1821,6 +1821,7 @@
     {"c": "mods/let_it_walk-1.0.0.jar", "t": 1177338, "h": "dd12570531aa60466067c677ae0da29bb7200ca5"},
     {"c": "mods/letmedespawn-neoforge-1.21.1-1.26.11.1.jar", "t": 29590, "h": "59f0390eb44ccb90a7d188143125b4d64a96b7e5"},
     {"c": "mods/let-them-talk-1.0.3+1.21.1+neoforge.jar", "t": 400668, "h": "2630391c120accf077537c3a8e471f8b23add90b"},
+    {"c": "mods/lexiconfig-neoforge-1.4.22-novel.jar", "t": 65318, "h": "d47f6cee9957e17b3e13977cf9e535643ec34a0e"},
     {"c": "mods/limitedchunks-1.21-4.1.jar", "t": 16692, "h": "ef1ce5f6ac3d3a23cc4349c8a1a912032120955e"},
     {"c": "mods/lithostitched-1.8.1-neoforge-21.1.jar", "t": 1023751, "h": "88cdded5b617e19b4d2676948b5550699de23578"},
     {"c": "mods/loconautics-0.1.4BETA.jar", "t": 5282590, "h": "d79a687e210fa889a62d5b282ad4e48604d9732d"},
@@ -1855,7 +1856,7 @@
     {"c": "mods/saturn-mc1.21.1-0.1.5.jar", "t": 84147, "h": "e5b9c7e6a7856302c6b078255e6b90b5cc1ec0b0"},
     {"c": "mods/Searchables-neoforge-1.21.1-1.0.2.jar", "t": 77326, "h": "5b8a0b43a474c066371b2e16f9bfb88622552a74"},
     {"c": "mods/ShrapnelExplosionsMod-2.0.7.3-1.21.1.jar", "t": 1578517, "h": "722a365f569f747d8704a4d4290a8d482b44ec73"},
-    {"c": "mods/simple_radio_station-1.0.1.jar", "t": 660909, "h": "02e11edb67824c10e119b807720af1356085c9a5"},
+    {"c": "mods/simpleradio-neoforge-1.21.1-4.6.7.10.jar", "t": 1055815, "h": "05696145b97187c23ba42f3b403ab7f242f17fbc"},
     {"c": "mods/SimplyBows-neoforge-0.1.4.jar", "t": 4058689, "h": "297383feba3332d0255028af86d12f0f96239a1a"},
     {"c": "mods/SimplyTooltips-neoforge-0.1.5.jar", "t": 5512986, "h": "6227453d5b628b1009d6ec516a0da5b588849744"},
     {"c": "mods/SmartBrainLib-neoforge-1.21.1-1.16.11.jar", "t": 391053, "h": "0310135a01eeceefbc7f1ab017498a65f3ad6836"},
