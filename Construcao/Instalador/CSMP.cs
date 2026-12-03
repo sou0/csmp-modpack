@@ -26,15 +26,15 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("CSMP")]
 [assembly: AssemblyProduct("CSMP")]
 [assembly: AssemblyCopyright("CSMP")]
-[assembly: AssemblyVersion("8.0.0.0")]
-[assembly: AssemblyFileVersion("8.0.0.0")]
+[assembly: AssemblyVersion("9.0.0.0")]
+[assembly: AssemblyFileVersion("9.0.0.0")]
 
 namespace Csmp
 {
     public static class Programa
     {
         /// <summary>Sobe junto com Construcao/Instalador/versao.txt quando este programa muda.</summary>
-        public const int VERSAO = 8;
+        public const int VERSAO = 9;
         public const string REPO = "https://raw.githubusercontent.com/sou0/csmp-modpack/main/";
         public const string PACK = "Pronto-para-Minecraft/";
         /// <summary>Versao leve (PCs mais fracos): manifesto proprio; a maior parte dos arquivos vem da pasta normal.</summary>
@@ -160,6 +160,116 @@ namespace Csmp
                     if (perfis != null && perfis.Remove("csmp")) File.WriteAllText(arq, js.Serialize(raiz), new UTF8Encoding(false));
                 }
                 catch { }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Escolher pasta com a janela normal do Windows (a mesma do Explorer: barra de endereco, abas do lado, pastas ocultas
+    /// como AppData visiveis), no lugar da arvore antiga do FolderBrowserDialog. Se a janela nova falhar, usa a antiga.
+    /// </summary>
+    public static class SeletorDePasta
+    {
+        [ComImport, Guid("DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7")]
+        private class FileOpenDialogCom { }
+
+        [ComImport, Guid("42f85136-db7e-439c-85f1-e4075d135fc8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IFileDialog
+        {
+            [PreserveSig] int Show(IntPtr pai);
+            void SetFileTypes(uint quantos, IntPtr filtros);
+            void SetFileTypeIndex(uint indice);
+            void GetFileTypeIndex(out uint indice);
+            void Advise(IntPtr eventos, out uint cookie);
+            void Unadvise(uint cookie);
+            void SetOptions(uint opcoes);
+            void GetOptions(out uint opcoes);
+            void SetDefaultFolder(IShellItem item);
+            void SetFolder(IShellItem item);
+            void GetFolder(out IShellItem item);
+            void GetCurrentSelection(out IShellItem item);
+            void SetFileName([MarshalAs(UnmanagedType.LPWStr)] string nome);
+            void GetFileName([MarshalAs(UnmanagedType.LPWStr)] out string nome);
+            void SetTitle([MarshalAs(UnmanagedType.LPWStr)] string titulo);
+            void SetOkButtonLabel([MarshalAs(UnmanagedType.LPWStr)] string texto);
+            void SetFileNameLabel([MarshalAs(UnmanagedType.LPWStr)] string texto);
+            void GetResult(out IShellItem item);
+            void AddPlace(IShellItem item, int onde);
+            void SetDefaultExtension([MarshalAs(UnmanagedType.LPWStr)] string extensao);
+            void Close(int hr);
+            void SetClientGuid(ref Guid guid);
+            void ClearClientData();
+            void SetFilter(IntPtr filtro);
+        }
+
+        [ComImport, Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IShellItem
+        {
+            void BindToHandler(IntPtr pbc, ref Guid bhid, ref Guid riid, out IntPtr ppv);
+            void GetParent(out IShellItem item);
+            void GetDisplayName(uint tipo, [MarshalAs(UnmanagedType.LPWStr)] out string nome);
+            void GetAttributes(uint mascara, out uint atributos);
+            void Compare(IShellItem item, uint dica, out int ordem);
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+        private static extern void SHCreateItemFromParsingName(string caminho, IntPtr pbc, ref Guid riid, out IShellItem item);
+
+        private const uint FOS_PICKFOLDERS = 0x20, FOS_FORCEFILESYSTEM = 0x40, FOS_PATHMUSTEXIST = 0x800,
+                FOS_FORCESHOWHIDDEN = 0x10000000;
+        private const uint SIGDN_FILESYSPATH = 0x80058000;
+        private const int CANCELADO = unchecked((int)0x800704C7);
+
+        private static IShellItem Item(string caminho)
+        {
+            if (string.IsNullOrEmpty(caminho) || !Directory.Exists(caminho)) return null;
+            try
+            {
+                Guid iid = typeof(IShellItem).GUID;
+                IShellItem item;
+                SHCreateItemFromParsingName(caminho, IntPtr.Zero, ref iid, out item);
+                return item;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>Pasta escolhida, ou null se cancelou. "atalhos" aparecem no topo da lateral da janela.</summary>
+        public static string Escolher(IWin32Window dono, string titulo, string inicial, string[] atalhos)
+        {
+            try
+            {
+                IFileDialog d = (IFileDialog)new FileOpenDialogCom();
+                uint opcoes;
+                d.GetOptions(out opcoes);
+                d.SetOptions(opcoes | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_FORCESHOWHIDDEN);
+                d.SetTitle(titulo);
+                d.SetOkButtonLabel("Usar esta pasta");
+                IShellItem pasta = Item(inicial);
+                if (pasta != null) d.SetFolder(pasta);
+                if (atalhos != null)
+                {
+                    foreach (string a in atalhos)
+                    {
+                        IShellItem lugar = Item(a);
+                        if (lugar != null) d.AddPlace(lugar, 1); // 1 = no topo da lista
+                    }
+                }
+                int hr = d.Show(dono == null ? IntPtr.Zero : dono.Handle);
+                if (hr == CANCELADO) return null;
+                if (hr != 0) throw new COMException("janela de pastas", hr);
+                IShellItem escolhido;
+                d.GetResult(out escolhido);
+                string caminho;
+                escolhido.GetDisplayName(SIGDN_FILESYSPATH, out caminho);
+                return caminho;
+            }
+            catch (COMException) { }
+            catch (InvalidCastException) { }
+            using (FolderBrowserDialog f = new FolderBrowserDialog())
+            {
+                f.Description = titulo;
+                if (inicial != null) f.SelectedPath = inicial;
+                return f.ShowDialog(dono) == DialogResult.OK ? f.SelectedPath : null;
             }
         }
     }
@@ -828,12 +938,12 @@ namespace Csmp
 
         private void AlterarPasta()
         {
-            using (FolderBrowserDialog f = new FolderBrowserDialog())
             {
-                f.Description = "Escolha a pasta do jogo (a que tem saves, options.txt e a pasta mods)";
-                if (pastaJogo != null) f.SelectedPath = pastaJogo;
-                if (f.ShowDialog(this) != DialogResult.OK) return;
-                string p = f.SelectedPath;
+                string p = SeletorDePasta.Escolher(this, "Escolha a pasta do jogo (a que tem saves, options.txt e a pasta mods)",
+                        pastaJogo != null && Directory.Exists(pastaJogo) ? pastaJogo : Directory.Exists(MINECRAFT) ? MINECRAFT
+                        : Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                        new string[] { MINECRAFT, Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) });
+                if (p == null) return;
                 if (string.Equals(Path.GetFileName(p), "mods", StringComparison.OrdinalIgnoreCase))
                 {
                     p = Path.GetDirectoryName(p); // escolheu a propria pasta mods: o jogo e a de cima
