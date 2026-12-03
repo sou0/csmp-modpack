@@ -92,6 +92,9 @@ public final class ClientCaos {
             nuvensOriginais = null;
         }
         if (nuvensOriginais != null) return; // nuvens desligadas na floresta: nada a ajustar
+        // Com o Create: Atmospherics, ele mesmo poe as nuvens do Create Sky onde o clima da regiao manda (e a chuva cai
+        // dessas nuvens). Mexer na cobertura aqui brigava com ele: a chuva caia onde nao tinha nuvem.
+        if (ModList.get().isLoaded("aeronauticswinds")) return;
         if (caos < 0 && Double.isNaN(atual)) return;
         // cada ajuste faz o Create Sky refazer as nuvens (pesado): no maximo um a cada 2 segundos, em passos maiores
         if (++contador % 40 != 0) return;
