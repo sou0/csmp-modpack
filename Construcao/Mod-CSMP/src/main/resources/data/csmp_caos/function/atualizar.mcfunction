@@ -10,7 +10,8 @@ bossbar set csmp_caos:medidor players @a
 execute if score #caos csmp_caos matches ..24 run function csmp_caos:nivel/calmo
 execute if score #caos csmp_caos matches 25..49 run function csmp_caos:nivel/tenso
 execute if score #caos csmp_caos matches 50..74 run function csmp_caos:nivel/caotico
-execute if score #caos csmp_caos matches 75.. run function csmp_caos:nivel/apocalipse
+execute if score #caos csmp_caos matches 75..99 run function csmp_caos:nivel/apocalipse
+execute if score #caos csmp_caos matches 100.. run function csmp_caos:nivel/caos
 
 # Clima (Create: Skys) acompanha o nivel
 function csmp_caos:clima/aplicar

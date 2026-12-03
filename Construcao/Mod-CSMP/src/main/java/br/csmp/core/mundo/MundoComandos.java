@@ -17,17 +17,21 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *  /csmp insanidade definir <jogador> <valor>   define a insanidade (0 a 100).
  *  /csmp paranoia definir <jogador> <valor>     define a paranoia (100 com a venda = arranca).
  *  /csmp venda animar <jogador>      toca so a animacao de arrancar a venda.
- *  /csmp mago remover <jogador>      tira a magia de quem foi liberado com /mago set (mod Magos do CSMP).
+ *  /csmp chaosfalar <jogadores> <mensagem>   o Caos fala com eles (caixa de dialogo com o olho).
+ *  /mago remover <jogador>, /mago ver <jogador>, /mago lista   completam o /mago set do mod Magos do CSMP.
  */
 public final class MundoComandos {
     private MundoComandos() {}
 
     public static void comandos(RegisterCommandsEvent evento) {
         if (net.neoforged.fml.ModList.get().isLoaded("csmp_mago")) {
-            // o mod Magos do CSMP so tem /mago set <jogador> (colocar); aqui entra o /mago remover <jogador> (tirar)
+            // o mod Magos do CSMP so tem /mago set <jogador> (colocar); aqui entram tirar, conferir e listar
             evento.getDispatcher().register(Commands.literal("mago").requires(fonte -> fonte.hasPermission(2))
                     .then(Commands.literal("remover").then(Commands.argument("jogador", EntityArgument.player())
-                            .executes(ctx -> removerMago(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador"))))));
+                            .executes(ctx -> removerMago(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador")))))
+                    .then(Commands.literal("ver").then(Commands.argument("jogador", EntityArgument.player())
+                            .executes(ctx -> verMago(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador")))))
+                    .then(Commands.literal("lista").executes(ctx -> listarMagos(ctx.getSource()))));
         }
         evento.getDispatcher().register(Commands.literal("csmp").requires(fonte -> fonte.hasPermission(2))
                 .then(Commands.literal("bosque").executes(ctx -> bosque(ctx.getSource())))
@@ -36,11 +40,7 @@ public final class MundoComandos {
                                 .suggests((ctx, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
                                         new String[] {"rua", "casa", "loja", "capela", "praca", "ruina", "estatua"}, b))
                                 .executes(ctx -> vazio(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "tipo")))))
-                .then(Commands.literal("ars")
-                        .then(Commands.literal("liberar").then(Commands.argument("jogador", EntityArgument.player())
-                                .executes(ctx -> ars(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador"), true))))
-                        .then(Commands.literal("bloquear").then(Commands.argument("jogador", EntityArgument.player())
-                                .executes(ctx -> ars(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador"), false)))))
+                .then(br.csmp.core.caos.CaosFalaComando.comando())
                 .then(Commands.literal("libertar").then(Commands.argument("jogador", EntityArgument.player())
                         .executes(ctx -> libertar(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador")))))
                 .then(Commands.literal("preso")
@@ -48,9 +48,6 @@ public final class MundoComandos {
                                 .executes(ctx -> marcarPreso(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador"), true))))
                         .then(Commands.literal("soltar").then(Commands.argument("jogador", EntityArgument.player())
                                 .executes(ctx -> marcarPreso(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador"), false)))))
-                .then(Commands.literal("mago")
-                        .then(Commands.literal("remover").then(Commands.argument("jogador", EntityArgument.player())
-                                .executes(ctx -> removerMago(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador"))))))
                 .then(Commands.literal("paranoia")
                         .then(Commands.literal("definir").then(Commands.argument("jogador", EntityArgument.player())
                                 .then(Commands.argument("valor", FloatArgumentType.floatArg(0.0F, 100.0F))
@@ -108,14 +105,6 @@ public final class MundoComandos {
         return 1;
     }
 
-    /** Libera (ou volta a bloquear) a magia do Ars Nouveau para um jogador. */
-    private static int ars(CommandSourceStack fonte, ServerPlayer jogador, boolean liberar) {
-        jogador.getPersistentData().putBoolean(ArsRestricao.LIBERADO, liberar);
-        fonte.sendSuccess(() -> Component.literal("Magia do Ars Nouveau " + (liberar ? "liberada" : "bloqueada")
-                + " para " + jogador.getName().getString() + "."), true);
-        return 1;
-    }
-
     /**
      * Saida de emergencia dos admins: tira alguem do Vazio sem ritual (por exemplo, se todos ficarem presos) e o
      * leva ao ponto de renascer do overworld.
@@ -142,7 +131,7 @@ public final class MundoComandos {
             fonte.sendFailure(Component.literal("O mod Magos do CSMP nao esta instalado."));
             return 0;
         }
-        jogador.getPersistentData().putBoolean("csmp_mago.habilitado", false);
+        jogador.getPersistentData().putBoolean(MAGO, false);
         try {
             java.lang.reflect.Method sync = Class.forName("br.mago.Gate").getDeclaredMethod("sync", ServerPlayer.class);
             sync.setAccessible(true);
@@ -153,6 +142,27 @@ public final class MundoComandos {
         }
         fonte.sendSuccess(() -> Component.literal("Magia removida de " + jogador.getName().getString()), true);
         return 1;
+    }
+
+    private static final String MAGO = "csmp_mago.habilitado";
+
+    private static int verMago(CommandSourceStack fonte, ServerPlayer jogador) {
+        boolean tem = jogador.getPersistentData().getBoolean(MAGO);
+        fonte.sendSuccess(() -> Component.literal(jogador.getName().getString() + (tem ? " tem magia." : " nao tem magia.")), false);
+        return tem ? 1 : 0;
+    }
+
+    /** Jogadores online com magia (o mod guarda a marca em cada jogador; quem esta offline nao aparece). */
+    private static int listarMagos(CommandSourceStack fonte) {
+        java.util.List<String> nomes = new java.util.ArrayList<>();
+        for (ServerPlayer p : fonte.getServer().getPlayerList().getPlayers()) {
+            if (p.getPersistentData().getBoolean(MAGO)) {
+                nomes.add(p.getName().getString());
+            }
+        }
+        fonte.sendSuccess(() -> Component.literal(nomes.isEmpty() ? "Nenhum jogador online tem magia."
+                : "Com magia (online): " + String.join(", ", nomes)), false);
+        return nomes.size();
     }
 
     private static int paranoia(CommandSourceStack fonte, ServerPlayer jogador, float valor) {
