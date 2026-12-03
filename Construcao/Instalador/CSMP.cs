@@ -26,15 +26,15 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("CSMP")]
 [assembly: AssemblyProduct("CSMP")]
 [assembly: AssemblyCopyright("CSMP")]
-[assembly: AssemblyVersion("9.0.0.0")]
-[assembly: AssemblyFileVersion("9.0.0.0")]
+[assembly: AssemblyVersion("10.0.0.0")]
+[assembly: AssemblyFileVersion("10.0.0.0")]
 
 namespace Csmp
 {
     public static class Programa
     {
         /// <summary>Sobe junto com Construcao/Instalador/versao.txt quando este programa muda.</summary>
-        public const int VERSAO = 9;
+        public const int VERSAO = 10;
         public const string REPO = "https://raw.githubusercontent.com/sou0/csmp-modpack/main/";
         public const string PACK = "Pronto-para-Minecraft/";
         /// <summary>Versao leve (PCs mais fracos): manifesto proprio; a maior parte dos arquivos vem da pasta normal.</summary>
@@ -713,7 +713,7 @@ namespace Csmp
             tituloFim.Font = fonteTitulo;
             tituloFim.SetBounds(26, 18, 580, 30);
             p.Controls.Add(tituloFim);
-            textoFim.SetBounds(28, 56, 584, 150);
+            textoFim.SetBounds(28, 56, 584, 206);
             p.Controls.Add(textoFim);
             abrirSozinho.Text = "Abrir o launcher automaticamente nas próximas vezes";
             abrirSozinho.SetBounds(28, 270, 584, 24);
@@ -885,7 +885,7 @@ namespace Csmp
             }
             else if (tipo == "alternativo")
             {
-                pastaJogo = Directory.Exists(MINECRAFT) ? MINECRAFT : null;
+                pastaJogo = PastaSugerida();
                 mexendoNaOpcao = true;
                 versoesSeparadas.Checked = false;
                 mexendoNaOpcao = false;
@@ -929,7 +929,7 @@ namespace Csmp
             else if (pastaJogo != null && EhPastaDeVersao(pastaJogo))
                 avisoVersao.Text = "Os mods vão para a pasta desta versão. No launcher, abra a versão \"" + Path.GetFileName(pastaJogo) + "\".";
             else
-                avisoVersao.Text = "É a pasta onde ficam saves, options.txt e a pasta mods (normalmente .minecraft).";
+                avisoVersao.Text = "Onde ficam saves, options.txt e mods (.minecraft; no TLauncher Legacy, .tlauncher\\legacy\\Minecraft\\game).";
             itemArquivos.Text = "•  " + mods + " mods, configurações e resourcepacks (" + Mb(total) + " para baixar)";
             int fora = pastaJogo == null ? 0 : ModsDeFora(doPack).Count;
             moverDeFora.Visible = fora > 0;
@@ -985,6 +985,69 @@ namespace Csmp
         {
             string pai = Path.GetDirectoryName(pasta.TrimEnd('\\', '/'));
             return pai != null && string.Equals(Path.GetFileName(pai), "versions", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Pasta do jogo sugerida para TLauncher e parecidos: a pasta onde o CSMP.exe esta (se ela for uma pasta de jogo),
+        /// a pasta do jogo configurada no TLauncher (inclusive o TLauncher Legacy, que usa .tlauncher\legacy\Minecraft\game)
+        /// ou a .minecraft.
+        /// </summary>
+        private static string PastaSugerida()
+        {
+            string perto = PastaDoExe();
+            if (perto != null) return perto;
+            string tl = PastaDoTLauncher();
+            if (tl != null) return tl;
+            return Directory.Exists(MINECRAFT) ? MINECRAFT : null;
+        }
+
+        private static bool PareceJogo(string pasta)
+        {
+            return pasta != null && Directory.Exists(pasta) && (Directory.Exists(Path.Combine(pasta, "versions"))
+                    || File.Exists(Path.Combine(pasta, "options.txt")) || Directory.Exists(Path.Combine(pasta, "saves")));
+        }
+
+        /// <summary>Se o CSMP.exe foi aberto de dentro de uma pasta de jogo, ela (ou a de cima, se for a pasta mods).</summary>
+        private static string PastaDoExe()
+        {
+            try
+            {
+                string d = Path.GetDirectoryName(Application.ExecutablePath);
+                if (string.Equals(Path.GetFileName(d), "mods", StringComparison.OrdinalIgnoreCase)) d = Path.GetDirectoryName(d);
+                return PareceJogo(d) ? d : null;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>A pasta do jogo que o TLauncher usa (minecraft.gamedir nas configuracoes dele), se existir.</summary>
+        private static string PastaDoTLauncher()
+        {
+            string tl = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".tlauncher");
+            if (!Directory.Exists(tl)) return null;
+            List<string> configs = new List<string>();
+            try
+            {
+                foreach (string sub in new string[] { tl, Path.Combine(tl, "legacy"), Path.Combine(tl, "legacy", "Minecraft") })
+                {
+                    if (Directory.Exists(sub)) configs.AddRange(Directory.GetFiles(sub, "tlauncher*.properties"));
+                }
+            }
+            catch { }
+            foreach (string arq in configs)
+            {
+                try
+                {
+                    foreach (string linha in File.ReadAllLines(arq))
+                    {
+                        if (!linha.StartsWith("minecraft.gamedir=")) continue;
+                        string p = linha.Substring("minecraft.gamedir=".Length).Replace("\\:", ":").Replace("\\\\", "\\").Trim();
+                        if (Directory.Exists(p)) return p;
+                    }
+                }
+                catch { }
+            }
+            string legado = Path.Combine(tl, "legacy", "Minecraft", "game");
+            return Directory.Exists(legado) ? legado : null;
         }
 
         private static string RaizDoLauncher(string pasta)
@@ -1210,7 +1273,8 @@ namespace Csmp
                 }
                 tituloFim.Text = titulo;
                 tituloFim.ForeColor = podeJogar ? Texto : Erro;
-                textoFim.Text = texto ?? ("O CSMP está instalado e atualizado (pack de " + versaoPack + ").\n\n" + ComoJogar() + "\n\n" +
+                try { File.WriteAllText(Path.Combine(pastaApp, "ultimo-log.txt"), titulo + Environment.NewLine + log.Text, Encoding.UTF8); } catch { }
+                textoFim.Text = texto ?? ("O CSMP está instalado e atualizado (pack de " + versaoPack + ") em:\n" + pastaJogo + "\n\n" + ComoJogar() + "\n\n" +
                         "Da próxima vez, é só abrir o atalho CSMP na área de trabalho: ele confere se tem atualização e abre o launcher.");
                 abrirSozinho.Visible = podeJogar;
                 mexendoNaOpcao = true;
