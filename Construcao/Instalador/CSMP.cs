@@ -34,7 +34,7 @@ namespace Csmp
     public static class Programa
     {
         /// <summary>Sobe junto com Construcao/Instalador/versao.txt quando este programa muda.</summary>
-        public const int VERSAO = 10;
+        public const int VERSAO = 11;
         public const string REPO = "https://raw.githubusercontent.com/sou0/csmp-modpack/main/";
         public const string PACK = "Pronto-para-Minecraft/";
         /// <summary>Versao leve (PCs mais fracos): manifesto proprio; a maior parte dos arquivos vem da pasta normal.</summary>
@@ -432,8 +432,8 @@ namespace Csmp
         private readonly CheckBox versoesSeparadas = new CheckBox();
         private readonly RadioButton radioOficial = new RadioButton();
         private readonly RadioButton radioAlternativo = new RadioButton();
-        private readonly RadioButton radioInstancia = new RadioButton();
-        /// <summary>"oficial", "alternativo" (TLauncher e parecidos) ou "instancia" (Prism, MultiMC, CurseForge...).</summary>
+        /// <summary>"oficial" ou "alternativo" (TLauncher e parecidos). "instancia" nao e mais oferecida: so continua
+        /// valendo para quem ja tinha instalado numa instancia do Prism, MultiMC ou ATLauncher.</summary>
         private string tipo = "alternativo";
         private static string MINECRAFT = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft");
         private readonly Label avisoVersao = new Label();
@@ -591,14 +591,13 @@ namespace Csmp
             Rotulo(p, "Qual launcher você usa?", fonteNegrito, Texto, 28, 86, 400, 20);
             radioOficial.Text = "Launcher oficial (Mojang / Microsoft)";
             radioAlternativo.Text = "TLauncher ou outro alternativo que usa a pasta .minecraft (SKLauncher, Legacy…)";
-            radioInstancia.Text = "Prism, MultiMC, CurseForge ou ATLauncher (cada pack numa instância)";
-            int y = 108;
-            foreach (RadioButton r in new RadioButton[] { radioOficial, radioAlternativo, radioInstancia })
+            int y = 112;
+            foreach (RadioButton r in new RadioButton[] { radioOficial, radioAlternativo })
             {
                 r.SetBounds(30, y, 582, 22);
                 r.CheckedChanged += delegate(object s, EventArgs e) { if (((RadioButton)s).Checked) AplicarTipo(); };
                 p.Controls.Add(r);
-                y += 22;
+                y += 28;
             }
 
             Rotulo(p, "Pasta do jogo", fonteNegrito, Texto, 28, 184, 300, 20);
@@ -863,10 +862,6 @@ namespace Csmp
             {
                 radioOficial.Checked = true;
             }
-            else if (AcharLauncherDeInstancias() != null)
-            {
-                radioInstancia.Checked = true;
-            }
             else
             {
                 radioAlternativo.Checked = true;
@@ -877,29 +872,25 @@ namespace Csmp
         /// <summary>Escolheu o tipo de launcher: ajusta a pasta sugerida e o que aparece na tela.</summary>
         private void AplicarTipo()
         {
-            tipo = radioOficial.Checked ? "oficial" : radioInstancia.Checked ? "instancia" : "alternativo";
+            tipo = radioOficial.Checked ? "oficial" : "alternativo";
             versoesSeparadas.Visible = tipo == "alternativo";
             if (tipo == "oficial")
             {
                 pastaJogo = Path.Combine(MINECRAFT, "csmp");
             }
-            else if (tipo == "alternativo")
+            else
             {
                 pastaJogo = PastaSugerida();
                 mexendoNaOpcao = true;
                 versoesSeparadas.Checked = false;
                 mexendoNaOpcao = false;
             }
-            else
-            {
-                pastaJogo = null; // cada instancia tem a sua: o jogador escolhe
-            }
             AtualizarResumo();
         }
 
         private void AtualizarResumo()
         {
-            campoPasta.Text = pastaJogo ?? (tipo == "instancia" ? "(clique em Alterar e escolha a pasta da instância)" : "(escolha a pasta)");
+            campoPasta.Text = pastaJogo ?? "(escolha a pasta)";
             botaoPrincipal.Enabled = pastaJogo != null;
             long total = 0;
             int mods = 0;
@@ -912,10 +903,8 @@ namespace Csmp
             }
             bool temNeo = pastaJogo != null && NeoForgeInstalado(versaoNeoForge);
             string propria = pastaJogo == null ? null : VersaoPropriaCompativel();
-            itemNeoForge.Text = tipo == "instancia"
-                    ? "•  NeoForge " + versaoNeoForge + ": você escolhe na instância (o instalador mostra como no final)"
-                    : "•  Minecraft 1.21.1 com NeoForge " + versaoNeoForge +
-                      (propria != null ? "  (já instalado na versão \"" + propria + "\")" : temNeo ? "  (já instalado)" : "");
+            itemNeoForge.Text = "•  Minecraft 1.21.1 com NeoForge " + versaoNeoForge +
+                    (propria != null ? "  (já instalado na versão \"" + propria + "\")" : temNeo ? "  (já instalado)" : "");
             itemAtalho.Text = tipo == "oficial"
                     ? "•  Instalação \"CSMP\" no launcher oficial (pasta própria, 6 GB de memória) e atalho CSMP"
                     : "•  Atalho \"CSMP\" na área de trabalho, que atualiza o pack e abre o jogo";
@@ -924,8 +913,6 @@ namespace Csmp
             mexendoNaOpcao = false;
             if (tipo == "oficial")
                 avisoVersao.Text = "Uma pasta só do CSMP, para não misturar com os seus outros mundos e mods.";
-            else if (tipo == "instancia")
-                avisoVersao.Text = "Crie antes uma instância Minecraft 1.21.1 no seu launcher e escolha a pasta dela aqui.";
             else if (pastaJogo != null && EhPastaDeVersao(pastaJogo))
                 avisoVersao.Text = "Os mods vão para a pasta desta versão. No launcher, abra a versão \"" + Path.GetFileName(pastaJogo) + "\".";
             else
@@ -947,13 +934,6 @@ namespace Csmp
                 if (string.Equals(Path.GetFileName(p), "mods", StringComparison.OrdinalIgnoreCase))
                 {
                     p = Path.GetDirectoryName(p); // escolheu a propria pasta mods: o jogo e a de cima
-                }
-                if (tipo == "instancia")
-                {
-                    foreach (string sub in new string[] { "minecraft", ".minecraft" })
-                    {
-                        if (Directory.Exists(Path.Combine(p, sub))) { p = Path.Combine(p, sub); break; }
-                    }
                 }
                 pastaJogo = p;
                 if (tipo == "alternativo" && EhPastaDeVersao(p) && VersaoPropriaCompativel() == null && !NomeDaVersaoNossa(p))
@@ -1829,7 +1809,6 @@ namespace Csmp
             string la = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             return Primeiro(new string[] {
                 Path.Combine(la, "Programs", "PrismLauncher", "prismlauncher.exe"),
-                Path.Combine(la, "Programs", "CurseForge Windows", "CurseForge.exe"),
                 Path.Combine(la, "Programs", "ATLauncher", "ATLauncher.exe"),
             });
         }

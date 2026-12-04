@@ -1,8 +1,8 @@
 {
-  "versao": "2026-12-04 00:34",
+  "versao": "2026-12-04 00:56",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
-  "instalador": 10,
+  "instalador": 11,
   "arquivos": [
     {"c": "config/create_submarine-vortex.toml", "t": 4990, "h": "11459c315d2549c1643cd5177e833d86b9fc2e93"},
     {"c": "config/csmp/menu.csmv", "t": 6115256, "h": "c03450290230ffdd1d661489771d59c4c1a76ce5"},
