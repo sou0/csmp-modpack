@@ -48,6 +48,10 @@ public final class ServerCaos {
      * Mortes canceladas (reviver, totem) nao contam.
      */
     public static void onMorte(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntity() instanceof net.minecraft.world.entity.npc.Villager aldeao) {
+            aoMorrerAldeao(event, aldeao);
+            return;
+        }
         if (!(event.getEntity() instanceof ServerPlayer morto)) return;
         net.minecraft.world.entity.player.Player matador = null;
         if (event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player p) {
@@ -55,14 +59,32 @@ public final class ServerCaos {
         } else if (morto.getKillCredit() instanceof net.minecraft.world.entity.player.Player p) {
             matador = p;
         }
+        // caido no mod de reviver que desistiu (ou o tempo acabou): vale quem derrubou
+        java.util.UUID derrubador = event.isCanceled() ? null : br.csmp.core.compat.QuedaRevive.consumir(morto);
+        boolean porJogador = derrubador != null || (matador != null && matador != morto);
         // registro no console do servidor, para saber por que uma morte contou ou nao
         String motivo = event.isCanceled() ? "nao contou: morte cancelada (reviver/totem)"
-                : matador == null ? "nao contou: nenhum jogador causou" : matador == morto ? "nao contou: se matou" : "contou";
+                : porJogador ? (derrubador != null ? "contou (tinha sido derrubado por jogador)" : "contou")
+                : matador == null ? "nao contou: nenhum jogador causou" : "nao contou: se matou";
         LOG.info("[CSMP caos] {} morreu (causa {}, de {}, credito {}): {}", morto.getName().getString(),
                 event.getSource().getMsgId(), event.getSource().getEntity() == null ? "-" : event.getSource().getEntity().getName().getString(),
                 morto.getKillCredit() == null ? "-" : morto.getKillCredit().getName().getString(), motivo);
-        if (event.isCanceled() || matador == null || matador == morto) return;
-        MinecraftServer server = morto.server;
+        if (event.isCanceled() || !porJogador) return;
+        somar(morto.server);
+    }
+
+    /** Jogador matou aldeao (golpe direto ou bateu por ultimo): soma o mesmo "ganho" de uma morte de jogador. */
+    private static void aoMorrerAldeao(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event,
+                                       net.minecraft.world.entity.npc.Villager aldeao) {
+        if (event.isCanceled() || aldeao.getServer() == null) return;
+        boolean porJogador = event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player
+                || aldeao.getKillCredit() instanceof net.minecraft.world.entity.player.Player;
+        if (!porJogador) return;
+        LOG.info("[CSMP caos] aldeao morto por jogador (causa {}): contou", event.getSource().getMsgId());
+        somar(aldeao.getServer());
+    }
+
+    private static void somar(MinecraftServer server) {
         Scoreboard sb = server.getScoreboard();
         Objective caos = sb.getObjective("csmp_caos");
         Objective cfg = sb.getObjective("csmp_cfg");

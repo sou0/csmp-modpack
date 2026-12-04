@@ -6,7 +6,8 @@
   "mixins": [
     "NoiseBasedChunkGeneratorMixin",
     "BiomeSourceMixin",
-    "PassoVazioMixin"
+    "PassoVazioMixin",
+    "QuedaReviveMixin"
   ],
   "client": [
     "ClientLevelMixin",
