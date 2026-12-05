@@ -187,14 +187,28 @@ final class Sincronia {
         } else {
             Files.writeString(arquivo, "# Atualizador do CSMP.\n"
                     + "# ativo=nao desliga a atualizacao automatica nesta pasta.\n"
-                    + "# versao=auto (descobre pelo que ja esta instalado), normal ou leve (PCs mais fracos).\n"
+                    + "# versao=auto (segue o atualizador instalado: o normal ou o leve), normal ou leve (PCs mais fracos).\n"
                     + "ativo=sim\nversao=auto\n", StandardCharsets.UTF_8);
         }
         return p;
     }
 
-    /** Normal ou leve: o que o jogador escreveu nas opcoes; em "auto", o que mais parece com o que ja esta na pasta. */
+    /**
+     * Cada jar do atualizador segue uma versao do pack ("normal" ou "leve"), gravada na compilacao. Um jar sem essa
+     * marca fica em "auto".
+     */
+    static String versaoDoJar() throws IOException {
+        try (InputStream entrada = Sincronia.class.getResourceAsStream("versao.txt")) {
+            return entrada == null ? "auto" : new String(entrada.readAllBytes(), StandardCharsets.UTF_8).trim();
+        }
+    }
+
+    /**
+     * Normal ou leve: o que o jogador escreveu nas opcoes; em "auto", a versao do proprio jar; sem ela, o que mais
+     * parece com o que ja esta na pasta.
+     */
     private Manifesto escolherVersao(String escolha, Manifesto normal) throws IOException {
+        if (escolha.equalsIgnoreCase("auto")) escolha = versaoDoJar();
         if (escolha.equalsIgnoreCase("normal")) return normal;
         Manifesto leve;
         try {

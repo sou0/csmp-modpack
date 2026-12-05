@@ -1,16 +1,14 @@
 package br.csmp.core.vazio;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -26,8 +24,12 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
  */
 public class ChaoVazioBlock extends Block {
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
-    /** Ultima posicao (x, z) em que cada entidade pisou num chao do Vazio (some sozinha quando a entidade some). */
+    /** Ultima posicao (x, z) em que cada entidade pisou num chao do Vazio (some sozinha quando a entidade some). Um
+     *  mapa por lado: no mundo local o jogador do cliente e o do servidor tem o mesmo id e se confundiriam. */
     private static final java.util.Map<Entity, double[]> ULTIMA = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final java.util.Map<Entity, double[]> ULTIMA_CLIENTE = new java.util.WeakHashMap<>();
+    /** Blocos que acabaram de soltar o quadrado neste cliente -> ate quando esperar. */
+    private static final java.util.Map<Long, Long> RECENTES = new java.util.HashMap<>();
 
     public ChaoVazioBlock(Properties propriedades) {
         super(propriedades);
@@ -56,25 +58,51 @@ public class ChaoVazioBlock extends Block {
         construtor.add(POWERED);
     }
 
+    /** Quanto tempo o mesmo bloco espera para soltar outro quadrado (igual ao auroracite). */
+    private static final int ESPERA = 20;
+
     @Override
     public void stepOn(Level nivel, BlockPos pos, BlockState estado, Entity entidade) {
-        // anda de verdade. Antes comparava com xo/zo (posicao do tick anterior), mas no servidor o pacote de movimento
-        // do jogador chega em momentos diferentes do tick e as vezes xo ja era igual a posicao: o efeito falhava.
-        // Agora guarda a ultima posicao em que cada entidade pisou aqui.
-        double andou = 1.0D;
-        if (nivel instanceof ServerLevel) {
-            double[] antes = ULTIMA.get(entidade);
-            andou = antes == null ? 1.0D : Math.abs(entidade.getX() - antes[0]) + Math.abs(entidade.getZ() - antes[1]);
-            ULTIMA.put(entidade, new double[] {entidade.getX(), entidade.getZ()});
-        }
-        if (nivel instanceof ServerLevel servidor && !estado.getValue(POWERED) && andou > 0.02D) {
+        if (nivel.isClientSide) {
+            // quem pisa ve o quadrado na hora, no bloco em que pisou, sem esperar a resposta do servidor
+            if (entidade instanceof Player jogador && jogador.isLocalPlayer() && andou(ULTIMA_CLIENTE, entidade)
+                    && liberadoNoCliente(pos, nivel.getGameTime())) {
+                nivel.addParticle(PassoParticula.PASSO.get(), pos.getX() + 0.5D, pos.getY() + 1.01D, pos.getZ() + 0.5D,
+                        0.0D, 0.0D, 0.0D);
+            }
+        } else if (nivel instanceof ServerLevel servidor && andou(ULTIMA, entidade) && !estado.getValue(POWERED)) {
             servidor.setBlockAndUpdate(pos, estado.setValue(POWERED, true));
-            servidor.scheduleTick(pos, this, 12);
-            // quadrado vermelho deitado no chao (o do auroracite e azul)
-            servidor.sendParticles(PassoParticula.PASSO.get(), pos.getX() + 0.5D, pos.getY() + 1.02D, pos.getZ() + 0.5D,
-                    1, 0.0D, 0.0D, 0.0D, 0.0D);
+            servidor.scheduleTick(pos, this, ESPERA);
+            // os outros veem pelo servidor; quem pisou ja desenhou o proprio
+            for (ServerPlayer outro : servidor.players()) {
+                if (outro != entidade) {
+                    servidor.sendParticles(outro, PassoParticula.PASSO.get(), false, pos.getX() + 0.5D, pos.getY() + 1.01D,
+                            pos.getZ() + 0.5D, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                }
+            }
         }
         super.stepOn(nivel, pos, estado, entidade);
+    }
+
+    /**
+     * Anda de verdade? Compara com a ultima posicao em que a entidade pisou num chao do Vazio (xo/zo falham no servidor,
+     * onde o pacote de movimento chega em momentos diferentes do tick).
+     */
+    private static boolean andou(java.util.Map<Entity, double[]> ultima, Entity entidade) {
+        double[] antes = ultima.put(entidade, new double[] {entidade.getX(), entidade.getZ()});
+        return antes == null || Math.abs(entidade.getX() - antes[0]) + Math.abs(entidade.getZ() - antes[1]) > 0.02D;
+    }
+
+    private static boolean liberadoNoCliente(BlockPos pos, long agora) {
+        Long ate = RECENTES.get(pos.asLong());
+        if (ate != null && agora < ate && ate - agora <= ESPERA) {
+            return false;
+        }
+        if (RECENTES.size() > 256) {
+            RECENTES.clear();
+        }
+        RECENTES.put(pos.asLong(), agora + ESPERA);
+        return true;
     }
 
     @Override

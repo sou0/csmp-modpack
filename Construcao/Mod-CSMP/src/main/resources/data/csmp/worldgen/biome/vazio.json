@@ -45,18 +45,6 @@
         "weight": 10,
         "minCount": 1,
         "maxCount": 1
-      },
-      {
-        "type": "csmp:crianca",
-        "weight": 8,
-        "minCount": 1,
-        "maxCount": 1
-      },
-      {
-        "type": "csmp:sentinela",
-        "weight": 3,
-        "minCount": 1,
-        "maxCount": 1
       }
     ],
     "misc": [],

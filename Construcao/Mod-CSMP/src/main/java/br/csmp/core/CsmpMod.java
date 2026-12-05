@@ -71,8 +71,6 @@ public class CsmpMod {
             event.accept(CsmpRegistro.OVO_MONSTRO_CORRUPTO.get());
             event.accept(CsmpRegistro.OVO_PROFETA.get());
             event.accept(CsmpRegistro.OVO_SOMBRA.get());
-            event.accept(CsmpRegistro.OVO_CRIANCA.get());
-            event.accept(CsmpRegistro.OVO_SENTINELA.get());
         }
         if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
             event.accept(CsmpRegistro.ITEM_CHAO_VAZIO.get());

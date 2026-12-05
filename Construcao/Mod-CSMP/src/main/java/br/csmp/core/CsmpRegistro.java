@@ -220,8 +220,8 @@ public final class CsmpRegistro {
     public static final DeferredHolder<EntityType<?>, EntityType<ProfetaEntity>> PROFETA =
             ENTIDADES.register("profeta", () -> EntityType.Builder
                     .of(ProfetaEntity::new, MobCategory.MISC)
-                    .sized(0.6F, 1.95F)
-                    .eyeHeight(1.62F)
+                    .sized(0.85F, 2.4F)
+                    .eyeHeight(1.9F)
                     .clientTrackingRange(10)
                     .build("profeta"));
 

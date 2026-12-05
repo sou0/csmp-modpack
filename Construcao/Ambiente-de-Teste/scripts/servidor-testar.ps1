@@ -188,7 +188,13 @@ foreach ($passo in @(@(30, 'forcado cloudy'), @(60, 'forcado storm'), @(90, 'for
     $r = Cmd 'execute in csmp:vazio run fill 66 3 66 90 6 90 minecraft:glass replace minecraft:sculk'
     Teste 'Sculk de caverna realmente espalha blocos de sculk' ($r -match 'Successfully filled') $r.Trim()
     # --- NPCs do Vazio (estilo Yume Nikki): existem e nao sofrem dano
-    foreach ($npc in 'sombra', 'crianca', 'sentinela') {
+    # criancas e sentinelas sairam: se alguma for criada (mundo antigo, comando), some sozinha
+    foreach ($npc in 'crianca', 'sentinela') {
+        $null = Cmd "execute in csmp:vazio run summon csmp:$npc 8 10 8" 4000
+        $r = Cmd "execute if entity @e[type=csmp:$npc]"
+        Teste "NPC do Vazio '$npc' retirado (some ao nascer)" ($r -match 'Test failed') $r.Trim()
+    }
+    foreach ($npc in 'sombra') {
         $null = Cmd "summon csmp:$npc ~ ~ ~"
         $r = Cmd "execute if entity @e[type=csmp:$npc]"
         Teste "NPC do Vazio '$npc' pode ser invocado" ($r -match 'Test passed') $r.Trim()

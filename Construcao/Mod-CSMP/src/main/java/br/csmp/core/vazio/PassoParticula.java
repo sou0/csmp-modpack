@@ -18,8 +18,8 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Passo no chao do Vazio: um quadrado vermelho deitado no chao, que cresce um pouco e some (como o quadrado azul do
- * auroracite do The Beyond, mas vermelho). O servidor manda a particula e o cliente a desenha plana sobre o bloco.
+ * Passo no chao do Vazio: o quadrado do auroracite do The Beyond, em vermelho. Nasce no bloco pisado, cresce, sobe e
+ * some. Quem pisa cria o proprio na hora; o servidor manda para os outros.
  */
 public final class PassoParticula {
     public static final DeferredRegister<ParticleType<?>> TIPOS = DeferredRegister.create(Registries.PARTICLE_TYPE, CsmpMod.ID);
@@ -28,27 +28,38 @@ public final class PassoParticula {
 
     private PassoParticula() {}
 
-    /** A particula em si (so cliente). */
+    /** A particula em si (so cliente): os mesmos tempos e movimentos do passo do auroracite, em vermelho. */
     public static final class Quadrado extends TextureSheetParticle {
         private Quadrado(ClientLevel nivel, double x, double y, double z, SpriteSet sprites) {
             super(nivel, x, y, z);
             this.pickSprite(sprites);
-            this.lifetime = 18;
+            this.lifetime = 50;
             this.gravity = 0.0F;
             this.hasPhysics = false;
-            this.quadSize = 0.22F;
+            this.quadSize *= 0.5F; // nasce pequeno
             this.xd = 0.0D;
             this.yd = 0.0D;
             this.zd = 0.0D;
-            this.setColor(1.0F, 1.0F, 1.0F);
+            this.alpha = 0.0F;
         }
 
+        /** Cresce ate o tamanho do bloco, sobe meio bloco, vai do claro ao vermelho e some. */
         @Override
         public void tick() {
             super.tick();
             float t = (float) this.age / this.lifetime;
-            this.quadSize = 0.22F + 0.08F * t; // metade do lado: de 0,44 a 0,6 bloco
-            this.alpha = 1.0F - t * t;
+            this.quadSize += 0.01F;
+            this.y += 0.01D;
+            this.rCol = Mth.lerp(t, 1.0F, 0.78F);
+            this.gCol = Mth.lerp(t, 0.82F, 0.03F);
+            this.bCol = Mth.lerp(t, 0.80F, 0.07F);
+            this.alpha = t <= 0.2F ? t * 5.0F : Math.max(0.0F, 1.0F - (t - 0.2F) / 0.8F);
+        }
+
+        @Override
+        public net.minecraft.world.phys.AABB getRenderBoundingBox(float parcial) {
+            return new net.minecraft.world.phys.AABB(this.x - 2.0D, this.y - 2.0D, this.z - 2.0D,
+                    this.x + 2.0D, this.y + 2.0D, this.z + 2.0D);
         }
 
         @Override
@@ -61,7 +72,7 @@ public final class PassoParticula {
             return 0xF000F0; // brilha no escuro
         }
 
-        /** Desenha deitado no chao (virado para cima), e nao virado para a camera como as particulas comuns. */
+        /** Desenha deitado no chao, visivel por cima e por baixo, e nao virado para a camera como as comuns. */
         @Override
         public void render(VertexConsumer buffer, Camera camera, float parcial) {
             Vec3 cam = camera.getPosition();
@@ -76,6 +87,11 @@ public final class PassoParticula {
             ponto(buffer, x - s, y, z + s, u0, v1, luz);
             ponto(buffer, x + s, y, z + s, u1, v1, luz);
             ponto(buffer, x + s, y, z - s, u1, v0, luz);
+            // de baixo
+            ponto(buffer, x + s, y, z - s, u1, v0, luz);
+            ponto(buffer, x + s, y, z + s, u1, v1, luz);
+            ponto(buffer, x - s, y, z + s, u0, v1, luz);
+            ponto(buffer, x - s, y, z - s, u0, v0, luz);
         }
 
         private void ponto(VertexConsumer buffer, float x, float y, float z, float u, float v, int luz) {

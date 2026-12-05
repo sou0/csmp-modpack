@@ -346,7 +346,7 @@ public class ProfetaTela extends Screen {
         Entity entidade = mc.level == null ? null : mc.level.getEntity(this.entidadeId);
         if (entidade instanceof LivingEntity vivo) {
             InventoryScreen.renderEntityInInventoryFollowsMouse(g, rx + 2, ry + 4, rx + rw - 2, ry + rh - 28,
-                    44, 0.0625F, (float) mouseX, (float) mouseY, vivo);
+                    38, 0.0625F, (float) mouseX, (float) mouseY, vivo);
         } else {
             g.drawCenteredString(this.font, "?", rx + rw / 2, ry + rh / 2 - 12, OURO);
         }

@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * O Profeta: NPC unico do CSMP. Fica parado, invulneravel e olha para quem chega perto.
- * Clicar com o botao direito abre a tela de missoes e conversa. Visual provisorio.
+ * Clicar com o botao direito abre a tela de missoes e conversa.
  */
 public class ProfetaEntity extends PathfinderMob {
 

@@ -53,21 +53,24 @@ $json = "{`n  `"versao`": `"$(Get-Date -Format 'yyyy-MM-dd HH:mm')`",`n  `"minec
 [IO.File]::WriteAllText("$Pronto\csmp-manifesto.json", $json, (New-Object Text.UTF8Encoding($false)))
 Write-Host "Pasta pronta atualizada: $Pronto  ($qtd mods, $($linhas.Count) arquivos no manifesto)"
 
-# Versao leve (PCs mais fracos): o pack normal menos o que esta em Pack-Leve\remover.txt, com as configs de
-# Pack-Leve\config por cima. Pronto-Leve so guarda essas configs e o manifesto; o resto o CSMP.exe baixa da pasta
-# normal (campo "o" = pasta de origem no GitHub).
+# Versao leve (PCs mais fracos): o pack normal menos o que esta em Pack-Leve\remover.txt, com o que estiver em
+# Pack-Leve\config e Pack-Leve\mods (o atualizador da leve) por cima. Pronto-Leve so guarda esses arquivos proprios
+# e o manifesto; o resto o CSMP.exe e o atualizador baixam da pasta normal (campo "o" = pasta de origem no GitHub).
 $Leve = Join-Path $Raiz 'Pack-Leve'
 $ProntoLeve = Join-Path (Split-Path $Raiz -Parent) 'Pronto-Leve'
 if (Test-Path $Leve) {
-    New-Item -ItemType Directory -Force "$ProntoLeve\config" | Out-Null
-    robocopy "$Leve\config" "$ProntoLeve\config" /MIR /NFL /NDL /NJH /NJS /NP /R:1 /W:1 | Out-Null
-    if ($LASTEXITCODE -ge 8) { throw "robocopy falhou (codigo $LASTEXITCODE): Pack-Leve" }
+    foreach ($pasta in 'config', 'mods') {
+        New-Item -ItemType Directory -Force "$Leve\$pasta", "$ProntoLeve\$pasta" | Out-Null
+        robocopy "$Leve\$pasta" "$ProntoLeve\$pasta" /MIR /NFL /NDL /NJH /NJS /NP /R:1 /W:1 | Out-Null
+        if ($LASTEXITCODE -ge 8) { throw "robocopy falhou (codigo $LASTEXITCODE): Pack-Leve\$pasta" }
+    }
     $tirar = @{}
     Get-Content "$Leve\remover.txt" -Encoding UTF8 | Where-Object { $_.Trim() -and -not $_.StartsWith('#') } |
         ForEach-Object { $tirar[$_.Trim()] = $true }
     $proprios = @{}
     $linhasLeve = New-Object System.Collections.Generic.List[string]
-    Get-ChildItem "$ProntoLeve\config" -Recurse -File | Sort-Object FullName | ForEach-Object {
+    $qtdLeve = @(Get-ChildItem "$ProntoLeve\mods" -Filter *.jar -File).Count
+    Get-ChildItem "$ProntoLeve\config", "$ProntoLeve\mods" -Recurse -File | Sort-Object FullName | ForEach-Object {
         $rel = $_.FullName.Substring($ProntoLeve.Length + 1).Replace('\', '/')
         $proprios[$rel] = $true
         $h = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA1).Hash.ToLower()
@@ -75,7 +78,6 @@ if (Test-Path $Leve) {
     }
     $faltando = @($tirar.Keys | Where-Object { -not (Test-Path (Join-Path $Pronto $_)) })
     if ($faltando.Count) { Write-Warning "Pack-Leve\remover.txt cita arquivos que nao estao no pack: $($faltando -join ', ')" }
-    $qtdLeve = 0
     foreach ($l in $linhas) {
         $rel = [regex]::Match($l, '"c": "((?:[^"\\]|\\.)*)"').Groups[1].Value.Replace('\"', '"')
         if ($tirar.ContainsKey($rel) -or $proprios.ContainsKey($rel)) { continue }

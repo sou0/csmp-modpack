@@ -153,6 +153,12 @@ public class VazioNpcEntity extends PathfinderMob {
         if (this.level().isClientSide) {
             return;
         }
+        // so as Sombras ficam: criancas e sentinelas que ja tinham nascido somem ao carregar. Os tipos continuam
+        // registrados para o mundo antigo abrir sem erro.
+        if (!"sombra".equals(tipo())) {
+            this.discard();
+            return;
+        }
         // de tempos em tempos, perto de um jogador: um sussurro, e um efeito de terror proprio de cada tipo
         if (this.tickCount % 160 == 40) {
             Player perto = this.level().getNearestPlayer(this, 7.0D);
