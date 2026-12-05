@@ -2,6 +2,8 @@
 # Uma linha por arquivo, caminho como na pasta do jogo. Linhas com # sao ignoradas.
 # Arquivos em Pack-Leve\config e Pack-Leve\mods substituem os do pack normal so na versao leve.
 # Lista tirada do "mods batata" do lider (2026-12-04).
+# o atualizador normal: a leve usa o dela, que esta em Pack-Leve\mods
+mods/csmp-atualizador-normal-1.0.0.jar
 mods/create_assembly_animation-2.1.0.jar
 mods/fwa-1.21.1-neoforge-1.3.10.jar
 mods/ImmediatelyFast-NeoForge-1.6.15+1.21.1.jar

@@ -15,12 +15,12 @@ $ErrorActionPreference = 'Continue'   # avisos do compilador vao para stderr e n
 if ($LASTEXITCODE -ne 0) { Write-Host 'FALHOU a compilacao.'; exit 1 }
 Copy-Item "$aqui\src\META-INF" "$saida\classes" -Recurse -Force
 [IO.File]::WriteAllText("$saida\MANIFEST.MF", "Automatic-Module-Name: br.csmp.atualizador`n")
-# dois jars com o mesmo nome (para um nunca ficar do lado do outro na pasta mods): o normal vai para o pack Direto
-# e o leve para o Pack-Leve. A unica diferenca e a marca versao.txt.
+# dois jars, cada um com o nome da sua versao: o normal vai para o pack Direto e o leve para o Pack-Leve. A unica
+# diferenca no conteudo e a marca versao.txt. Se os dois forem parar na mesma pasta, o NeoForge usa so um.
 foreach ($versao in @(@('normal', 'Pack-Direto'), @('leve', 'Pack-Leve'))) {
     [IO.File]::WriteAllText("$saida\classes\br\csmp\atualizador\versao.txt", $versao[0])
     New-Item -ItemType Directory -Force "$saida\$($versao[0])" | Out-Null
-    $jar = "$saida\$($versao[0])\csmp-atualizador-1.0.0.jar"
+    $jar = "$saida\$($versao[0])\csmp-atualizador-$($versao[0])-1.0.0.jar"
     # data fixa: recompilar sem mudar o codigo gera o mesmo arquivo, e ninguem baixa de novo a toa
     & "$java\bin\jar.exe" --create --date=2026-01-01T00:00:00Z --file $jar --manifest "$saida\MANIFEST.MF" -C "$saida\classes" .
     if ($LASTEXITCODE -ne 0) { Write-Host 'FALHOU ao montar o jar.'; exit 1 }
