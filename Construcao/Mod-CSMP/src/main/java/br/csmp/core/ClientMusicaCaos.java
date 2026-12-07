@@ -16,14 +16,20 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
  * Trilha do caos do mundo (no overworld), obrigatoria: so o volume Geral (Master) do jogo abaixa ela.
  *  fase 1: 25-49% | fase 2: 50-74% | fase 3: 75-99% | fase 4: 100%.
  * Abaixo de 25% fica a musica normal do Minecraft. Trocar de fase faz uma passagem suave (uma some, a outra entra)
- * e, enquanto uma fase toca, a musica normal do jogo fica calada. A fase 5 (final) ainda nao e usada.
+ * e, enquanto uma fase toca, a musica normal do jogo fica calada. A fase 5 (finale) so toca quando um administrador
+ * liga com /csmp finale ligar: ai ela toca em qualquer dimensao, no lugar das outras.
  */
 @EventBusSubscriber(modid = CsmpMod.ID, value = Dist.CLIENT)
 public final class ClientMusicaCaos {
     private static Faixa tocando;
     private static Faixa saindo;
+    private static volatile boolean finale;
 
     private ClientMusicaCaos() {}
+
+    public static void finale(boolean ligado) {
+        finale = ligado;
+    }
 
     static int fasePara(int caos) {
         if (caos < 25) return 0;
@@ -38,6 +44,7 @@ public final class ClientMusicaCaos {
             case 1 -> CsmpSons.CAOS_FASE1.get();
             case 2 -> CsmpSons.CAOS_FASE2.get();
             case 3 -> CsmpSons.CAOS_FASE3.get();
+            case 5 -> CsmpSons.CAOS_FASE5.get();
             default -> CsmpSons.CAOS_FASE4.get();
         };
     }
@@ -46,7 +53,8 @@ public final class ClientMusicaCaos {
     public static void tick(ClientTickEvent.Post evento) {
         Minecraft mc = Minecraft.getInstance();
         int caos = ClientCaos.valor();
-        int fase = mc.level == null || caos < 0 || mc.level.dimension() != Level.OVERWORLD ? 0 : fasePara(caos);
+        int fase = mc.level == null ? 0 : finale ? 5
+                : caos < 0 || mc.level.dimension() != Level.OVERWORLD ? 0 : fasePara(caos);
         if (tocando != null && (tocando.fase != fase || tocando.isStopped())) {
             if (saindo != null) {
                 saindo.parar();
@@ -77,6 +85,7 @@ public final class ClientMusicaCaos {
         }
         tocando = null;
         saindo = null;
+        finale = false;
     }
 
     /** Uma fase tocando em loop, com entrada e saida suaves (~4 s). */

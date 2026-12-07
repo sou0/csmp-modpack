@@ -189,5 +189,13 @@
         "stream": true
       }
     ]
+  },
+  "caos.fase5": {
+    "sounds": [
+      {
+        "name": "csmp:caos/fase5",
+        "stream": true
+      }
+    ]
   }
 }

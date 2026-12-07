@@ -42,6 +42,7 @@ public final class MundoComandos {
                                         new String[] {"rua", "casa", "loja", "capela", "praca", "ruina", "estatua"}, b))
                                 .executes(ctx -> vazio(ctx.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "tipo")))))
                 .then(br.csmp.core.caos.CaosFalaComando.comando())
+                .then(br.csmp.core.caos.Finale.comando())
                 .then(SculkDoCaos.comando())
                 .then(Commands.literal("libertar").then(Commands.argument("jogador", EntityArgument.player())
                         .executes(ctx -> libertar(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador")))))

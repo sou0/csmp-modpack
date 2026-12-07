@@ -22,6 +22,7 @@ public final class ServerCaos {
         if (server.getTickCount() % 20 != 0) return;
         int valor = ler(server);
         ClimaDoCaos.atualizar(server, valor);
+        br.csmp.core.caos.Finale.avisarSeMudou(server);
         if (valor != ultimo) {
             ultimo = valor;
             PacketDistributor.sendToAllPlayers(new CaosPayload(valor));
@@ -31,6 +32,7 @@ public final class ServerCaos {
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             PacketDistributor.sendToPlayer(player, new CaosPayload(ler(player.server)));
+            br.csmp.core.caos.Finale.aoEntrar(player);
         }
     }
 
