@@ -25,7 +25,7 @@ Opcoes: arquivo csmp-atualizador.properties na pasta do jogo (ativo=nao desliga;
 mais fracos).
 
 CONTEUDO
-- mods/           179 mods (.jar), incluindo o csmp-core (mod proprio: Medidor de Caos, clima, mobs)
+- mods/           178 mods (.jar), incluindo o csmp-core (mod proprio: Medidor de Caos, clima, mobs)
 - config/         configuracoes do pack (inclui o menu inicial personalizado)
 - resourcepacks/  resourcepacks incluidos neste pack
 
