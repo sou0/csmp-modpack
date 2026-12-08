@@ -1,5 +1,5 @@
 {
-  "versao": "2026-12-07 22:51",
+  "versao": "2026-12-07 23:22",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
   "instalador": 11,
@@ -1363,9 +1363,6 @@
     {"o": "Pronto-para-Minecraft/", "c": "config/inventory-particles/cache/warpaint/atlas.png", "t": 297, "h": "e9ff47362d48c428cda84997894adb299e983108"},
     {"o": "Pronto-para-Minecraft/", "c": "config/inventory-particles/cache/warpaint/regions.txt", "t": 508, "h": "b436393a4ab663ab3506d6b6d0428c30b29f6628"},
     {"o": "Pronto-para-Minecraft/", "c": "config/inventory-particles/cache/warpaint/spawn_areas.cached", "t": 934, "h": "d06cc342096f208b1b6307b24af83d3474a68dad"},
-    {"o": "Pronto-para-Minecraft/", "c": "config/iris.properties", "t": 307, "h": "f9f43122a5d402efb94c0d7ce87b719bf725ee97"},
-    {"o": "Pronto-para-Minecraft/", "c": "config/iris_bonk-client.toml", "t": 486, "h": "79cc6759779d5c47030e659699203eed19474532"},
-    {"o": "Pronto-para-Minecraft/", "c": "config/iris-excluded.json", "t": 31, "h": "20bd3420b5c911402ac289c154b56ac1dd8f84ba"},
     {"o": "Pronto-para-Minecraft/", "c": "config/irons_artifice-client.toml", "t": 1597, "h": "afb601d711ad192a4826ef41797d6130422ed1b0"},
     {"o": "Pronto-para-Minecraft/", "c": "config/irons_artifice-server.toml", "t": 1670, "h": "3f53d3a959804661a8cdff01a56453db532f47ae"},
     {"o": "Pronto-para-Minecraft/", "c": "config/item_descriptions.toml", "t": 5464, "h": "e00d2771562fdb03079cd66618b99b48df69bcef"},
