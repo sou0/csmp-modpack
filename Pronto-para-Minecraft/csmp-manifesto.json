@@ -1,5 +1,5 @@
 {
-  "versao": "2026-12-07 23:34",
+  "versao": "2026-12-07 23:43",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
   "instalador": 11,
@@ -1894,7 +1894,7 @@
     {"c": "mods/wardenplus-1.21.1-neoforge-0.3.2.jar", "t": 296988, "h": "4641caa049d905a2ffe3da35b2f52e252ffbb5a8"},
     {"c": "mods/warpaint-neoforge-0.1.8-1.21.1-java21.jar", "t": 372652, "h": "deeec894a25397e4fd7683ad41dab324c03530a9"},
     {"c": "mods/yet_another_config_lib_v3-3.8.2+1.21.1-neoforge.jar", "t": 1118651, "h": "fe270c9f6e0a8142cf316944087f5109cef08bbb"},
-    {"c": "mods/zarith-neoforge-1.21.1-0.4.0.jar", "t": 11453338, "h": "e9f16c472dd3c6acadc90ad7baa1069e85784a00"},
+    {"c": "mods/zarith-neoforge-1.21.1-0.3.0.jar", "t": 11224898, "h": "42aa7bf82215fbf760abba337761f72c72bd5679"},
     {"c": "resourcepacks/§eTorches§8-§eReimagined§0_§8[v1.10]§0.zip", "t": 191667, "h": "ad11f146736e4cbecb427e87edb7770393382fc4"},
     {"c": "resourcepacks/cortescombat-weapon-pack/LEEME.txt", "t": 1351, "h": "5c09aa727cc9c3263e36bd5554902e27feffe2e5"},
     {"c": "resourcepacks/cortescombat-weapon-pack/pack.mcmeta", "t": 124, "h": "e876f793fa49fc2df62ecfb8fa69e761638dfbad"},
