@@ -1,0 +1,174 @@
+package br.csmp.core.comando;
+
+import br.csmp.core.fala.FalaComando;
+import br.csmp.core.fala.FalaPayload;
+import br.csmp.core.mundo.CommandBlockRestricao;
+import br.csmp.core.mundo.MundoComandos;
+import br.csmp.core.mundo.StaffRestricao;
+import br.csmp.core.mundo.TeleporteSculk;
+import br.csmp.core.santuario.ServerSantuario;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+/**
+ * Todos os comandos do CSMP debaixo de um so /csmp (operadores, nivel 2), separados por assunto:
+ *  caos, pureza, teleporte, sanidade, vazio, localizar, ritual, mago e permissao.
+ * /csmp (ou /csmp ajuda) mostra a lista; clicar num comando o coloca na barra do chat.
+ */
+public final class CsmpComandos {
+    private record Uso(String comando, String descricao) {}
+
+    private record Secao(String titulo, String descricao, List<Uso> usos) {}
+
+    private static final Map<String, Secao> AJUDA = new LinkedHashMap<>();
+
+    static {
+        AJUDA.put("caos", new Secao("Caos", "Medidor de Caos, fala do Caos, finale e sculk", List.of(
+                new Uso("caos ver", "Mostra o caos atual e o nivel"),
+                new Uso("caos adicionar <quantidade>", "Soma ao caos (1 a 100)"),
+                new Uso("caos remover <quantidade>", "Tira do caos (1 a 100)"),
+                new Uso("caos definir <0-100>", "Coloca o caos num valor exato"),
+                new Uso("caos zerar", "Volta o caos para 0"),
+                new Uso("caos config", "Mostra ganho por morte, queda, intervalo, clima e finale"),
+                new Uso("caos config ganho <pontos>", "Quanto cada morte que conta soma"),
+                new Uso("caos config queda <pontos>", "Quanto o caos cai a cada intervalo"),
+                new Uso("caos config intervalo <segundos>", "De quanto em quanto tempo o caos cai"),
+                new Uso("caos config clima <ligar|desligar>", "Clima acompanhando o caos"),
+                new Uso("caos falar <jogadores> <mensagem>", "O Caos fala na tela (vermelho)"),
+                new Uso("caos finale <ligar|desligar|ver>", "Musica da fase 5 para todos"),
+                new Uso("caos sculk <ver|recuar>", "Sculk que o caos espalha no chao"),
+                new Uso("caos sculk avancar <vezes>", "Adianta o tempo do sculk (teste)"))));
+        AJUDA.put("pureza", new Secao("Pureza", "A Pureza fala na tela (branco e dourado)", List.of(
+                new Uso("pureza falar <jogadores> <mensagem>", "A Pureza fala com os jogadores"))));
+        AJUDA.put("teleporte", new Secao("Teleporte", "Teleporte com casulo de sculk", List.of(
+                new Uso("teleporte <jogadores> <x> <y> <z>", "Casulo de sculk ate as coordenadas"),
+                new Uso("teleporte <jogadores> <destino>", "Casulo de sculk ate outro jogador ou entidade"))));
+        AJUDA.put("sanidade", new Secao("Sanidade", "Insanidade, paranoia e a venda", List.of(
+                new Uso("sanidade ver <jogador>", "Insanidade, paranoia e se esta preso"),
+                new Uso("sanidade insanidade <jogador> <0-100>", "Define a insanidade"),
+                new Uso("sanidade paranoia <jogador> <0-100>", "Define a paranoia"),
+                new Uso("sanidade venda <jogador>", "Toca a animacao da venda (teste)"))));
+        AJUDA.put("vazio", new Secao("Vazio", "Quem esta preso no Vazio", List.of(
+                new Uso("vazio prender <jogador>", "Marca como preso no Vazio"),
+                new Uso("vazio soltar <jogador>", "Tira a marca de preso"),
+                new Uso("vazio libertar <jogador>", "Tira do Vazio e leva ao spawn"))));
+        AJUDA.put("localizar", new Secao("Localizar", "Achar lugares do CSMP", List.of(
+                new Uso("localizar bosque", "Floresta das Betulas mais perto"),
+                new Uso("localizar vazio <lugar>", "Rua, casa, loja, capela, praca, ruina ou estatua no Vazio"))));
+        AJUDA.put("ritual", new Secao("Ritual", "Estatuas e rituais de reviver", List.of(
+                new Uso("ritual revelar", "As estatuas passam a aceitar itens"),
+                new Uso("ritual esconder", "As estatuas ficam em silencio"),
+                new Uso("ritual estado", "Mostra se os rituais estao revelados"),
+                new Uso("ritual completar", "Monta a estatua mais perto (teste)"),
+                new Uso("ritual trocar <x> <z> [vx] [vz]", "Inicia a troca de terreno (teste)"))));
+        AJUDA.put("mago", new Secao("Mago", "Magia (Magos do CSMP)", List.of(
+                new Uso("mago liberar <jogador>", "Libera a magia"),
+                new Uso("mago remover <jogador>", "Tira a magia"),
+                new Uso("mago ver <jogador>", "Mostra se tem magia"),
+                new Uso("mago lista", "Quem tem magia (online)"))));
+        AJUDA.put("permissao", new Secao("Permissao", "Cajados e command blocks", List.of(
+                new Uso("permissao cajado liberar <jogador> [cajado]", "Libera um cajado do Staff Mod"),
+                new Uso("permissao cajado bloquear <jogador>", "Bloqueia os cajados"),
+                new Uso("permissao commandblock liberar <jogadores>", "Libera command block"),
+                new Uso("permissao commandblock bloquear <jogadores>", "Bloqueia command block"))));
+    }
+
+    private CsmpComandos() {}
+
+    public static void registrar(RegisterCommandsEvent evento) {
+        evento.getDispatcher().register(Commands.literal("csmp").requires(fonte -> fonte.hasPermission(2))
+                .executes(ctx -> ajuda(ctx.getSource()))
+                .then(Commands.literal("ajuda")
+                        .executes(ctx -> ajuda(ctx.getSource()))
+                        .then(Commands.argument("assunto", StringArgumentType.word())
+                                .suggests((ctx, b) -> SharedSuggestionProvider.suggest(AJUDA.keySet(), b))
+                                .executes(ctx -> ajuda(ctx.getSource(), StringArgumentType.getString(ctx, "assunto")))))
+                .then(CaosComandos.arvore())
+                .then(Commands.literal("pureza").then(FalaComando.falar(FalaPayload.PUREZA)))
+                .then(TeleporteSculk.comando())
+                .then(MundoComandos.sanidade())
+                .then(MundoComandos.vazio())
+                .then(MundoComandos.localizar())
+                .then(ServerSantuario.comando())
+                .then(MundoComandos.mago())
+                .then(Commands.literal("permissao")
+                        .then(StaffRestricao.comando())
+                        .then(CommandBlockRestricao.comando())));
+    }
+
+    // ------------------------------------------------------------------ ajuda
+
+    private static final int OURO = 0xE8B04B;
+    private static final int CINZA = 0x8A8A8A;
+    private static final int TEXTO = 0xC9C9C9;
+
+    private static MutableComponent regua() {
+        return Component.literal("                                                  ")
+                .withStyle(s -> s.withColor(0x5A4A2A).withStrikethrough(true));
+    }
+
+    private static int ajuda(CommandSourceStack fonte) {
+        fonte.sendSuccess(CsmpComandos::regua, false);
+        fonte.sendSuccess(() -> Msg.prefixo().append(Component.literal("Comandos do servidor")
+                .withStyle(s -> s.withColor(0xFFFFFF))), false);
+        for (Map.Entry<String, Secao> e : AJUDA.entrySet()) {
+            String chave = e.getKey();
+            Secao secao = e.getValue();
+            fonte.sendSuccess(() -> Component.literal("  ")
+                    .append(Component.literal(secao.titulo()).withStyle(s -> s.withColor(OURO)
+                            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/csmp ajuda " + chave))
+                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                                    Component.literal("Ver os comandos de " + secao.titulo())))))
+                    .append(Component.literal(" - " + secao.descricao()).withStyle(s -> s.withColor(CINZA))), false);
+        }
+        fonte.sendSuccess(() -> Component.literal("  Clique num assunto ou use /csmp ajuda <assunto>.")
+                .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC), false);
+        fonte.sendSuccess(CsmpComandos::regua, false);
+        return AJUDA.size();
+    }
+
+    private static int ajuda(CommandSourceStack fonte, String assunto) {
+        Secao secao = AJUDA.get(assunto.toLowerCase(java.util.Locale.ROOT));
+        if (secao == null) {
+            Msg.erro(fonte, "Assunto desconhecido: " + assunto + ". Use: " + String.join(", ", AJUDA.keySet()) + ".");
+            return 0;
+        }
+        fonte.sendSuccess(CsmpComandos::regua, false);
+        fonte.sendSuccess(() -> Msg.prefixo().append(Component.literal(secao.titulo()).withStyle(s -> s.withColor(0xFFFFFF)))
+                .append(Component.literal(" - " + secao.descricao()).withStyle(s -> s.withColor(CINZA))), false);
+        for (Uso uso : secao.usos()) {
+            String sugestao = "/csmp " + sugerir(uso.comando());
+            fonte.sendSuccess(() -> Component.literal("  /csmp " + uso.comando()).withStyle(s -> s.withColor(OURO)
+                            .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, sugestao))
+                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                                    Component.literal("Clique para escrever no chat").withStyle(ChatFormatting.GRAY))))
+                    .append(Component.literal("  " + uso.descricao()).withStyle(s -> s.withColor(TEXTO))), false);
+        }
+        fonte.sendSuccess(() -> Component.literal("  < voltar").withStyle(s -> s.withColor(CINZA)
+                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/csmp ajuda"))
+                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Todos os assuntos")))), false);
+        fonte.sendSuccess(CsmpComandos::regua, false);
+        return secao.usos().size();
+    }
+
+    /** Ao clicar, o chat recebe so a parte fixa do comando (ate o primeiro argumento &lt;...&gt; ou [...]). */
+    private static String sugerir(String comando) {
+        int corte = comando.length();
+        for (char c : new char[] {'<', '['}) {
+            int i = comando.indexOf(c);
+            if (i >= 0 && i < corte) corte = i;
+        }
+        return comando.substring(0, corte);
+    }
+}

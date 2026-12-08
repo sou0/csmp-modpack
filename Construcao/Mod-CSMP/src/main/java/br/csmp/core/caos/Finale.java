@@ -16,7 +16,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * O finale do caos (fase 5): uma musica so para ocasioes especiais, ligada e desligada por comando. Enquanto esta
  * ligado, ela toca para todos, em qualquer dimensao, no lugar das musicas das fases 1 a 4.
- *  /csmp finale ligar   |   /csmp finale desligar   |   /csmp finale ver
+ *  /csmp caos finale ligar | desligar | ver
  * Fica guardado no placar (#finale em csmp_cfg, 1 = ligado): continua ligado depois de reiniciar o servidor e da para
  * ligar por bloco de comando ou datapack com /scoreboard players set #finale csmp_cfg 1.
  */
@@ -33,8 +33,8 @@ public final class Finale {
                 .then(Commands.literal("desligar").executes(ctx -> mudar(ctx.getSource(), false)))
                 .then(Commands.literal("ver").executes(ctx -> {
                     boolean ligado = ligado(ctx.getSource().getServer());
-                    ctx.getSource().sendSuccess(() -> Component.literal("Finale (musica da fase 5): "
-                            + (ligado ? "LIGADO" : "desligado")), false);
+                    br.csmp.core.comando.Msg.ok(ctx.getSource(), "Finale (musica da fase 5): {"
+                            + (ligado ? "ligado" : "desligado") + "}.", false);
                     return ligado ? 1 : 0;
                 }));
     }
@@ -48,9 +48,9 @@ public final class Finale {
         }
         sb.getOrCreatePlayerScore(MARCA, obj).set(ligar ? 1 : 0);
         avisarSeMudou(fonte.getServer());
-        fonte.sendSuccess(() -> Component.literal(ligar
-                ? "Finale ligado: a musica da fase 5 toca para todos."
-                : "Finale desligado: volta a musica da fase do caos."), true);
+        br.csmp.core.comando.Msg.ok(fonte, ligar
+                ? "Finale {ligado}: a musica da fase 5 toca para todos."
+                : "Finale {desligado}: volta a musica da fase do caos.", true);
         return 1;
     }
 

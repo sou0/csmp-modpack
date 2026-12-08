@@ -30,7 +30,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import br.csmp.core.comando.Msg;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Vector3f;
@@ -283,42 +283,37 @@ public final class ServerSantuario {
     // ------------------------------------------------------------------ comandos de administracao
 
     /**
-     * /csmp rituais revelar|esconder|estado e /csmp santuario trocar x z [vx vz] (troca de terreno so para testar).
+     * /csmp ritual revelar | esconder | estado | completar | trocar x z [vx vz] (trocar e completar sao para testar).
      */
-    public static void comandos(RegisterCommandsEvent evento) {
-        evento.getDispatcher().register(Commands.literal("csmp").requires(fonte -> fonte.hasPermission(2))
-                .then(Commands.literal("rituais")
-                        .then(Commands.literal("revelar").executes(ctx -> revelar(ctx.getSource(), true)))
-                        .then(Commands.literal("esconder").executes(ctx -> revelar(ctx.getSource(), false)))
-                        .then(Commands.literal("estado").executes(ctx -> {
-                            boolean r = RituaisRevelados.revelados(ctx.getSource().getServer());
-                            ctx.getSource().sendSuccess(() -> Component.literal(r ? "Rituais: revelados." : "Rituais: escondidos."), false);
-                            return r ? 1 : 0;
-                        }))));
-        evento.getDispatcher().register(Commands.literal("csmp").requires(fonte -> fonte.hasPermission(2))
-                .then(Commands.literal("estatua").then(Commands.literal("completar")
-                        .executes(ctx -> completarPorComando(ctx.getSource())))));
-        evento.getDispatcher().register(Commands.literal("csmp").requires(fonte -> fonte.hasPermission(2))
-                .then(Commands.literal("santuario")
-                        .then(Commands.literal("trocar")
-                                .then(Commands.argument("x", IntegerArgumentType.integer())
-                                        .then(Commands.argument("z", IntegerArgumentType.integer())
-                                                .executes(ctx -> trocarPorComando(ctx.getSource(),
-                                                        IntegerArgumentType.getInteger(ctx, "x"),
-                                                        IntegerArgumentType.getInteger(ctx, "z"),
-                                                        IntegerArgumentType.getInteger(ctx, "x"),
-                                                        IntegerArgumentType.getInteger(ctx, "z")))
-                                                .then(Commands.argument("vx", IntegerArgumentType.integer())
-                                                        .then(Commands.argument("vz", IntegerArgumentType.integer())
-                                                                .executes(ctx -> trocarPorComando(ctx.getSource(),
-                                                                        IntegerArgumentType.getInteger(ctx, "x"),
-                                                                        IntegerArgumentType.getInteger(ctx, "z"),
-                                                                        IntegerArgumentType.getInteger(ctx, "vx"),
-                                                                        IntegerArgumentType.getInteger(ctx, "vz"))))))))));
+    public static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> comando() {
+        return Commands.literal("ritual")
+                .then(Commands.literal("revelar").executes(ctx -> revelar(ctx.getSource(), true)))
+                .then(Commands.literal("esconder").executes(ctx -> revelar(ctx.getSource(), false)))
+                .then(Commands.literal("estado").executes(ctx -> {
+                    boolean r = RituaisRevelados.revelados(ctx.getSource().getServer());
+                    Msg.ok(ctx.getSource(), "Rituais: {" + (r ? "revelados" : "escondidos") + "}.", false);
+                    return r ? 1 : 0;
+                }))
+                .then(Commands.literal("completar").executes(ctx -> completarPorComando(ctx.getSource())))
+                .then(Commands.literal("trocar")
+                        .then(Commands.argument("x", IntegerArgumentType.integer())
+                                .then(Commands.argument("z", IntegerArgumentType.integer())
+                                        .executes(ctx -> trocarPorComando(ctx.getSource(),
+                                                IntegerArgumentType.getInteger(ctx, "x"),
+                                                IntegerArgumentType.getInteger(ctx, "z"),
+                                                IntegerArgumentType.getInteger(ctx, "x"),
+                                                IntegerArgumentType.getInteger(ctx, "z")))
+                                        .then(Commands.argument("vx", IntegerArgumentType.integer())
+                                                .then(Commands.argument("vz", IntegerArgumentType.integer())
+                                                        .executes(ctx -> trocarPorComando(ctx.getSource(),
+                                                                IntegerArgumentType.getInteger(ctx, "x"),
+                                                                IntegerArgumentType.getInteger(ctx, "z"),
+                                                                IntegerArgumentType.getInteger(ctx, "vx"),
+                                                                IntegerArgumentType.getInteger(ctx, "vz"))))))));
     }
 
     /**
-     * /csmp estatua completar: monta na hora a estatua mais proxima (a ate 64 blocos), na ordem certa, e garante o
+     * /csmp ritual completar: monta na hora a estatua mais proxima (a ate 64 blocos), na ordem certa, e garante o
      * sigilo com o farol no Vazio nas mesmas coordenadas. So para testar.
      */
     private static int completarPorComando(CommandSourceStack fonte) {
@@ -334,7 +329,7 @@ public final class ServerSantuario {
             }
         }
         if (melhor == null || !(overworld.getBlockEntity(melhor) instanceof BaseEstatuaBE base)) {
-            fonte.sendFailure(Component.literal("Nenhuma base de estatua carregada a ate 64 blocos daqui (use /csmp bosque e va ate o centro)."));
+            Msg.erro(fonte, "Nenhuma base de estatua carregada a ate 64 blocos daqui (use /csmp localizar bosque e va ate o centro).");
             return 0;
         }
         base.limpar();
@@ -348,33 +343,33 @@ public final class ServerSantuario {
         int[] sigilo = br.csmp.core.vazio.VazioConsultas.loteMaisPerto(fonte.getServer().overworld().getSeed(),
                 alvo.getX(), alvo.getZ(), 500, "estatua");
         String onde = sigilo != null && Math.hypot(sigilo[0] - alvo.getX(), sigilo[1] - alvo.getZ()) <= 480.0D
-                ? "x=" + sigilo[0] + " z=" + sigilo[1] : "x=" + alvo.getX() + " z=" + alvo.getZ();
-        fonte.sendSuccess(() -> Component.literal("Estatua completa em " + alvo.toShortString()
-                + ". Sigilo do Vazio ligado a ela: " + onde + " (o farol acende em ate 1 segundo)."), true);
+                ? "x " + sigilo[0] + ", z " + sigilo[1] : "x " + alvo.getX() + ", z " + alvo.getZ();
+        Msg.ok(fonte, "Estatua completa em {" + alvo.toShortString()
+                + "}. Sigilo do Vazio ligado a ela: {" + onde + "} (o farol acende em ate 1 segundo).", true);
         return 1;
     }
 
     private static int revelar(CommandSourceStack fonte, boolean valor) {
         RituaisRevelados.definir(fonte.getServer(), valor);
-        fonte.sendSuccess(() -> Component.literal(valor
-                ? "Rituais revelados: as estatuas do overworld agora aceitam itens e podem ser ativadas."
-                : "Rituais escondidos: as estatuas do overworld ficam em silencio."), true);
+        Msg.ok(fonte, valor
+                ? "Rituais {revelados}: as estatuas do overworld agora aceitam itens e podem ser ativadas."
+                : "Rituais {escondidos}: as estatuas do overworld ficam em silencio.", true);
         return 1;
     }
 
     private static int trocarPorComando(CommandSourceStack fonte, int ox, int oz, int vx, int vz) {
         if (ritual != null) {
-            fonte.sendFailure(Component.literal("Ja existe um ritual em andamento."));
+            Msg.erro(fonte, "Ja existe um ritual em andamento.");
             return 0;
         }
         Ritual novo = Ritual.criar(fonte.getServer(), ox, oz, vx, vz, null, null);
         if (novo == null) {
-            fonte.sendFailure(Component.literal("Nao achei a base da estatua (overworld) e o simbolo (Vazio) nessas coordenadas (com os chunks carregados)."));
+            Msg.erro(fonte, "Nao achei a base da estatua (overworld) e o simbolo (Vazio) nessas coordenadas (com os chunks carregados).");
             return 0;
         }
         ritual = novo;
-        fonte.sendSuccess(() -> Component.literal("Ritual iniciado: base do overworld em y=" + novo.yOverworld()
-                + ", simbolo do Vazio em y=" + novo.yVazio()), true);
+        Msg.ok(fonte, "Ritual iniciado: base do overworld em {y " + novo.yOverworld()
+                + "}, simbolo do Vazio em {y " + novo.yVazio() + "}.", true);
         return 1;
     }
 

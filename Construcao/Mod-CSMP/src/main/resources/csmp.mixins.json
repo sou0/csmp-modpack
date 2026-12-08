@@ -8,7 +8,9 @@
     "BiomeSourceMixin",
     "PassoVazioMixin",
     "QuedaReviveMixin",
-    "EstadoLuzAcessor"
+    "EstadoLuzAcessor",
+    "DisplayAcessor",
+    "BlockDisplayAcessor"
   ],
   "client": [
     "ClientLevelMixin",

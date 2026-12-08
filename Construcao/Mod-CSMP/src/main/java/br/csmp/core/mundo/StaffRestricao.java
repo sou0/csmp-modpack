@@ -22,7 +22,6 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
@@ -33,7 +32,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * Cajados do AVM Staff (Staff Mod) so para quem um admin liberar, como a magia do Ars Nouveau:
  *  - sem permissao: nao pega os itens do mod do chao, e se um deles entrar no inventario (bau, troca, criativo de
  *    outro) ele e apagado;
- *  - com permissao (/csmp staff liberar &lt;jogador&gt; [cajado]): sempre tem o cajado no inventario; se perder,
+ *  - com permissao (/csmp permissao cajado liberar &lt;jogador&gt; [cajado]): sempre tem o cajado no inventario; se perder,
  *    ganha outro. O cajado nao pode ser jogado no chao (volta para o inventario) e nao cai na morte (volta ao renascer).
  * Jogadores no criativo nao sao afetados (admins testando).
  */
@@ -205,38 +204,37 @@ public final class StaffRestricao {
         jogador.getPersistentData().remove(GUARDADOS);
     }
 
-    // ------------------------------------------------------------------ comandos
+    // ------------------------------------------------------------------ /csmp permissao cajado
 
-    @SubscribeEvent
-    public static void comandos(RegisterCommandsEvent evento) {
-        evento.getDispatcher().register(Commands.literal("csmp").requires(fonte -> fonte.hasPermission(2))
-                .then(Commands.literal("staff")
-                        .then(Commands.literal("liberar").then(Commands.argument("jogador", EntityArgument.player())
-                                .executes(ctx -> liberar(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador"), PADRAO))
-                                .then(Commands.argument("cajado", ResourceLocationArgument.id())
-                                        .suggests((ctx, b) -> SharedSuggestionProvider.suggest(CAJADOS, b))
-                                        .executes(ctx -> liberar(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador"),
-                                                ResourceLocationArgument.getId(ctx, "cajado").toString())))))
-                        .then(Commands.literal("bloquear").then(Commands.argument("jogador", EntityArgument.player())
-                                .executes(ctx -> bloquear(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador")))))));
+    public static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> comando() {
+        return Commands.literal("cajado")
+                .then(Commands.literal("liberar").then(Commands.argument("jogador", EntityArgument.player())
+                        .executes(ctx -> liberar(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador"), PADRAO))
+                        .then(Commands.argument("cajado", ResourceLocationArgument.id())
+                                .suggests((ctx, b) -> SharedSuggestionProvider.suggest(CAJADOS, b))
+                                .executes(ctx -> liberar(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador"),
+                                        ResourceLocationArgument.getId(ctx, "cajado").toString())))))
+                .then(Commands.literal("bloquear").then(Commands.argument("jogador", EntityArgument.player())
+                        .executes(ctx -> bloquear(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador")))));
     }
 
     private static int liberar(net.minecraft.commands.CommandSourceStack fonte, ServerPlayer jogador, String cajado) {
         if (!CAJADOS.contains(cajado)) {
-            fonte.sendFailure(Component.literal("Cajado desconhecido: " + cajado + ". Use um destes: " + CAJADOS));
+            br.csmp.core.comando.Msg.erro(fonte, "Cajado desconhecido: " + cajado + ". Use um destes: "
+                    + String.join(", ", CAJADOS) + ".");
             return 0;
         }
         jogador.getPersistentData().putBoolean(LIBERADO, true);
         jogador.getPersistentData().putString(CAJADO, cajado);
-        fonte.sendSuccess(() -> Component.literal("Cajado liberado para " + jogador.getName().getString() + " (" + cajado
-                + "). Ele sempre vai ter um no inventario."), true);
+        br.csmp.core.comando.Msg.ok(fonte, "Cajado liberado para {" + jogador.getName().getString() + "} ({" + cajado
+                + "}). Ele sempre vai ter um no inventario.", true);
         return 1;
     }
 
     private static int bloquear(net.minecraft.commands.CommandSourceStack fonte, ServerPlayer jogador) {
         jogador.getPersistentData().putBoolean(LIBERADO, false);
-        fonte.sendSuccess(() -> Component.literal("Cajados bloqueados para " + jogador.getName().getString()
-                + ". Os que ele tiver somem."), true);
+        br.csmp.core.comando.Msg.ok(fonte, "Cajados bloqueados para {" + jogador.getName().getString()
+                + "}. Os que ele tiver somem.", true);
         return 1;
     }
 }

@@ -33,7 +33,7 @@ public final class CsmpNetwork {
                 (payload, ctx) -> ctx.enqueueWork(() -> br.csmp.core.npc.ProfetaCliente.abrir(payload.eruditos(), payload.entidade())));
         registrar.playToClient(br.csmp.core.caos.FinalePayload.TYPE, br.csmp.core.caos.FinalePayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientMusicaCaos.finale(payload.ligado())));
-        registrar.playToClient(br.csmp.core.caos.CaosFalaPayload.TYPE, br.csmp.core.caos.CaosFalaPayload.CODEC,
-                (payload, ctx) -> ctx.enqueueWork(() -> br.csmp.core.caos.CaosDialogo.receber(payload.texto())));
+        registrar.playToClient(br.csmp.core.fala.FalaPayload.TYPE, br.csmp.core.fala.FalaPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> br.csmp.core.fala.Dialogo.receber(payload.voz(), payload.texto())));
     }
-}
+}

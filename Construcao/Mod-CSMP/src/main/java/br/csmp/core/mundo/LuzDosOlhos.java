@@ -17,13 +17,14 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * Os olhos da Floresta das Betulas (mod Olho de Betula) brilham como uma tocha de redstone (luz 7), pedido do lider.
+ * Os olhos da Floresta das Betulas (mod Olho de Betula) brilham com luz fraca (5, menos que a tocha de redstone), pedido do lider;
+ * o tom vermelho vem do BrilhoDosOlhos.
  * O mod deles nao tem luz: aqui a luz e colocada nos blocos dele depois do registro. Olhos de chunks gerados antes
  * desta mudanca tem a luz recalculada quando o chunk carrega.
  */
 @EventBusSubscriber(modid = CsmpMod.ID)
 public final class LuzDosOlhos {
-    public static final int LUZ = 7; // a mesma da tocha de redstone
+    public static final int LUZ = 5; // menos que a tocha de redstone (7)
     private static final String MOD = "olho_betula";
     private static final ConcurrentLinkedQueue<Object[]> FILA = new ConcurrentLinkedQueue<>();
 

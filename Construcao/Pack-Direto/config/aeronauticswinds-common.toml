@@ -882,7 +882,7 @@
 	#How often a solar eclipse comes, against how often it was made to: 0 never, 1 as made, 2 twice as readily. One started by command is never held back.
 	# Default: 1.0
 	# Range: 0.0 ~ 10.0
-	solar_eclipse = 1.0
+	solar_eclipse = 0.0
 	#How often a great comet comes, against how often it was made to: 0 never, 1 as made, 2 twice as readily. One started by command is never held back.
 	# Default: 1.0
 	# Range: 0.0 ~ 10.0

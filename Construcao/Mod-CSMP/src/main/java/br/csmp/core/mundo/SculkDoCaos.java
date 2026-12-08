@@ -2,6 +2,7 @@ package br.csmp.core.mundo;
 
 import br.csmp.core.CsmpMod;
 import br.csmp.core.ServerCaos;
+import br.csmp.core.comando.Msg;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
@@ -11,7 +12,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -432,14 +432,14 @@ public final class SculkDoCaos {
         return true;
     }
 
-    // ------------------------------------------------------------------ comando
+    // ------------------------------------------------------------------ comando (/csmp caos sculk)
 
-    /** /csmp sculk (ver) e /csmp sculk recuar (desfaz na hora tudo o que o caos espalhou perto de quem digitou). */
+    /** ver | recuar (desfaz na hora o que o caos espalhou perto) | avancar <vezes> (adianta o tempo do sculk). */
     public static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> comando() {
         return Commands.literal("sculk")
-                .executes(ctx -> ver(ctx.getSource()))
+                .then(Commands.literal("ver").executes(ctx -> ver(ctx.getSource())))
                 .then(Commands.literal("recuar").executes(ctx -> recuarTudo(ctx.getSource())))
-                .then(Commands.literal("passo").then(Commands.argument("vezes", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 2000))
+                .then(Commands.literal("avancar").then(Commands.argument("vezes", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 2000))
                         .executes(ctx -> passos(ctx.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "vezes")))));
     }
 
@@ -450,8 +450,8 @@ public final class SculkDoCaos {
         LevelChunk chunk = mundo.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
         int aqui = chunk == null || fonte.getLevel() != mundo ? 0 : chunk.getData(REGISTRO).blocosSculk;
         int nivel = (int) NivelSculk.ler(fonte.getServer(), alvo(caos));
-        fonte.sendSuccess(() -> Component.literal("Caos " + caos + "%: o sculk do caos vai ate " + alvo(caos)
-                + " blocos por chunk. Neste chunk: " + aqui + ". Nivel geral do mundo: " + nivel + "."), false);
+        Msg.ok(fonte, "Sculk do caos com {" + caos + "%} de caos: ate {" + alvo(caos) + "} blocos por chunk."
+                + " Neste chunk: {" + aqui + "}. Nivel geral do mundo: {" + nivel + "}.", false);
         return 1;
     }
 
@@ -473,8 +473,8 @@ public final class SculkDoCaos {
                 }
             }
         }
-        fonte.sendSuccess(() -> Component.literal("Sculk do caos adiantado " + vezes + " passadas (caos " + caos + "%: "
-                + (alvo == 0 ? "abaixo de 21% ele so recua)." : "ate " + alvo + " blocos por chunk).")), true);
+        Msg.ok(fonte, "Sculk do caos adiantado {" + vezes + "} passadas ("
+                + (alvo == 0 ? "abaixo de 21% de caos ele so recua)." : "ate {" + alvo + "} blocos por chunk)."), true);
         return vezes;
     }
 
@@ -495,8 +495,8 @@ public final class SculkDoCaos {
         NivelSculk.zerar(fonte.getServer());
         ESPERA.clear();
         int n = desfeitos;
-        fonte.sendSuccess(() -> Component.literal("Sculk do caos desfeito: " + n + " blocos (chunks carregados num raio de 8)."
-                + " O nivel geral voltou a 0 e cresce de novo se o caos estiver acima de 20%."), true);
+        Msg.ok(fonte, "Sculk do caos desfeito: {" + n + "} blocos num raio de 8 chunks. O nivel geral voltou a {0}"
+                + " e cresce de novo se o caos passar de 20%.", true);
         return n;
     }
 }

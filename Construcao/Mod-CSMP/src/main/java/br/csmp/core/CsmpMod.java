@@ -42,8 +42,7 @@ public class CsmpMod {
         NeoForge.EVENT_BUS.addListener(br.csmp.core.vazio.ServerLuzes::onServerTick);
         NeoForge.EVENT_BUS.addListener(br.csmp.core.vazio.ServerLuzes::onChat);
         NeoForge.EVENT_BUS.addListener(br.csmp.core.santuario.ServerSantuario::onServerTick);
-        NeoForge.EVENT_BUS.addListener(br.csmp.core.santuario.ServerSantuario::comandos);
-        NeoForge.EVENT_BUS.addListener(br.csmp.core.mundo.MundoComandos::comandos);
+        NeoForge.EVENT_BUS.addListener(br.csmp.core.comando.CsmpComandos::registrar);
     }
 
     private static void atributos(EntityAttributeCreationEvent event) {
@@ -94,4 +93,4 @@ public class CsmpMod {
             event.accept(CsmpRegistro.ITEM_FOLHAS_CARMESIM.get());
         }
     }
-}
+}

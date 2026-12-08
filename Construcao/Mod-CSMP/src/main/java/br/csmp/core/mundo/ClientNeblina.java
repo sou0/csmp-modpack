@@ -14,16 +14,16 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
  * Nevoeiro da Floresta das Betulas. Duas partes:
  *  - tufos de nevoa de verdade ({@link NevoaParticula}) espalhados perto do chao em volta do jogador: o nevoeiro esta
  *    no mundo, entre as arvores, e fica mais cheio quanto mais para dentro da floresta;
- *  - a nevoa de distancia, estilo Silent Hill: no fundo da floresta so se ve uns 12 blocos e o ceu some no cinza.
+ *  - a nevoa de distancia, estilo Silent Hill: no fundo da floresta so se ve uns 16 blocos e o ceu some no cinza.
  *    Ela e aplicada pelo FogRendererMixin depois dos outros mods de nevoa (o Atmospherics apagava a nossa).
  * A profundidade vem do servidor ({@link NeblinaPayload}) e muda devagar aqui, sem pulos.
  */
 @EventBusSubscriber(modid = CsmpMod.ID, value = Dist.CLIENT)
 public final class ClientNeblina {
     /** Ate onde se enxerga no fundo da floresta (em blocos): as arvores alem disso somem no cinza. */
-    private static final float DISTANCIA_NO_FUNDO = 20.0F;
+    private static final float DISTANCIA_NO_FUNDO = 16.0F;
     /** Maximo de tufos de nevoa vivos ao mesmo tempo. */
-    private static final int MAXIMO_DE_TUFOS = 120;
+    private static final int MAXIMO_DE_TUFOS = 160;
     /** Distancia (em blocos) ate onde nascem tufos em volta do jogador. */
     private static final float RAIO_DOS_TUFOS = 22.0F;
 
@@ -66,7 +66,7 @@ public final class ClientNeblina {
             return;
         }
         int limite = (int) (MAXIMO_DE_TUFOS * f);
-        int porTick = 1 + (int) (2 * f);
+        int porTick = 1 + (int) (3 * f);
         var nivel = mc.level;
         var jogador = mc.player;
         for (int i = 0; i < porTick && NevoaParticula.vivos < limite; i++) {

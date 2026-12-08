@@ -21,7 +21,6 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
@@ -30,11 +29,11 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * Command blocks so para quem um admin liberar, do mesmo jeito que os cajados (StaffRestricao):
- *  - com permissao (/csmp commandblock liberar &lt;jogador&gt;): sempre tem um command block (o que estiver dentro de um
+ *  - com permissao (/csmp permissao commandblock liberar &lt;jogadores&gt;): sempre tem um command block (o que estiver dentro de um
  *    cajado tambem conta); se perder, ganha outro. Nao da para jogar no chao e nao cai na morte (volta ao renascer).
  *  - sem permissao: nao pega command block do chao, e se um entrar no inventario ele some.
  * Jogadores no criativo nao sao afetados (admins testando). Para usar com o Command Block Staff, libere tambem o
- * cajado (/csmp staff liberar).
+ * cajado (/csmp permissao cajado liberar).
  */
 @EventBusSubscriber(modid = CsmpMod.ID)
 public final class CommandBlockRestricao {
@@ -184,24 +183,26 @@ public final class CommandBlockRestricao {
         jogador.getPersistentData().remove(GUARDADOS);
     }
 
-    @SubscribeEvent
-    public static void comandos(RegisterCommandsEvent evento) {
-        evento.getDispatcher().register(Commands.literal("csmp").requires(fonte -> fonte.hasPermission(2))
-                .then(Commands.literal("commandblock")
-                        .then(Commands.literal("liberar").then(Commands.argument("jogadores", EntityArgument.players())
-                                .executes(ctx -> mudar(ctx.getSource(), EntityArgument.getPlayers(ctx, "jogadores"), true))))
-                        .then(Commands.literal("bloquear").then(Commands.argument("jogadores", EntityArgument.players())
-                                .executes(ctx -> mudar(ctx.getSource(), EntityArgument.getPlayers(ctx, "jogadores"), false))))));
+    // ------------------------------------------------------------------ /csmp permissao commandblock
+
+    public static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> comando() {
+        return Commands.literal("commandblock")
+                .then(Commands.literal("liberar").then(Commands.argument("jogadores", EntityArgument.players())
+                        .executes(ctx -> mudar(ctx.getSource(), EntityArgument.getPlayers(ctx, "jogadores"), true))))
+                .then(Commands.literal("bloquear").then(Commands.argument("jogadores", EntityArgument.players())
+                        .executes(ctx -> mudar(ctx.getSource(), EntityArgument.getPlayers(ctx, "jogadores"), false))));
     }
 
     private static int mudar(CommandSourceStack fonte, java.util.Collection<ServerPlayer> jogadores, boolean liberar) {
+        java.util.List<String> nomes = new java.util.ArrayList<>();
         for (ServerPlayer jogador : jogadores) {
             jogador.getPersistentData().putBoolean(LIBERADO, liberar);
-            String nome = jogador.getName().getString();
-            fonte.sendSuccess(() -> Component.literal(liberar
-                    ? "Command block liberado para " + nome + ". Ele sempre vai ter um no inventario."
-                    : "Command blocks bloqueados para " + nome + ". Os que ele tiver somem."), true);
+            nomes.add(jogador.getName().getString());
         }
+        String quem = String.join(", ", nomes);
+        br.csmp.core.comando.Msg.ok(fonte, liberar
+                ? "Command block liberado para {" + quem + "}. Sempre vai ter um no inventario."
+                : "Command blocks bloqueados para {" + quem + "}. Os que tiver somem.", true);
         return jogadores.size();
     }
 }
