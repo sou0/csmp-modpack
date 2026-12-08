@@ -1,5 +1,5 @@
 {
-  "versao": "2026-12-07 23:22",
+  "versao": "2026-12-07 23:34",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
   "instalador": 11,
@@ -1721,6 +1721,7 @@
     {"c": "mods/aaa_particles-neoforge-1.21.1-2.3.4.jar", "t": 5637159, "h": "d8c7edd2cc8667ceeaf8e63865733048ae75eb5c"},
     {"c": "mods/adventurers_harness-1.3-NeoForge-1.21.1.jar", "t": 1444281, "h": "08f80b4c14d444e0b54875d2b65c436714a692b0"},
     {"c": "mods/aero_cam_sync-1.4.0.jar", "t": 912011, "h": "83f89c7c1855b15f63534bcfd1ba949021caa21e"},
+    {"c": "mods/aero_player_tilt-0.3.3.jar", "t": 941015, "h": "5206bb465108fbfce42b6931f6e3c0d3284acc86"},
     {"c": "mods/aeronautics_blast_physics-0.1.0.jar", "t": 12360, "h": "57bfb23f39e3381ba7b178db3a6af0e8d3d1834b"},
     {"c": "mods/aeronautics_windsound-1.0.1.jar", "t": 10868074, "h": "61e995f867e01a074f17f33596befa11c05964ae"},
     {"c": "mods/aerowarptics-1.4.0.jar", "t": 3941786, "h": "1a154624d2e0ae73d1ad33c6a3b1b8ce4b2570b6"},
