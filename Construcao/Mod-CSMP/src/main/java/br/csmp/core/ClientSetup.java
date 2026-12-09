@@ -21,6 +21,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void blocosComDesenho(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(CsmpRegistro.SIGILO_BE.get(), br.csmp.core.santuario.SigiloRenderer::new);
+        event.registerBlockEntityRenderer(CsmpRegistro.EMISSOR_SOM_BE.get(), br.csmp.core.som.EmissorSomRenderer::new);
     }
 
     @SubscribeEvent

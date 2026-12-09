@@ -43,6 +43,7 @@
   "block.csmp.assoalho_falso": "Assoalho Falso",
   "block.csmp.pedra_falsa": "Lajota Falsa",
   "block.csmp.sigilo": "Símbolo do Ritual",
+  "block.csmp.emissor_som": "Emissor de Som",
   "block.csmp.folhas_carmesim": "Folhas Carmesim",
   "gui.csmp.ritual.titulo": "Quem volta?",
   "gui.csmp.ritual.reviver": "Reviver",

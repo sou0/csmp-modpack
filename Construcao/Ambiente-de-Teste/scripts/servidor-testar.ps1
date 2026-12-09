@@ -140,9 +140,10 @@ foreach ($passo in @(@(30, 'forcado cloudy'), @(60, 'forcado storm'), @(90, 'for
     Teste 'NPC Profeta nao sofre dano (vida continua 20)' ($r -match 'Test passed') $r.Trim()
     # Magos do CSMP (mod do Gabriel, aceitando o Ars 5.14) com o /mago remover do csmp-core, e a trava dos cajados
     $r = Cmd 'help mago'
-    Teste 'Magos: /mago tem set (colocar) e remover (tirar)' ($r -match 'mago set' -and $r -match 'mago remover') $r.Trim()
-    $r = Cmd 'help csmp staff'
-    Teste 'Cajados: /csmp staff liberar e bloquear existem' ($r -match 'staff liberar' -and $r -match 'staff bloquear') $r.Trim()
+    $r2 = Cmd 'help csmp mago'
+    Teste 'Magos: /mago set e /csmp mago liberar|remover existem' ($r -match 'mago set' -and $r2 -match 'mago liberar' -and $r2 -match 'mago remover') "$r $r2".Trim()
+    $r = Cmd 'help csmp permissao cajado'
+    Teste 'Cajados: /csmp permissao cajado liberar e bloquear existem' ($r -match 'cajado liberar' -and $r -match 'cajado bloquear') $r.Trim()
     $null = Cmd 'kill @e[type=csmp:profeta]'
     # Dimensao Vazio: gera o chao proprio e aceita a arvore preta gigante
     $null = Cmd 'execute in csmp:vazio run forceload add 0 0 95 95'
@@ -222,8 +223,8 @@ foreach ($passo in @(@(30, 'forcado cloudy'), @(60, 'forcado storm'), @(90, 'for
         @('armadilha_teia', 'minecraft:cobweb'), @('armadilha_fio', 'minecraft:tripwire_hook'))
     # geracao natural do Vazio: ruas e casas tem que aparecer sozinhas, no lugar que o plano diz
     foreach ($tipo in 'rua', 'casa') {
-        $r = Cmd "csmp vazio $tipo"
-        if ($r -match 'x=(-?\d+) z=(-?\d+)') {
+        $r = Cmd "csmp localizar vazio $tipo"
+        if ($r -match 'x (-?\d+), z (-?\d+)') {
             $vx = [int]$Matches[1]; $vz = [int]$Matches[2]
             $null = Cmd "execute in csmp:vazio run forceload add $($vx - 16) $($vz - 16) $($vx + 16) $($vz + 16)"
             for ($t = 0; $t -lt 40; $t++) {
@@ -263,13 +264,13 @@ foreach ($passo in @(@(30, 'forcado cloudy'), @(60, 'forcado storm'), @(90, 'for
     Teste 'Estatua do overworld (cemiterio) e colocada' ($r -match 'Placed') $r.Trim()
     $r = Cmd 'execute in minecraft:overworld positioned 208 64 208 positioned over world_surface if entity @e[type=csmp:estatua,distance=..4,nbt={Partes:0}]'
     Teste 'Estatua do overworld nasce quebrada (sem partes)' ($r -match 'Test passed') $r.Trim()
-    $r = Cmd 'csmp rituais estado'
+    $r = Cmd 'csmp ritual estado'
     Teste 'Rituais comecam escondidos (so admin revela)' ($r -match 'escondidos') $r.Trim()
-    $r = Cmd 'csmp rituais revelar'
+    $r = Cmd 'csmp ritual revelar'
     Teste 'Admin revela os rituais' ($r -match 'Rituais revelados') $r.Trim()
     # um pedaco de arvore solto no ar, que a troca nao pode deixar sobrando em nenhum dos lados
     $null = Cmd 'execute in minecraft:overworld positioned 211 64 211 positioned over world_surface run setblock ~ ~20 ~ minecraft:cherry_log'
-    $r = Cmd 'csmp santuario trocar 208 208'
+    $r = Cmd 'csmp ritual trocar 208 208'
     Teste 'Ritual de troca inicia (acha a base nas duas dimensoes)' ($r -match 'Ritual iniciado') $r.Trim()
     Start-Sleep -Seconds 9
     $r = Cmd 'execute in minecraft:overworld run fill 209 -60 208 212 200 208 minecraft:glass replace minecraft:polished_blackstone'
@@ -280,8 +281,8 @@ foreach ($passo in @(@(30, 'forcado cloudy'), @(60, 'forcado storm'), @(90, 'for
     $r2 = Cmd 'execute in csmp:vazio run fill 207 0 207 215 100 215 minecraft:glass replace minecraft:cherry_log'
     Teste 'Troca: nao sobra pedaco de arvore voando' (-not ("$r $r2" -match 'Successfully filled')) "$r $r2".Trim()
     # --- Floresta das Betulas Indocis: gera de verdade no overworld, com bioma, estatua e olhos nas betulas
-    $r = Cmd 'csmp bosque'
-    if ($r -match 'x=(-?\d+) z=(-?\d+)') {
+    $r = Cmd 'csmp localizar bosque'
+    if ($r -match 'x (-?\d+), z (-?\d+)') {
         $bx = [int]$Matches[1]; $bz = [int]$Matches[2]
         Teste "Comando /csmp bosque informa o centro ($bx, $bz)" $true $r.Trim()
         $null = Cmd "execute in minecraft:overworld run forceload add $($bx - 48) $($bz - 48) $($bx + 47) $($bz + 47)"
@@ -300,9 +301,9 @@ foreach ($passo in @(@(30, 'forcado cloudy'), @(60, 'forcado storm'), @(90, 'for
         $hy = 80; if ($r -match 'data: (-?\d+)') { $hy = [int]$Matches[1] }
         $null = Cmd 'kill @e[type=minecraft:marker,tag=csmp_sonda]'
         # estatua completa (pelo comando de teste) -> sigilo do Vazio no mesmo X/Z com o farol aceso
-        $r = Cmd "execute in minecraft:overworld positioned $bx $hy $bz run csmp estatua completar" 8000
-        Teste 'Estatua: /csmp estatua completar monta a estatua do centro' ($r -match 'Estatua completa') $r.Trim()
-        if ($r -match 'ligado a ela: x=(-?\d+) z=(-?\d+)') {
+        $r = Cmd "execute in minecraft:overworld positioned $bx $hy $bz run csmp ritual completar" 8000
+        Teste 'Estatua: /csmp ritual completar monta a estatua do centro' ($r -match 'Estatua completa') $r.Trim()
+        if ($r -match 'ligado a ela: x (-?\d+), z (-?\d+)') {
             $sx = [int]$Matches[1]; $sz = [int]$Matches[2]
             $null = Cmd "execute in csmp:vazio run forceload add $($sx - 8) $($sz - 8) $($sx + 8) $($sz + 8)"
             Start-Sleep -Seconds 6
@@ -344,13 +345,13 @@ foreach ($passo in @(@(30, 'forcado cloudy'), @(60, 'forcado storm'), @(90, 'for
     $null = Cmd 'execute in minecraft:overworld run setblock 24 200 24 minecraft:sculk'
     $null = Cmd 'execute in minecraft:overworld run setblock 24 201 24 minecraft:air'
     $null = Cmd 'function csmp_caos:admin/definir {valor:100}'
-    $null = Cmd 'execute in minecraft:overworld positioned 24 201 24 run csmp sculk passo 300' 6000
-    $r = Cmd 'execute in minecraft:overworld positioned 24 201 24 run csmp sculk'
+    $null = Cmd 'execute in minecraft:overworld positioned 24 201 24 run csmp caos sculk avancar 300' 6000
+    $r = Cmd 'execute in minecraft:overworld positioned 24 201 24 run csmp caos sculk ver'
     $cresceu = if ($r -match 'Neste chunk: (\d+)') { [int]$Matches[1] } else { 0 }
     Teste "Sculk do caos cresce com o caos em 100% ($cresceu blocos no chunk do sculk)" ($cresceu -ge 20) $r.Trim()
     $null = Cmd 'function csmp_caos:admin/definir {valor:0}'
-    $null = Cmd 'execute in minecraft:overworld positioned 24 201 24 run csmp sculk passo 600' 6000
-    $r = Cmd 'execute in minecraft:overworld positioned 24 201 24 run csmp sculk'
+    $null = Cmd 'execute in minecraft:overworld positioned 24 201 24 run csmp caos sculk avancar 600' 6000
+    $r = Cmd 'execute in minecraft:overworld positioned 24 201 24 run csmp caos sculk ver'
     Teste 'Sculk do caos recua com o caos em 0%' ($r -match 'Neste chunk: 0\.') $r.Trim()
     # sobra so o sculk da semente; e a grama de cima voltou onde o sculk recuou
     $r = Cmd 'execute in minecraft:overworld run fill 0 200 0 47 200 47 minecraft:grass_block replace minecraft:sculk'
@@ -363,7 +364,7 @@ foreach ($passo in @(@(30, 'forcado cloudy'), @(60, 'forcado storm'), @(90, 'for
     $null = Cmd 'execute in minecraft:overworld run fill 192 200 192 239 200 239 minecraft:grass_block'
     $null = Cmd 'execute in minecraft:overworld run fill 192 201 192 239 201 239 minecraft:air'
     $null = Cmd 'function csmp_caos:admin/definir {valor:100}'
-    $null = Cmd 'execute in minecraft:overworld positioned 216 201 216 run csmp sculk passo 300' 6000
+    $null = Cmd 'execute in minecraft:overworld positioned 216 201 216 run csmp caos sculk avancar 300' 6000
     $r = Cmd 'execute in minecraft:overworld run fill 192 200 192 239 200 239 minecraft:sculk_catalyst replace minecraft:sculk'
     $null = Cmd 'execute in minecraft:overworld run fill 192 200 192 239 200 239 minecraft:sculk replace minecraft:sculk_catalyst'
     $focos = if ($r -match 'filled (\d+) block') { [int]$Matches[1] } else { 0 }
@@ -371,13 +372,13 @@ foreach ($passo in @(@(30, 'forcado cloudy'), @(60, 'forcado storm'), @(90, 'for
     # Nivel geral: um lugar novo, com o nivel do mundo ja alto, alcanca em poucas passadas
     $null = Cmd 'execute in minecraft:overworld run forceload add 592 592 639 639'
     $null = Cmd 'execute in minecraft:overworld run fill 592 200 592 639 200 639 minecraft:grass_block'
-    $null = Cmd 'execute in minecraft:overworld positioned 616 201 616 run csmp sculk passo 10' 6000
+    $null = Cmd 'execute in minecraft:overworld positioned 616 201 616 run csmp caos sculk avancar 10' 6000
     $r = Cmd 'execute in minecraft:overworld run fill 592 200 592 639 200 639 minecraft:sculk_catalyst replace minecraft:sculk'
     $alcancou = if ($r -match 'filled (\d+) block') { [int]$Matches[1] } else { 0 }
     Teste "Sculk do caos: lugar novo alcanca o nivel geral ($alcancou blocos em 10 passadas)" ($alcancou -ge 150) $r.Trim()
     $null = Cmd 'execute in minecraft:overworld run forceload remove 592 592 639 639'
     $null = Cmd 'function csmp_caos:admin/definir {valor:0}'
-    $null = Cmd 'execute in minecraft:overworld positioned 216 201 216 run csmp sculk passo 800' 8000
+    $null = Cmd 'execute in minecraft:overworld positioned 216 201 216 run csmp caos sculk avancar 800' 8000
     $r = Cmd 'execute in minecraft:overworld run fill 192 200 192 239 200 239 minecraft:grass_block replace minecraft:sculk'
     Teste 'Sculk do caos (focos) recua todo com o caos em 0%' (-not ($r -match 'filled [1-9]')) $r.Trim()
     $null = Cmd 'execute in minecraft:overworld run forceload remove 192 192 239 239'
@@ -387,19 +388,34 @@ foreach ($passo in @(@(30, 'forcado cloudy'), @(60, 'forcado storm'), @(90, 'for
     $null = Cmd 'execute in minecraft:overworld run fill 322 102 322 349 108 349 minecraft:air'
     $null = Cmd 'execute in minecraft:overworld run setblock 335 101 335 minecraft:sculk'
     $null = Cmd 'function csmp_caos:admin/definir {valor:100}'
-    $null = Cmd 'execute in minecraft:overworld positioned 335 103 335 run csmp sculk passo 300' 6000
+    $null = Cmd 'execute in minecraft:overworld positioned 335 103 335 run csmp caos sculk avancar 300' 6000
     $r = Cmd 'execute in minecraft:overworld run fill 321 101 321 350 109 350 minecraft:sculk_catalyst replace minecraft:sculk'
     $null = Cmd 'execute in minecraft:overworld run fill 321 101 321 350 109 350 minecraft:sculk replace minecraft:sculk_catalyst'
     $caverna = if ($r -match 'filled (\d+) block') { [int]$Matches[1] } else { 0 }
     Teste "Sculk do caos cresce dentro de caverna a partir do sculk de la ($caverna blocos)" ($caverna -ge 20) $r.Trim()
     $null = Cmd 'function csmp_caos:admin/definir {valor:0}'
-    $null = Cmd 'execute in minecraft:overworld positioned 335 103 335 run csmp sculk passo 800' 8000
+    $null = Cmd 'execute in minecraft:overworld positioned 335 103 335 run csmp caos sculk avancar 800' 8000
     $r = Cmd 'execute in minecraft:overworld run fill 321 101 321 350 109 350 minecraft:stone replace minecraft:sculk'
     Teste 'Sculk do caos (caverna) recua e sobra so o sculk original' ($r -match 'filled 1 block') $r.Trim()
     $null = Cmd 'execute in minecraft:overworld run forceload remove 320 320 351 351'
     # Command block liberado por admin: o comando existe (sem ninguem online so avisa que nao achou jogador)
-    $r = Cmd 'csmp commandblock liberar @a'
-    Teste 'Comando /csmp commandblock liberar existe' ($r -match 'No player was found|Nenhum jogador') $r.Trim()
+    # --- Emissor de Som: so OP ve; a redstone liga e desliga o bloco (o som em si so da para ouvir no jogo)
+    $null = Cmd 'execute in minecraft:overworld run forceload add 640 640 655 655'
+    $null = Cmd 'execute in minecraft:overworld run setblock 648 220 648 csmp:emissor_som'
+    $r = Cmd 'execute in minecraft:overworld run data get block 648 220 648 id'
+    Teste 'Emissor de Som e colocado (com a entidade do bloco)' ($r -match 'csmp:emissor_som') $r.Trim()
+    $null = Cmd 'execute in minecraft:overworld run setblock 649 220 648 minecraft:redstone_block'
+    Start-Sleep -Seconds 1
+    $r = Cmd 'execute in minecraft:overworld if block 648 220 648 csmp:emissor_som[powered=true]'
+    Teste 'Emissor de Som liga com redstone' ($r -match 'Test passed') $r.Trim()
+    $null = Cmd 'execute in minecraft:overworld run setblock 649 220 648 minecraft:air'
+    Start-Sleep -Seconds 1
+    $r = Cmd 'execute in minecraft:overworld if block 648 220 648 csmp:emissor_som[powered=false]'
+    Teste 'Emissor de Som desliga quando a redstone some' ($r -match 'Test passed') $r.Trim()
+    $null = Cmd 'execute in minecraft:overworld run setblock 648 220 648 minecraft:air'
+    $null = Cmd 'execute in minecraft:overworld run forceload remove 640 640 655 655'
+    $r = Cmd 'csmp permissao commandblock liberar @a'
+    Teste 'Comando /csmp permissao commandblock liberar existe' ($r -match 'No player was found|Nenhum jogador') $r.Trim()
 # Persistencia: grava 42, desliga, religa o MESMO mundo e confere se o caos continua 42
     $null = Cmd 'function csmp_caos:admin/definir {valor:42}'
     $null = Cmd 'function csmp_caos:admin/config_ganho {valor:7}'

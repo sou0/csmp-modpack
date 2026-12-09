@@ -150,6 +150,27 @@ public final class CsmpRegistro {
                     .mapColor(MapColor.CRIMSON_STEM)));
     public static final DeferredItem<BlockItem> ITEM_FOLHAS_CARMESIM = ITENS.registerSimpleBlockItem(FOLHAS_CARMESIM);
 
+    /** Emissor de Som: toca audios (enviados por um OP) quando a redstone liga. So OP ve, edita, coloca e quebra. */
+    public static final DeferredBlock<br.csmp.core.som.EmissorSomBlock> EMISSOR_SOM = BLOCOS.register("emissor_som",
+            () -> new br.csmp.core.som.EmissorSomBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.NONE)
+                    .strength(-1.0F, 3600000.0F)
+                    .noCollission()
+                    .noOcclusion()
+                    .sound(SoundType.EMPTY)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                    .isRedstoneConductor((estado, mundo, pos) -> false)
+                    .isSuffocating((estado, mundo, pos) -> false)
+                    .isViewBlocking((estado, mundo, pos) -> false)
+                    .noLootTable()));
+    public static final DeferredItem<net.minecraft.world.item.GameMasterBlockItem> ITEM_EMISSOR_SOM = ITENS.register("emissor_som",
+            () -> new net.minecraft.world.item.GameMasterBlockItem(EMISSOR_SOM.get(),
+                    new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>,
+            net.minecraft.world.level.block.entity.BlockEntityType<br.csmp.core.som.EmissorSomBE>> EMISSOR_SOM_BE =
+            BLOCOS_ENTIDADE.register("emissor_som", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                    .of(br.csmp.core.som.EmissorSomBE::new, EMISSOR_SOM.get()).build(null));
+
     /** Minerio sculk: carrega o artefato (so o item por enquanto; nasce nas cavernas com sculk). */
     public static final DeferredBlock<Block> MINERIO_SCULK = BLOCOS.registerSimpleBlock("minerio_sculk",
             BlockBehaviour.Properties.of()

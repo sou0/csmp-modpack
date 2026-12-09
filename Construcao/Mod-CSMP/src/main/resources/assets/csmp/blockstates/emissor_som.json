@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "csmp:block/emissor_som"
+    },
+    "powered=true": {
+      "model": "csmp:block/emissor_som_ligado"
+    }
+  }
+}

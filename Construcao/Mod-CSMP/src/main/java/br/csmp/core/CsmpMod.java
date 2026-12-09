@@ -86,6 +86,10 @@ public class CsmpMod {
             event.accept(CsmpRegistro.REMOVEDOR.get());
             event.accept(CsmpRegistro.VENDA.get());
         }
+        if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS && event.hasPermissions()) {
+            // so aparece no criativo de quem e OP
+            event.accept(CsmpRegistro.ITEM_EMISSOR_SOM.get());
+        }
         if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(CsmpRegistro.ITEM_TRONCO_NEGRO.get());
             event.accept(CsmpRegistro.ITEM_FOLHAS_NEGRAS.get());

@@ -43,6 +43,7 @@
   "block.csmp.assoalho_falso": "False Floorboards",
   "block.csmp.pedra_falsa": "False Stone Tile",
   "block.csmp.sigilo": "Ritual Sigil",
+  "block.csmp.emissor_som": "Sound Emitter",
   "block.csmp.folhas_carmesim": "Crimson Leaves",
   "gui.csmp.ritual.titulo": "Who returns?",
   "gui.csmp.ritual.reviver": "Revive",

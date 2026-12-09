@@ -35,5 +35,6 @@ public final class CsmpNetwork {
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientMusicaCaos.finale(payload.ligado())));
         registrar.playToClient(br.csmp.core.fala.FalaPayload.TYPE, br.csmp.core.fala.FalaPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> br.csmp.core.fala.Dialogo.receber(payload.voz(), payload.texto())));
+        br.csmp.core.som.SomPayloads.registrar(registrar);
     }
 }
