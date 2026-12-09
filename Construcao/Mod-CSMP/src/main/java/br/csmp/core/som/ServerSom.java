@@ -140,6 +140,20 @@ public final class ServerSom {
         return a.ligado || (a.inicio >= 0 && agora - a.inicio < TEMPO_VIVO);
     }
 
+    /**
+     * Manda o pacote so se o jogo do jogador conhece esse canal. O registro e opcional (quem tem o mod antigo ou
+     * nao tem o mod entra mesmo assim) e mandar para quem nao tem derrubava o servidor inteiro.
+     */
+    private static void enviar(ServerPlayer p, net.minecraft.network.protocol.common.custom.CustomPacketPayload payload) {
+        try {
+            if (p.connection != null && p.connection.hasChannel(payload)) {
+                PacketDistributor.sendToPlayer(p, payload);
+            }
+        } catch (UnsupportedOperationException e) {
+            // o jogador perdeu o canal no meio do caminho: nao e motivo para derrubar o servidor
+        }
+    }
+
     private static void esquecer(Ativo a) {
         ATIVOS.remove(a.id);
         MinecraftServer servidor = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
@@ -149,7 +163,7 @@ public final class ServerSom {
         for (UUID u : a.enviados) {
             ServerPlayer p = servidor.getPlayerList().getPlayer(u);
             if (p != null) {
-                PacketDistributor.sendToPlayer(p, new SomPayloads.Remover(a.id));
+                enviar(p, new SomPayloads.Remover(a.id));
             }
         }
         a.enviados.clear();
@@ -183,12 +197,12 @@ public final class ServerSom {
                 if (estado == null) {
                     estado = estado(a);
                 }
-                PacketDistributor.sendToPlayer(p, estado);
+                enviar(p, estado);
                 a.enviados.add(p.getUUID());
             } else if (perto && mexeu) {
-                PacketDistributor.sendToPlayer(p, new SomPayloads.Posicao(a.id, a.pos));
+                enviar(p, new SomPayloads.Posicao(a.id, a.pos));
             } else if (!perto && tem && (tudo || !temSom || d2 > (alcance + FOLGA) * (alcance + FOLGA))) {
-                PacketDistributor.sendToPlayer(p, new SomPayloads.Remover(a.id));
+                enviar(p, new SomPayloads.Remover(a.id));
                 a.enviados.remove(p.getUUID());
             }
         }
@@ -233,7 +247,7 @@ public final class ServerSom {
         for (UUID u : a.enviados) {
             ServerPlayer p = servidor.getPlayerList().getPlayer(u);
             if (p != null) {
-                PacketDistributor.sendToPlayer(p, new SomPayloads.Remover(a.id));
+                enviar(p, new SomPayloads.Remover(a.id));
             }
         }
         a.enviados.clear();
@@ -381,7 +395,7 @@ public final class ServerSom {
     }
 
     private static void responder(ServerPlayer jogador, int envio, String arquivo, String erro) {
-        PacketDistributor.sendToPlayer(jogador, new SomPayloads.Enviado(envio, arquivo, erro));
+        enviar(jogador, new SomPayloads.Enviado(envio, arquivo, erro));
     }
 
     public static void pedir(ServerPlayer jogador, String arquivo) {
@@ -413,7 +427,7 @@ public final class ServerSom {
         for (int i = 0; i < total; i++) {
             int de = i * SomPayloads.PARTE_DESCIDA;
             byte[] parte = Arrays.copyOfRange(dados, de, Math.min(dados.length, de + SomPayloads.PARTE_DESCIDA));
-            PacketDistributor.sendToPlayer(jogador, new SomPayloads.ArquivoParte(arquivo, i, total, parte));
+            enviar(jogador, new SomPayloads.ArquivoParte(arquivo, i, total, parte));
         }
     }
 }
