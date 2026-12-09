@@ -32,6 +32,38 @@ public final class AudioDecodificado {
         return pcm.length / 2.0D / taxa;
     }
 
+    private float[] picos;
+
+    /** Onda resumida para o editor: 1024 picos (0..1), calculados uma vez. */
+    synchronized float[] picos() {
+        if (picos == null) {
+            int n = 1024;
+            float[] p = new float[n];
+            int total = pcm.length / 2;
+            float max = 1.0F;
+            for (int i = 0; i < n; i++) {
+                int de = (int) ((long) total * i / n);
+                int ate = (int) ((long) total * (i + 1) / n);
+                int pico = 0;
+                // nao precisa de toda amostra para achar o pico de um pedaco
+                int passo = Math.max(1, (ate - de) / 256);
+                for (int s = de; s < ate; s += passo) {
+                    int v = Math.abs((short) ((pcm[s * 2] & 0xFF) | (pcm[s * 2 + 1] << 8)));
+                    if (v > pico) {
+                        pico = v;
+                    }
+                }
+                p[i] = pico;
+                max = Math.max(max, pico);
+            }
+            for (int i = 0; i < n; i++) {
+                p[i] /= max;
+            }
+            picos = p;
+        }
+        return picos;
+    }
+
     public static AudioDecodificado de(byte[] dados) throws IOException {
         String tipo = ServerSom.tipo(dados);
         if (tipo == null) {

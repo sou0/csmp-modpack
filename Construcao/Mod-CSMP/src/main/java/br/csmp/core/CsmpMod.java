@@ -34,6 +34,8 @@ public class CsmpMod {
         modBus.addListener(CsmpMod::posicoesDeSpawn);
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) ->
                 e.enqueueWork(br.csmp.core.mundo.LuzDosOlhos::aplicar));
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) ->
+                e.enqueueWork(br.csmp.core.som.SomCompat::registrarCreate));
         NeoForge.EVENT_BUS.addListener(ServerCaos::onServerTick);
         NeoForge.EVENT_BUS.addListener(ServerCaos::onLogin);
         NeoForge.EVENT_BUS.addListener(ServerCaos::onRenascer);

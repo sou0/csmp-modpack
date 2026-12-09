@@ -408,6 +408,17 @@ foreach ($passo in @(@(30, 'forcado cloudy'), @(60, 'forcado storm'), @(90, 'for
     Start-Sleep -Seconds 1
     $r = Cmd 'execute in minecraft:overworld if block 648 220 648 csmp:emissor_som[powered=true]'
     Teste 'Emissor de Som liga com redstone' ($r -match 'Test passed') $r.Trim()
+    # sincronia: guarda um id fixo e o tick em que ligou (quem chega depois ouve do ponto certo)
+    $r = Cmd 'execute in minecraft:overworld run data get block 648 220 648 inicio'
+    Teste 'Emissor de Som guarda quando ligou (sincronia)' ($r -match 'has the following block data: [1-9][0-9]*L') $r.Trim()
+    $r = Cmd 'execute in minecraft:overworld run data get block 648 220 648 emissor'
+    Teste 'Emissor de Som tem id fixo (acompanha Create/Sable)' ($r -match 'I; ?-?[0-9]') $r.Trim()
+    # faixa com zona de tamanhos diferentes em X, Y e Z e corte (o bloco limpa valores fora do limite)
+    $null = Cmd 'execute in minecraft:overworld run data merge block 648 220 648 {faixas:[{id:1,nome:"teste",corteInicio:2.5f,corteFim:9.0f,pararAoDesligar:0b,zonas:[{dx:3.0f,rx:40.0f,ry:5.0f,rz:90000.0f,cheio:0.5f}]}]}'
+    $r = Cmd 'execute in minecraft:overworld run data get block 648 220 648 faixas[0].zonas[0]'
+    Teste 'Emissor de Som: zona com X, Y e Z separados' (($r -match 'ry: 5\.0f') -and ($r -match 'rx: 40\.0f') -and ($r -match 'rz: 30000\.0f')) $r.Trim()
+    $r = Cmd 'execute in minecraft:overworld run data get block 648 220 648 faixas[0]'
+    Teste 'Emissor de Som: corte e parar ao desligar salvos' (($r -match 'corteInicio: 2\.5f') -and ($r -match 'corteFim: 9\.0f') -and ($r -match 'pararAoDesligar: 0b')) $r.Trim()
     $null = Cmd 'execute in minecraft:overworld run setblock 649 220 648 minecraft:air'
     Start-Sleep -Seconds 1
     $r = Cmd 'execute in minecraft:overworld if block 648 220 648 csmp:emissor_som[powered=false]'

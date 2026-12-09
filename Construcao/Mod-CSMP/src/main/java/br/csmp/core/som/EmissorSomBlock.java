@@ -107,16 +107,17 @@ public class EmissorSomBlock extends BaseEntityBlock implements GameMasterBlock 
         if (sinal != estado.getValue(LIGADO)) {
             mundo.setBlock(pos, estado.setValue(LIGADO, sinal), Block.UPDATE_CLIENTS);
             if (mundo.getBlockEntity(pos) instanceof EmissorSomBE emissor) {
-                ServerSom.disparar((ServerLevel) mundo, pos, sinal, emissor.alcanceMaximo());
+                emissor.redstone(sinal);
             }
         }
     }
 
     @Override
     protected void onRemove(BlockState estado, Level mundo, BlockPos pos, BlockState novo, boolean movido) {
-        if (!estado.is(novo.getBlock()) && mundo instanceof ServerLevel servidor
+        // movido = o Create (ou outro mod) levou o bloco junto: o som continua e acompanha
+        if (!estado.is(novo.getBlock()) && !movido && mundo instanceof ServerLevel
                 && mundo.getBlockEntity(pos) instanceof EmissorSomBE emissor) {
-            ServerSom.disparar(servidor, pos, false, emissor.alcanceMaximo());
+            ServerSom.removido(emissor.id());
         }
         super.onRemove(estado, mundo, pos, novo, movido);
     }

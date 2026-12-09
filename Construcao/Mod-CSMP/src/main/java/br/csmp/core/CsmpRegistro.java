@@ -154,11 +154,11 @@ public final class CsmpRegistro {
     public static final DeferredBlock<br.csmp.core.som.EmissorSomBlock> EMISSOR_SOM = BLOCOS.register("emissor_som",
             () -> new br.csmp.core.som.EmissorSomBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.NONE)
-                    .strength(-1.0F, 3600000.0F)
+                    // nao e -1 (inquebravel): o Create nao carrega blocos assim em elevadores e contraptions
+                    .strength(50.0F, 3600000.0F)
                     .noCollission()
                     .noOcclusion()
                     .sound(SoundType.EMPTY)
-                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
                     .isRedstoneConductor((estado, mundo, pos) -> false)
                     .isSuffocating((estado, mundo, pos) -> false)
                     .isViewBlocking((estado, mundo, pos) -> false)

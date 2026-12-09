@@ -3,6 +3,7 @@ package br.csmp.core.som;
 import br.csmp.core.CsmpRegistro;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -12,60 +13,87 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Guarda os pontos de som do Emissor. Vai inteiro para o cliente (ele precisa saber o que tocar e desenhar). */
+/**
+ * Dados do Emissor de Som: as faixas, um id fixo (vai junto quando o Create ou o Sable movem o bloco) e o tick do
+ * jogo em que a redstone ligou pela ultima vez (e dele que sai a sincronia: todo mundo calcula a mesma posicao).
+ */
 public class EmissorSomBE extends BlockEntity {
-    private final List<SomPonto> pontos = new ArrayList<>();
+    private final List<SomFaixa> faixas = new ArrayList<>();
+    private UUID id;
+    private long inicio = -1L;
 
     public EmissorSomBE(BlockPos pos, BlockState estado) {
         super(CsmpRegistro.EMISSOR_SOM_BE.get(), pos, estado);
     }
 
-    /** Copia dos pontos (quem mexe na copia nao muda o bloco). */
-    public List<SomPonto> pontos() {
-        List<SomPonto> copia = new ArrayList<>(pontos.size());
-        for (SomPonto p : pontos) {
-            copia.add(p.copia());
+    public UUID id() {
+        if (id == null) {
+            id = UUID.randomUUID();
+            setChanged();
         }
-        return copia;
+        return id;
+    }
+
+    /** Id ja conhecido (no cliente nao inventa um: espera o do servidor). */
+    public UUID idSalvo() {
+        return id;
+    }
+
+    public List<SomFaixa> faixas() {
+        return SomFaixa.copiar(faixas);
+    }
+
+    public long inicio() {
+        return inicio;
     }
 
     public boolean ligado() {
         return getBlockState().hasProperty(EmissorSomBlock.LIGADO) && getBlockState().getValue(EmissorSomBlock.LIGADO);
     }
 
-    /** Maior distancia em que alguem ainda ouve algum ponto (contando o deslocamento do ponto). */
-    public float alcanceMaximo() {
-        float max = 0.0F;
-        for (SomPonto p : pontos) {
-            float desloc = (float) Math.sqrt(p.dx * p.dx + p.dy * p.dy + p.dz * p.dz);
-            max = Math.max(max, p.alcance + desloc);
+    /** Servidor: troca as faixas (ja validadas) e avisa todo mundo. */
+    public void definir(List<SomFaixa> novas) {
+        faixas.clear();
+        for (int i = 0; i < novas.size() && i < SomFaixa.MAX_FAIXAS; i++) {
+            faixas.add(novas.get(i).copia().limitar());
         }
-        return max;
+        SomFaixa.garantirIds(faixas);
+        mudou();
     }
 
-    /** Servidor: troca os pontos (ja validados) e avisa os clientes. */
-    public void definir(List<SomPonto> novos) {
-        pontos.clear();
-        for (int i = 0; i < novos.size() && i < SomPonto.MAX_PONTOS; i++) {
-            pontos.add(novos.get(i).copia().limitar());
+    /** Servidor: a redstone mudou (o estado do bloco ja foi trocado). */
+    void redstone(boolean ligou) {
+        if (ligou && level != null) {
+            inicio = level.getGameTime();
         }
+        mudou();
+    }
+
+    private void mudou() {
         setChanged();
-        if (level != null) {
+        if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+            ServerSom.atualizar(this);
         }
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registros) {
         super.saveAdditional(tag, registros);
-        tag.put("pontos", SomPonto.salvarLista(pontos));
+        tag.putUUID("emissor", id());
+        tag.putLong("inicio", inicio);
+        tag.put("faixas", SomFaixa.salvarLista(faixas));
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registros) {
         super.loadAdditional(tag, registros);
-        pontos.clear();
-        pontos.addAll(SomPonto.lerLista(tag, "pontos"));
+        if (tag.hasUUID("emissor")) {
+            id = tag.getUUID("emissor");
+        }
+        inicio = tag.contains("inicio") ? tag.getLong("inicio") : -1L;
+        faixas.clear();
+        faixas.addAll(SomFaixa.lerLista(tag));
     }
 
     @Override
@@ -83,8 +111,21 @@ public class EmissorSomBE extends BlockEntity {
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level != null && level.isClientSide) {
+        if (level == null) {
+            return;
+        }
+        if (level.isClientSide) {
             ClientSom.registrar(this);
+        } else {
+            ServerSom.atualizar(this);
+        }
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        if (level != null && !level.isClientSide && id != null) {
+            ServerSom.descarregou(id, level.getGameTime());
         }
     }
 

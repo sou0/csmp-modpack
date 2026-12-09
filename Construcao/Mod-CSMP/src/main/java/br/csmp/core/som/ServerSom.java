@@ -1,5 +1,6 @@
 package br.csmp.core.som;
 
+import br.csmp.core.CsmpMod;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -7,23 +8,45 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Lado do servidor do Emissor de Som. Os audios ficam em {@code <mundo>/csmp_sons/<sha1>.<ext>}: o nome e o hash do
- * conteudo, entao o mesmo arquivo enviado duas vezes vira um so, e o cliente sabe se o cache dele esta certo.
+ * Lado do servidor do Emissor de Som.
+ * <ul>
+ *   <li><b>Sincronia:</b> guarda cada emissor que pode estar tocando ({@link Ativo}) e manda o estado completo para
+ *       quem entra no alcance. O cliente calcula a posicao na musica pelo relogio do jogo, entao quem chega no meio
+ *       ouve o meio, igual a quem ja estava la.</li>
+ *   <li><b>Movimento:</b> bloco num elevador/contraption do Create ({@link SomCompat}) ou numa nave do Sable: a
+ *       posicao e atualizada e reenviada.</li>
+ *   <li><b>Audios:</b> ficam em {@code <mundo>/csmp_sons/<sha1>.<ext>} (o nome e o hash do conteudo).</li>
+ * </ul>
  */
+@EventBusSubscriber(modid = CsmpMod.ID)
 public final class ServerSom {
     private ServerSom() {}
 
@@ -32,6 +55,222 @@ public final class ServerSom {
     public static final int MAX_BYTES = 12 * 1024 * 1024;
     private static final Pattern ID = Pattern.compile("[0-9a-f]{40}\\.(ogg|mp3|wav)");
     private static final long INTERVALO_PEDIDO_MS = 20_000L;
+    /** Depois de ligar, por quanto tempo o servidor ainda lembra do emissor fora do mundo (som de uma vez longo). */
+    private static final long TEMPO_VIVO = 20L * 60 * 30;
+    /** Folga alem do alcance antes de esquecer quem se afastou (evita ficar mandando e tirando na borda). */
+    private static final double FOLGA = 48.0D;
+
+    // ================= sincronia =================
+
+    private static final class Ativo {
+        final UUID id;
+        ResourceKey<Level> dim;
+        /** Onde o bloco esta no mundo; null enquanto esta andando num contraption. */
+        BlockPos bloco;
+        Vec3 pos = Vec3.ZERO;
+        boolean noMundo;
+        List<SomFaixa> faixas = List.of();
+        boolean ligado;
+        long inicio = -1L;
+        long vistoAndando;
+        final Set<UUID> enviados = new HashSet<>();
+        Vec3 posEnviada;
+
+        Ativo(UUID id) {
+            this.id = id;
+        }
+    }
+
+    private static final Map<UUID, Ativo> ATIVOS = new HashMap<>();
+    private static int relogio;
+
+    /** O bloco carregou ou mudou (edicao, redstone). */
+    static void atualizar(EmissorSomBE emissor) {
+        if (!(emissor.getLevel() instanceof ServerLevel mundo)) {
+            return;
+        }
+        Ativo a = ATIVOS.computeIfAbsent(emissor.id(), Ativo::new);
+        a.dim = mundo.dimension();
+        a.bloco = emissor.getBlockPos();
+        a.noMundo = true;
+        a.pos = SomCompat.projetar(mundo, Vec3.atCenterOf(a.bloco));
+        a.faixas = emissor.faixas();
+        a.ligado = emissor.ligado();
+        a.inicio = emissor.inicio();
+        sincronizar(mundo, a, true);
+    }
+
+    static void descarregou(UUID id, long agora) {
+        Ativo a = ATIVOS.get(id);
+        if (a != null) {
+            a.noMundo = false;
+            if (!vivo(a, agora)) {
+                esquecer(a);
+            }
+        }
+    }
+
+    static void removido(UUID id) {
+        Ativo a = ATIVOS.get(id);
+        if (a != null) {
+            esquecer(a);
+        }
+    }
+
+    /** O Create esta levando o bloco: posicao nova (no mundo). Os dados vem do bloco guardado no contraption. */
+    static void andou(ServerLevel mundo, UUID id, CompoundTag dados, BlockState estado, Vec3 pos) {
+        Ativo a = ATIVOS.get(id);
+        if (a == null) {
+            a = new Ativo(id);
+            a.faixas = SomFaixa.lerLista(dados);
+            a.inicio = dados.contains("inicio") ? dados.getLong("inicio") : -1L;
+            ATIVOS.put(id, a);
+        }
+        a.dim = mundo.dimension();
+        a.bloco = null;
+        a.noMundo = false;
+        a.pos = SomCompat.projetar(mundo, pos);
+        a.vistoAndando = mundo.getGameTime();
+        if (estado != null && estado.hasProperty(EmissorSomBlock.LIGADO)) {
+            a.ligado = estado.getValue(EmissorSomBlock.LIGADO);
+        }
+    }
+
+    private static boolean vivo(Ativo a, long agora) {
+        return a.ligado || (a.inicio >= 0 && agora - a.inicio < TEMPO_VIVO);
+    }
+
+    private static void esquecer(Ativo a) {
+        ATIVOS.remove(a.id);
+        MinecraftServer servidor = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (servidor == null) {
+            return;
+        }
+        for (UUID u : a.enviados) {
+            ServerPlayer p = servidor.getPlayerList().getPlayer(u);
+            if (p != null) {
+                PacketDistributor.sendToPlayer(p, new SomPayloads.Remover(a.id));
+            }
+        }
+        a.enviados.clear();
+    }
+
+    private static SomPayloads.Estado estado(Ativo a) {
+        BlockPos bloco = a.bloco != null ? a.bloco : BlockPos.containing(a.pos);
+        return new SomPayloads.Estado(a.id, a.dim.location(), bloco, a.pos, a.ligado, a.inicio, a.faixas);
+    }
+
+    /**
+     * Manda o estado para quem esta no alcance e ainda nao tem ({@code tudo}: para todos no alcance, porque mudou),
+     * a posicao nova se o bloco andou, e tira de quem se afastou.
+     */
+    private static void sincronizar(ServerLevel mundo, Ativo a, boolean tudo) {
+        double alcance = SomFaixa.alcance(a.faixas);
+        boolean temSom = alcance > 0.0D;
+        alcance += 24.0D;
+        boolean mexeu = a.posEnviada == null || a.posEnviada.distanceToSqr(a.pos) > 0.04D;
+        MinecraftServer servidor = mundo.getServer();
+        a.enviados.removeIf(u -> {
+            ServerPlayer p = servidor.getPlayerList().getPlayer(u);
+            return p == null || p.level() != mundo;
+        });
+        SomPayloads.Estado estado = null;
+        for (ServerPlayer p : mundo.players()) {
+            double d2 = p.distanceToSqr(a.pos);
+            boolean perto = temSom && d2 <= alcance * alcance;
+            boolean tem = a.enviados.contains(p.getUUID());
+            if (perto && (!tem || tudo)) {
+                if (estado == null) {
+                    estado = estado(a);
+                }
+                PacketDistributor.sendToPlayer(p, estado);
+                a.enviados.add(p.getUUID());
+            } else if (perto && mexeu) {
+                PacketDistributor.sendToPlayer(p, new SomPayloads.Posicao(a.id, a.pos));
+            } else if (!perto && tem && (tudo || !temSom || d2 > (alcance + FOLGA) * (alcance + FOLGA))) {
+                PacketDistributor.sendToPlayer(p, new SomPayloads.Remover(a.id));
+                a.enviados.remove(p.getUUID());
+            }
+        }
+        if (mexeu) {
+            a.posEnviada = a.pos;
+        }
+    }
+
+    @SubscribeEvent
+    public static void tick(ServerTickEvent.Post evento) {
+        if (++relogio % 10 != 0 || ATIVOS.isEmpty()) {
+            return;
+        }
+        MinecraftServer servidor = evento.getServer();
+        for (Iterator<Ativo> it = ATIVOS.values().iterator(); it.hasNext(); ) {
+            Ativo a = it.next();
+            ServerLevel mundo = a.dim == null ? null : servidor.getLevel(a.dim);
+            if (mundo == null) {
+                continue;
+            }
+            long agora = mundo.getGameTime();
+            boolean andando = a.bloco == null;
+            if ((andando && agora - a.vistoAndando > 200 && !vivo(a, agora)) || (!andando && !a.noMundo && !vivo(a, agora))) {
+                it.remove();
+                avisarRemocao(servidor, a);
+                continue;
+            }
+            if (!andando && a.noMundo) {
+                // sumiu sem passar pelo onRemove (/fill, /setblock, outro mod)?
+                if (mundo.isLoaded(a.bloco) && !(mundo.getBlockEntity(a.bloco) instanceof EmissorSomBE e && a.id.equals(e.id()))) {
+                    it.remove();
+                    avisarRemocao(servidor, a);
+                    continue;
+                }
+                a.pos = SomCompat.projetar(mundo, Vec3.atCenterOf(a.bloco));
+            }
+            sincronizar(mundo, a, false);
+        }
+    }
+
+    private static void avisarRemocao(MinecraftServer servidor, Ativo a) {
+        for (UUID u : a.enviados) {
+            ServerPlayer p = servidor.getPlayerList().getPlayer(u);
+            if (p != null) {
+                PacketDistributor.sendToPlayer(p, new SomPayloads.Remover(a.id));
+            }
+        }
+        a.enviados.clear();
+    }
+
+    @SubscribeEvent
+    public static void saiu(PlayerEvent.PlayerLoggedOutEvent evento) {
+        UUID u = evento.getEntity().getUUID();
+        for (Ativo a : ATIVOS.values()) {
+            a.enviados.remove(u);
+        }
+        ENVIOS.remove(u);
+    }
+
+    @SubscribeEvent
+    public static void parou(ServerStoppedEvent evento) {
+        ATIVOS.clear();
+        ENVIOS.clear();
+        PEDIDOS.clear();
+    }
+
+    // ================= edicao =================
+
+    public static void editar(ServerPlayer jogador, BlockPos pos, List<SomFaixa> faixas) {
+        if (!EmissorSomBlock.ehOp(jogador) || !jogador.level().isLoaded(pos)
+                || jogador.distanceToSqr(pos.getCenter()) > 96.0D * 96.0D) {
+            return;
+        }
+        if (jogador.level().getBlockEntity(pos) instanceof EmissorSomBE emissor) {
+            for (SomFaixa f : faixas) {
+                f.limitar();
+            }
+            emissor.definir(faixas);
+        }
+    }
+
+    // ================= arquivos =================
 
     private static final class Envio {
         final int id;
@@ -89,35 +328,6 @@ public final class ServerSom {
         return servidor.getWorldPath(LevelResource.ROOT).resolve("csmp_sons");
     }
 
-    // ---- redstone ----
-
-    public static void disparar(ServerLevel mundo, BlockPos pos, boolean ligar, float alcance) {
-        if (alcance <= 0.0F) {
-            return;
-        }
-        PacketDistributor.sendToPlayersNear(mundo, null, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
-                alcance + 16.0D, new SomPayloads.Tocar(pos, ligar));
-    }
-
-    // ---- edicao ----
-
-    public static void editar(ServerPlayer jogador, BlockPos pos, List<SomPonto> pontos) {
-        if (!EmissorSomBlock.ehOp(jogador) || !jogador.level().isLoaded(pos)
-                || jogador.distanceToSqr(pos.getCenter()) > 64.0D * 64.0D) {
-            return;
-        }
-        if (jogador.level().getBlockEntity(pos) instanceof EmissorSomBE emissor) {
-            for (SomPonto p : pontos) {
-                p.limitar();
-            }
-            emissor.definir(pontos);
-            LOG.info("[CSMP] {} editou o Emissor de Som em {} ({} pontos)",
-                    jogador.getGameProfile().getName(), pos.toShortString(), pontos.size());
-        }
-    }
-
-    // ---- envio (OP -> servidor) ----
-
     public static void receberParte(ServerPlayer jogador, SomPayloads.EnvioParte p) {
         if (!EmissorSomBlock.ehOp(jogador)) {
             return;
@@ -173,8 +383,6 @@ public final class ServerSom {
     private static void responder(ServerPlayer jogador, int envio, String arquivo, String erro) {
         PacketDistributor.sendToPlayer(jogador, new SomPayloads.Enviado(envio, arquivo, erro));
     }
-
-    // ---- download (servidor -> quem vai ouvir) ----
 
     public static void pedir(ServerPlayer jogador, String arquivo) {
         if (arquivo.isEmpty() || !ID.matcher(arquivo).matches()) {
