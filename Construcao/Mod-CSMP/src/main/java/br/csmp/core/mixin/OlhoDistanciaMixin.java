@@ -35,7 +35,6 @@ public abstract class OlhoDistanciaMixin {
                                       com.mojang.blaze3d.vertex.PoseStack pose,
                                       net.minecraft.client.renderer.MultiBufferSource buffers, int luz, int sobreposicao,
                                       CallbackInfo info) {
-        br.csmp.core.mundo.BrilhoDosOlhos.desenhar(olho, pose, buffers);
         if (br.csmp.core.mundo.OlhoCache.desenhar(
                 (net.minecraft.client.renderer.blockentity.BlockEntityRenderer<net.minecraft.world.level.block.entity.BlockEntity>) (Object) this,
                 olho, parcial, buffers, luz, sobreposicao)) {

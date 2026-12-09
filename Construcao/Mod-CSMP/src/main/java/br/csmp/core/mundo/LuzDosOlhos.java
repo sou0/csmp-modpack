@@ -18,7 +18,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Os olhos da Floresta das Betulas (mod Olho de Betula) brilham com luz fraca (5, menos que a tocha de redstone), pedido do lider;
- * o tom vermelho vem do BrilhoDosOlhos.
+ * o tom branco avermelhado vem do Contraption Lights (assets/csmp/contraptionlights/light_colors/olhos_betula.json).
  * O mod deles nao tem luz: aqui a luz e colocada nos blocos dele depois do registro. Olhos de chunks gerados antes
  * desta mudanca tem a luz recalculada quando o chunk carrega.
  */
