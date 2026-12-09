@@ -88,11 +88,14 @@ public final class ClientMusicaCaos {
         finale = false;
     }
 
+    /** Volume das fases (1 = cheio). Estava alto demais em cima dos sons do jogo; 0,45 fica de fundo. */
+    private static final float VOLUME = 0.45F;
+
     /** Uma fase tocando em loop, com entrada e saida suaves (~4 s). */
     private static final class Faixa extends AbstractTickableSoundInstance {
-        private static final float PASSO = 1.0F / 80.0F;
+        private static final float PASSO = VOLUME / 80.0F;
         final int fase;
-        private float alvo = 1.0F;
+        private float alvo = VOLUME;
         private float nivel = 0.0F;
 
         Faixa(SoundEvent som, int fase) {
