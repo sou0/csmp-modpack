@@ -34,6 +34,16 @@ public class EmissorSomBE extends BlockEntity {
         return id;
     }
 
+    /** Servidor: um piston empurrou o bloco; o piston nao leva a entidade, entao os dados guardados voltam aqui. */
+    void adotar(CompoundTag dados) {
+        if (level == null) {
+            return;
+        }
+        loadAdditional(dados, level.registryAccess());
+        setChanged();
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
     /** Servidor: este bloco era copia de outro (mesmo id): ganha um id so dele para nao se misturarem. */
     void renovarId() {
         id = UUID.randomUUID();
@@ -126,6 +136,7 @@ public class EmissorSomBE extends BlockEntity {
         if (level.isClientSide) {
             ClientSom.registrar(this);
         } else {
+            SomPistao.adotar(this);
             ServerSom.atualizar(this);
         }
     }

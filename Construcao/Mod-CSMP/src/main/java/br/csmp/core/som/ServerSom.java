@@ -73,6 +73,7 @@ public final class ServerSom {
         boolean ligado;
         long inicio = -1L;
         long vistoAndando;
+        int ausente;
         final Set<UUID> enviados = new HashSet<>();
         Vec3 posEnviada;
 
@@ -243,10 +244,14 @@ public final class ServerSom {
             if (!andando && a.noMundo) {
                 // sumiu sem passar pelo onRemove (/fill, /setblock, outro mod)?
                 if (mundo.isLoaded(a.bloco) && !(mundo.getBlockEntity(a.bloco) instanceof EmissorSomBE e && a.id.equals(e.id()))) {
-                    it.remove();
-                    avisarRemocao(servidor, a);
+                    // um piston leva o bloco em ~2 ticks: so desiste se continuar sumido na conferencia seguinte
+                    if (++a.ausente >= 2) {
+                        it.remove();
+                        avisarRemocao(servidor, a);
+                    }
                     continue;
                 }
+                a.ausente = 0;
                 a.pos = SomCompat.projetar(mundo, Vec3.atCenterOf(a.bloco));
             }
             sincronizar(mundo, a, false);

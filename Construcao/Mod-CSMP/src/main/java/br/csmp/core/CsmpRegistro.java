@@ -156,6 +156,8 @@ public final class CsmpRegistro {
                     .mapColor(MapColor.NONE)
                     // nao e -1 (inquebravel): o Create nao carrega blocos assim em elevadores e contraptions
                     .strength(50.0F, 3600000.0F)
+                    // o piston empurra (nao puxa): sem isso nao empurra bloco com entidade; o SomPistao leva os dados junto
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.PUSH_ONLY)
                     .noCollission()
                     .noOcclusion()
                     .sound(SoundType.EMPTY)

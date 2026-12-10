@@ -424,6 +424,20 @@ foreach ($passo in @(@(30, 'forcado cloudy'), @(60, 'forcado storm'), @(90, 'for
     $r = Cmd 'execute in minecraft:overworld if block 648 220 648 csmp:emissor_som[powered=false]'
     Teste 'Emissor de Som desliga quando a redstone some' ($r -match 'Test passed') $r.Trim()
     $null = Cmd 'execute in minecraft:overworld run setblock 648 220 648 minecraft:air'
+    # piston empurra o emissor: os dados (id, faixas, quando ligou) vao junto e o bloco anda um passo
+    $null = Cmd 'execute in minecraft:overworld run setblock 652 220 648 csmp:emissor_som'
+    $null = Cmd 'execute in minecraft:overworld run data merge block 652 220 648 {faixas:[{id:1,nome:"mexe",zonas:[{dx:4.0f,rx:10.0f,ry:10.0f,rz:10.0f,cheio:0.5f}]}]}'
+    $antes = Cmd 'execute in minecraft:overworld run data get block 652 220 648 emissor'
+    $null = Cmd 'execute in minecraft:overworld run setblock 651 220 648 minecraft:piston[facing=east]'
+    $null = Cmd 'execute in minecraft:overworld run setblock 651 219 648 minecraft:redstone_block'
+    Start-Sleep -Seconds 3
+    $r = Cmd 'execute in minecraft:overworld if block 653 220 648 csmp:emissor_som'
+    Teste 'Piston empurra o Emissor de Som um bloco' ($r -match 'Test passed') $r.Trim()
+    $r = Cmd 'execute in minecraft:overworld run data get block 653 220 648 faixas[0].nome'
+    Teste 'Emissor empurrado pelo piston leva as faixas junto' ($r -match 'mexe') $r.Trim()
+    $r = Cmd 'execute in minecraft:overworld run data get block 653 220 648 emissor'
+    Teste 'Emissor empurrado pelo piston mantem o mesmo id' (($r -match 'I; ?-?[0-9]') -and ($antes -match 'I; ?-?[0-9]') -and (($r -replace '^.*block data: ','').Trim() -eq ($antes -replace '^.*block data: ','').Trim())) ($antes.Trim() + ' => ' + $r.Trim())
+    $null = Cmd 'execute in minecraft:overworld run fill 651 219 648 653 221 648 minecraft:air'
     $null = Cmd 'execute in minecraft:overworld run forceload remove 640 640 655 655'
     $r = Cmd 'csmp permissao commandblock liberar @a'
     Teste 'Comando /csmp permissao commandblock liberar existe' ($r -match 'No player was found|Nenhum jogador') $r.Trim()
