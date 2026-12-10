@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import javax.sound.sampled.AudioFormat;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.Sound;
@@ -17,6 +18,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.valueproviders.ConstantFloat;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import org.lwjgl.BufferUtils;
 
 /**
@@ -60,24 +62,30 @@ public final class SomInstancia extends AbstractTickableSoundInstance {
         this.delay = 0;
         this.attenuation = SoundInstance.Attenuation.NONE; // a queda com a distancia e nossa
         this.volume = volumeInicial;
-        if (emissor == null) {
-            this.relative = true;
-            this.x = 0.0D;
-            this.y = 0.0D;
-            this.z = 0.0D;
-        } else {
-            Vec3 o = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            this.x = o.x;
-            this.y = o.y;
-            this.z = o.z;
+        // Sempre relativa ao ouvinte: a posicao e dada no referencial de quem ouve (0,0,0 = "de todo lado"). Assim
+        // andar ou girar nao desloca a fonte entre um tick e outro (antes, ao circular o ponto o som pulava para um ouvido).
+        this.relative = true;
+        this.x = 0.0D;
+        this.y = 0.0D;
+        this.z = 0.0D;
+        if (emissor != null) {
             ClientSom.ajustar(this);
         }
     }
 
+    /** {@code onde} e um ponto do mundo; vira coordenadas do ouvinte (x direita, y cima, z atras). */
     void posicionar(Vec3 onde, float volume) {
-        this.x = onde.x;
-        this.y = onde.y;
-        this.z = onde.z;
+        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        Vec3 o = camera.getPosition();
+        double dx = onde.x - o.x;
+        double dy = onde.y - o.y;
+        double dz = onde.z - o.z;
+        Vector3f frente = camera.getLookVector();
+        Vector3f cima = camera.getUpVector();
+        Vector3f esquerda = camera.getLeftVector();
+        this.x = -(dx * esquerda.x() + dy * esquerda.y() + dz * esquerda.z());
+        this.y = dx * cima.x() + dy * cima.y() + dz * cima.z();
+        this.z = -(dx * frente.x() + dy * frente.y() + dz * frente.z());
         this.volume = volume;
     }
 

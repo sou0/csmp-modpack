@@ -89,6 +89,16 @@ public final class ServerSom {
         if (!(emissor.getLevel() instanceof ServerLevel mundo)) {
             return;
         }
+        // Blocos copiados (/clone, WorldEdit, pegar bloco com dados no criativo, estrutura) chegam com o mesmo id do
+        // original e se sobrescreveriam: quem chega por ultimo ganha um id novo e vira outro emissor.
+        Ativo existente = ATIVOS.get(emissor.id());
+        if (existente != null && existente.noMundo && existente.bloco != null && !existente.bloco.equals(emissor.getBlockPos())
+                && existente.dim == mundo.dimension() && mundo.isLoaded(existente.bloco)
+                && mundo.getBlockEntity(existente.bloco) instanceof EmissorSomBE outro && outro != emissor
+                && emissor.id().equals(outro.idSalvo())) {
+            LOG.info("[CSMP] Emissor de Som em {} era copia do de {}: ganhou um id novo", emissor.getBlockPos(), existente.bloco);
+            emissor.renovarId();
+        }
         Ativo a = ATIVOS.computeIfAbsent(emissor.id(), Ativo::new);
         a.dim = mundo.dimension();
         a.bloco = emissor.getBlockPos();

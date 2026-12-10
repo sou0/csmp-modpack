@@ -34,6 +34,15 @@ public class EmissorSomBE extends BlockEntity {
         return id;
     }
 
+    /** Servidor: este bloco era copia de outro (mesmo id): ganha um id so dele para nao se misturarem. */
+    void renovarId() {
+        id = UUID.randomUUID();
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
+
     /** Id ja conhecido (no cliente nao inventa um: espera o do servidor). */
     public UUID idSalvo() {
         return id;

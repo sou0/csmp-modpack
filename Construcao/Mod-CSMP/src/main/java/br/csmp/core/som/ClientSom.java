@@ -121,6 +121,17 @@ public final class ClientSom {
     // ---- arquivos ----
 
     private static final Map<String, CompletableFuture<AudioDecodificado>> MEMORIA = new LinkedHashMap<>(16, 0.75F, true);
+    /**
+     * O Minecraft so tem 8 canais de streaming para tudo (musica, discos, estas faixas...). Se todo bloco tocasse ao
+     * mesmo tempo, quem chegasse por ultimo ficaria sem canal. Por isso so as faixas mais altas tocam (as outras
+     * ficam esperando e entram quando uma sai), deixando uns canais livres para a musica do jogo.
+     */
+    private static final int MAX_FAIXAS_TOCANDO = 6;
+    private record Chave(UUID emissor, int faixa) {
+    }
+
+    private static Set<Chave> permitidas = Set.of();
+
     private static final Map<String, Baixando> BAIXANDO = new HashMap<>();
     private static final Map<String, Long> FALHOU = new HashMap<>();
 
@@ -558,9 +569,17 @@ public final class ClientSom {
         ResourceLocation dim = mc.level.dimension().location();
         Vec3 ouvido = mc.gameRenderer.getMainCamera().getPosition();
         long agora = mc.level.getGameTime();
+        escolherPermitidas(dim, ouvido, agora);
         for (Iterator<Emissor> it = ESTADOS.values().iterator(); it.hasNext(); ) {
             Emissor e = it.next();
             if (!dim.equals(e.dim)) {
+                pararTodos(e);
+                it.remove();
+                continue;
+            }
+            // estado so local (o editor abriu e o servidor nunca mandou nada): se o bloco sumiu, o cubo some junto
+            if (e.local && e.bloco != null && mc.level.isLoaded(e.bloco)
+                    && !(mc.level.getBlockEntity(e.bloco) instanceof EmissorSomBE be && e.id.equals(be.idSalvo()))) {
                 pararTodos(e);
                 it.remove();
                 continue;
@@ -587,6 +606,39 @@ public final class ClientSom {
     }
 
     /** Onde o bloco esta: o Create daqui manda mais; senao o proprio bloco (fora de nave do Sable); senao o servidor. */
+    /** Escolhe, entre as faixas que deveriam estar tocando agora, as mais altas (quem ja toca leva uma vantagem). */
+    private static void escolherPermitidas(ResourceLocation dim, Vec3 ouvido, long agora) {
+        record Candidato(Chave chave, float nota) {
+        }
+        List<Candidato> candidatos = new ArrayList<>();
+        for (Emissor e : ESTADOS.values()) {
+            if (!dim.equals(e.dim) || e.pos == null || e.inicio < 0) {
+                continue;
+            }
+            for (SomFaixa f : faixas(e)) {
+                AudioDecodificado audio = f.arquivo.isEmpty() ? null : pronto(f.arquivo);
+                // ainda nao baixou/decodificou: nao segura canal (e precisa seguir para baixar)
+                if (audio == null || perto(f, e.pos, ouvido) > 1.25D
+                        || f.posicaoNoAudio(agora - e.inicio, e.ligado, audio.segundos()) < 0.0D) {
+                    continue;
+                }
+                boolean tocando = e.tocando.containsKey(f.id);
+                candidatos.add(new Candidato(new Chave(e.id, f.id), f.fator(e.pos, ouvido) * f.volume * (tocando ? 1.3F : 1.0F)));
+            }
+        }
+        int limite = MAX_FAIXAS_TOCANDO - (previa != null ? 1 : 0);
+        if (candidatos.size() <= limite) {
+            permitidas = candidatos.stream().map(Candidato::chave).collect(java.util.stream.Collectors.toSet());
+            return;
+        }
+        candidatos.sort((x, y) -> Float.compare(y.nota(), x.nota()));
+        Set<Chave> escolhidas = new HashSet<>();
+        for (int i = 0; i < limite && i < candidatos.size(); i++) {
+            escolhidas.add(candidatos.get(i).chave());
+        }
+        permitidas = escolhidas;
+    }
+
     private static void moverAlvo(Minecraft mc, Emissor e) {
         if (relogio < e.andandoAte) {
             return;
@@ -647,6 +699,11 @@ public final class ClientSom {
         double duracao = audio.segundos();
         double pos = f.posicaoNoAudio(agora - e.inicio, e.ligado, duracao);
         if (pos < 0.0D) {
+            pararEntrada(e, f.id, t);
+            return;
+        }
+        if (!permitidas.contains(new Chave(e.id, f.id))) {
+            // ha faixas mais altas ocupando os canais: esta espera
             pararEntrada(e, f.id, t);
             return;
         }
