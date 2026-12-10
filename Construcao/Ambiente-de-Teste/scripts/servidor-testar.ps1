@@ -399,6 +399,13 @@ foreach ($passo in @(@(30, 'forcado cloudy'), @(60, 'forcado storm'), @(90, 'for
     Teste 'Sculk do caos (caverna) recua e sobra so o sculk original' ($r -match 'filled 1 block') $r.Trim()
     $null = Cmd 'execute in minecraft:overworld run forceload remove 320 320 351 351'
     # Command block liberado por admin: o comando existe (sem ninguem online so avisa que nao achou jogador)
+    # barra do Medidor de Caos: o comando esconde e mostra para todos (e o mundo lembra)
+    $r = Cmd 'csmp caos barra esconder'
+    $r2 = Cmd 'bossbar get csmp_caos:medidor visible'
+    Teste 'Comando /csmp caos barra esconder some com a barra' ($r2 -match 'hidden') ($r.Trim() + ' | ' + $r2.Trim())
+    $r = Cmd 'csmp caos barra mostrar'
+    $r2 = Cmd 'bossbar get csmp_caos:medidor visible'
+    Teste 'Comando /csmp caos barra mostrar traz a barra de volta' ($r2 -match 'currently shown|visible') ($r.Trim() + ' | ' + $r2.Trim())
     # --- Emissor de Som: so OP ve; a redstone liga e desliga o bloco (o som em si so da para ouvir no jogo)
     $null = Cmd 'execute in minecraft:overworld run forceload add 640 640 655 655'
     $null = Cmd 'execute in minecraft:overworld run setblock 648 220 648 csmp:emissor_som'

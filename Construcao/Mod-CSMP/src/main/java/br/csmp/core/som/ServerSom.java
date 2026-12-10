@@ -132,6 +132,7 @@ public final class ServerSom {
     static void andou(ServerLevel mundo, UUID id, CompoundTag dados, BlockState estado, Vec3 pos) {
         Ativo a = ATIVOS.get(id);
         if (a == null) {
+            LOG.info("[CSMP] Create levou o Emissor de Som {} para {}", id, pos);
             a = new Ativo(id);
             a.faixas = SomFaixa.lerLista(dados);
             a.inicio = dados.contains("inicio") ? dados.getLong("inicio") : -1L;

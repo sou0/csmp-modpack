@@ -18,6 +18,7 @@ import net.minecraft.world.scores.Scoreboard;
 /**
  * /csmp caos: o Medidor de Caos inteiro num lugar so.
  *  ver | adicionar &lt;n&gt; | remover &lt;n&gt; | definir &lt;0-100&gt; | zerar
+ *  barra mostrar|esconder (some com a barra do medidor para todos; o caos continua valendo)
  *  config [ganho &lt;n&gt; | queda &lt;n&gt; | intervalo &lt;segundos&gt; | clima ligar|desligar]
  *  falar &lt;jogadores&gt; &lt;mensagem&gt; | finale ligar|desligar|ver | sculk ver|recuar|avancar &lt;vezes&gt;
  * Os valores ficam no mesmo placar do datapack csmp_caos (#caos em csmp_caos; #ganho, #queda, #segundos e #clima em
@@ -40,6 +41,9 @@ public final class CaosComandos {
                 .then(Commands.literal("definir").then(Commands.argument("valor", IntegerArgumentType.integer(0, 100))
                         .executes(ctx -> mudar(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "valor"), true))))
                 .then(Commands.literal("zerar").executes(ctx -> mudar(ctx.getSource(), 0, true)))
+                .then(Commands.literal("barra")
+                        .then(Commands.literal("mostrar").executes(ctx -> barra(ctx.getSource(), true)))
+                        .then(Commands.literal("esconder").executes(ctx -> barra(ctx.getSource(), false))))
                 .then(Commands.literal("config")
                         .executes(ctx -> verConfig(ctx.getSource()))
                         .then(Commands.literal("ganho").then(Commands.argument("pontos", IntegerArgumentType.integer(0, 100))
@@ -103,6 +107,8 @@ public final class CaosComandos {
         fonte.sendSuccess(() -> item("Agora", "{" + caos + "%} (" + nivel(caos) + ")"), false);
         fonte.sendSuccess(() -> item("Por morte", "+{" + ganho + "%}"), false);
         fonte.sendSuccess(() -> item("Queda", "-{" + queda + "%} a cada {" + tempo(segundos) + "}"), false);
+        boolean barra = valor(s, CFG, "#barra", 1) != 0;
+        fonte.sendSuccess(() -> item("Barra na tela", "{" + (barra ? "visivel" : "escondida") + "}"), false);
         fonte.sendSuccess(() -> item("Clima pelo caos", "{" + (clima ? "ligado" : "desligado") + "}"), false);
         fonte.sendSuccess(() -> item("Finale", "{" + (Finale.ligado(s) ? "ligado" : "desligado") + "}"), false);
         return caos;
@@ -119,6 +125,16 @@ public final class CaosComandos {
         fonte.getServer().getScoreboard().getOrCreatePlayerScore(ScoreHolder.forNameOnly(chave), obj).set(valor);
         Msg.ok(fonte, mensagem, true);
         return valor;
+    }
+
+    private static int barra(CommandSourceStack fonte, boolean mostrar) {
+        Objective obj = objetivo(fonte, CFG);
+        if (obj == null) return 0;
+        fonte.getServer().getScoreboard().getOrCreatePlayerScore(ScoreHolder.forNameOnly("#barra"), obj).set(mostrar ? 1 : 0);
+        funcao(fonte.getServer(), "csmp_caos:barra");
+        Msg.ok(fonte, mostrar ? "Barra do Medidor de Caos {visivel} para todos."
+                : "Barra do Medidor de Caos {escondida} para todos. O caos continua valendo; /csmp caos barra mostrar traz de volta.", true);
+        return 1;
     }
 
     private static int clima(CommandSourceStack fonte, boolean ligar) {

@@ -101,11 +101,39 @@ public final class SomCompat {
             Object registro = comportamento.getField("REGISTRY").get(null);
             Class<?> simples = Class.forName("com.simibubi.create.api.registry.SimpleRegistry");
             simples.getMethod("register", Object.class, Object.class).invoke(registro, CsmpRegistro.EMISSOR_SOM.get(), instancia);
+            registrarNecessario();
             LOG.info("[CSMP] Emissor de Som registrado no Create (acompanha elevadores e contraptions)");
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             LOG.warn("[CSMP] Nao consegui registrar o Emissor de Som no Create; ele toca, mas nao acompanha contraptions", e);
         }
     }
+
+    /**
+     * O Create so leva um bloco "se mover for necessario", e para ele nao e quando o bloco nao tem colisao (como o
+     * Emissor de Som): o contraption passava e deixava o emissor para tras. Esta regra diz que o emissor sempre vai junto.
+     */
+    private static void registrarNecessario() throws ReflectiveOperationException {
+        Class<?> checks = Class.forName("com.simibubi.create.api.contraption.BlockMovementChecks");
+        Class<?> verificacao = Class.forName("com.simibubi.create.api.contraption.BlockMovementChecks$MovementNecessaryCheck");
+        Class<?> resultado = Class.forName("com.simibubi.create.api.contraption.BlockMovementChecks$CheckResult");
+        Object sucesso = resultado.getField("SUCCESS").get(null);
+        Object passa = resultado.getField("PASS").get(null);
+        Object regra = Proxy.newProxyInstance(verificacao.getClassLoader(), new Class<?>[] {verificacao}, (proxy, metodo, args) -> {
+            if (metodo.getName().equals("isMovementNecessary")) {
+                return args[0] instanceof BlockState estado && estado.is(CsmpRegistro.EMISSOR_SOM.get()) ? sucesso : passa;
+            }
+            if (metodo.getName().equals("hashCode")) {
+                return System.identityHashCode(proxy);
+            }
+            if (metodo.getName().equals("equals")) {
+                return proxy == args[0];
+            }
+            return null;
+        });
+        checks.getMethod("registerMovementNecessaryCheck", verificacao).invoke(null, regra);
+    }
+
+    private static boolean avisouErroCreate;
 
     private static void andou(Object contexto) {
         try {
@@ -122,7 +150,11 @@ public final class SomCompat {
                 ServerSom.andou(servidor, id, dados, (BlockState) fEstado.get(contexto), pos);
             }
         } catch (IllegalAccessException | RuntimeException e) {
-            // nunca derruba o contraption por causa do som
+            // nunca derruba o contraption por causa do som (so avisa uma vez no log)
+            if (!avisouErroCreate) {
+                avisouErroCreate = true;
+                LOG.warn("[CSMP] Erro ao acompanhar o Emissor de Som no Create", e);
+            }
         }
     }
 }

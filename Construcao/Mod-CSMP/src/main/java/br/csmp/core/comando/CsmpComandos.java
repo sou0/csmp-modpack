@@ -40,6 +40,7 @@ public final class CsmpComandos {
                 new Uso("caos remover <quantidade>", "Tira do caos (1 a 100)"),
                 new Uso("caos definir <0-100>", "Coloca o caos num valor exato"),
                 new Uso("caos zerar", "Volta o caos para 0"),
+                new Uso("caos barra <mostrar|esconder>", "Esconde ou mostra a barra do medidor para todos"),
                 new Uso("caos config", "Mostra ganho por morte, queda, intervalo, clima e finale"),
                 new Uso("caos config ganho <pontos>", "Quanto cada morte que conta soma"),
                 new Uso("caos config queda <pontos>", "Quanto o caos cai a cada intervalo"),

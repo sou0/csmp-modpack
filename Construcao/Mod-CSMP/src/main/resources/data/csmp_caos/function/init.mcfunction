@@ -20,7 +20,9 @@ execute store success score #existe csmp_cfg run bossbar get csmp_caos:medidor m
 execute if score #existe csmp_cfg matches 0 run bossbar add csmp_caos:medidor {"text":"Medidor de Caos"}
 bossbar set csmp_caos:medidor max 100
 bossbar set csmp_caos:medidor style progress
-bossbar set csmp_caos:medidor visible true
+# a barra comeca visivel; /csmp caos barra esconder guarda 0 em #barra e o mundo lembra depois de reiniciar
+execute unless score #barra csmp_cfg = #barra csmp_cfg run scoreboard players set #barra csmp_cfg 1
+function csmp_caos:barra
 
 function csmp_caos:atualizar
 schedule function csmp_caos:loop 20t replace
