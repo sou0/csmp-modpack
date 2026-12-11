@@ -3,14 +3,14 @@ type = fancymenu_layout
 layout-meta {
   identifier = %fancymenu:universal_layout%
   render_custom_elements_behind_vanilla = false
-  last_edited_time = 1796259282922
+  last_edited_time = 1797006724149
   is_enabled = true
   widget_identifier_revision = 2
   randommode = false
   randomgroup = 1
   randomonlyfirsttime = false
   layout_index = 0
-  [loading_requirement_container_meta:a78db5b0-611b-4adc-a806-48d025034802-1796259265358] = [groups:][instances:]
+  [loading_requirement_container_meta:7cc1248d-410d-4d66-aa7a-af6916686b80-1797006656103] = [groups:][instances:]
 }
 
 menu_background {
@@ -543,3 +543,64 @@ scroll_list_customization {
 
 layout_action_executable_blocks {
 }
+
+element {
+  audio_instance_0 = [source:local]/config/fancymenu/assets/mainmenumusic.wav
+  audio_instance_weight_0 = 1.0
+  play_mode = normal
+  looping = true
+  sound_source = record
+  element_type = audio_v2
+  instance_identifier = 66c69d91-84d5-499c-951e-34ec4da184c5-1797006684458
+  appearance_delay = no_delay
+  disappearance_delay = no_delay
+  fade_in_v2 = no_fading
+  fade_out = no_fading
+  auto_sizing = false
+  auto_sizing_base_screen_width = 1920
+  auto_sizing_base_screen_height = 1080
+  auto_sizing_base_gui_scale = 4
+  auto_sizing_base_gui_width = 480
+  auto_sizing_base_gui_height = 270
+  sticky_anchor = false
+  anchor_point = mid-centered
+  x = 45
+  y = -5
+  width = 100
+  height = 100
+  stay_on_screen = true
+  element_loading_requirement_container_identifier = 30ef9e93-7384-4b88-ac0f-cd397e3fb114-1797006684458
+  [loading_requirement_container_meta:30ef9e93-7384-4b88-ac0f-cd397e3fb114-1797006684458] = [groups:][instances:]
+  enable_parallax = false
+  invert_parallax = false
+  animated_offset_x = 0
+  animated_offset_y = 0
+  load_once_per_session = false
+  layer_hidden_in_editor = false
+  advanced_rotation_mode = false
+  advanced_vertical_tilt_mode = false
+  advanced_horizontal_tilt_mode = false
+  should_be_affected_by_decoration_overlays = false
+  in_editor_color = #5CA6EFFF
+  advanced_posx = -2147483648
+  advanced_posy = -2147483648
+  advanced_width = -2147483648
+  advanced_height = -2147483648
+  stretch_x = false
+  stretch_y = false
+  appearance_delay_seconds = 1.0
+  disappearance_delay_seconds = 1.0
+  fade_in_speed = 1.0
+  fade_out_speed = 1.0
+  base_opacity = 1.0
+  parallax_intensity_x = 0.5
+  parallax_intensity_y = 0.5
+  rotation_degrees = 0.0
+  advanced_rotation_degrees = 0.0
+  vertical_tilt_degrees = 0.0
+  advanced_vertical_tilt_degrees = 0.0
+  horizontal_tilt_degrees = 0.0
+  advanced_horizontal_tilt_degrees = 0.0
+  volume = 0.7
+}
+
