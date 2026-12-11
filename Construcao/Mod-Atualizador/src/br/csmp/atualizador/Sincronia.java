@@ -326,14 +326,21 @@ final class Sincronia {
             CompletionService<Entrada> fila = new ExecutorCompletionService<>(turma);
             for (Entrada e : baixar) {
                 fila.submit(() -> {
-                    baixar(e, preparo.resolve(e.caminho));
+                    baixar(e, preparo.resolve(e.caminho), feito);
                     return e;
                 });
             }
-            for (int i = 1; i <= baixar.size(); i++) {
-                Entrada e = fila.take().get();
-                long agora = feito.addAndGet(e.tamanho);
-                aviso.progresso(agora, tudo, "CSMP: baixando " + i + " de " + baixar.size() + " (" + mb(agora) + " de " + mb(tudo) + ")");
+            // a barra anda enquanto baixa (varias vezes por segundo), nao so quando um arquivo termina: com arquivos
+            // grandes e internet lenta ela parecia travada
+            int prontos = 0;
+            while (prontos < baixar.size()) {
+                var terminou = fila.poll(250, TimeUnit.MILLISECONDS);
+                if (terminou != null) {
+                    terminou.get();
+                    prontos++;
+                }
+                long agora = Math.min(tudo, Math.max(0, feito.get()));
+                aviso.progresso(agora, tudo, "CSMP: baixando " + prontos + " de " + baixar.size() + " (" + mb(agora) + " de " + mb(tudo) + ")");
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -350,22 +357,36 @@ final class Sincronia {
         }
     }
 
-    private void baixar(Entrada e, Path destino) throws IOException {
-        if (Files.isRegularFile(destino) && sha1(destino).equals(e.hash)) return; // sobrou de uma vez anterior
+    /** feito: soma, de todos os arquivos, dos bytes ja baixados (a barra de progresso le daqui). */
+    private void baixar(Entrada e, Path destino, AtomicLong feito) throws IOException {
+        if (Files.isRegularFile(destino) && sha1(destino).equals(e.hash)) { // sobrou de uma vez anterior
+            feito.addAndGet(e.tamanho);
+            return;
+        }
         Files.createDirectories(destino.getParent());
         Path parte = destino.resolveSibling(destino.getFileName() + ".baixando");
         String url = e.link != null ? e.link : base + e.origem + escapar(e.caminho);
         for (int tentativa = 1; ; tentativa++) {
+            long destaTentativa = 0;
             try {
                 // a partir da 2a tentativa pula o cache do GitHub, que pode estar com a versao anterior
                 boolean semCache = tentativa > 1 && url.startsWith("http");
-                try (InputStream entrada = abrir(semCache ? url + "?t=" + System.currentTimeMillis() : url)) {
-                    Files.copy(entrada, parte, StandardCopyOption.REPLACE_EXISTING);
+                try (InputStream entrada = abrir(semCache ? url + "?t=" + System.currentTimeMillis() : url);
+                     var saida = Files.newOutputStream(parte)) {
+                    byte[] bloco = new byte[1 << 16];
+                    for (int n; (n = entrada.read(bloco)) > 0; ) {
+                        saida.write(bloco, 0, n);
+                        destaTentativa += n;
+                        feito.addAndGet(n);
+                    }
                 }
                 if (!sha1(parte).equals(e.hash)) throw new IOException("o arquivo veio diferente do esperado");
                 Files.move(parte, destino, StandardCopyOption.REPLACE_EXISTING);
+                if (e.tamanho > 5_000_000) aviso.registro("Baixado " + e.caminho + " (" + mb(e.tamanho) + ").");
                 return;
             } catch (IOException erro) {
+                aviso.registro("Tentativa " + tentativa + " de " + TENTATIVAS + " falhou em " + e.caminho + ": " + erro);
+                feito.addAndGet(-destaTentativa); // vai baixar de novo desde o comeco
                 Files.deleteIfExists(parte);
                 if (tentativa >= TENTATIVAS || Thread.currentThread().isInterrupted()) {
                     throw new IOException("falhou ao baixar " + e.caminho + ": " + erro.getMessage(), erro);

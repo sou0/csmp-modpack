@@ -1,5 +1,5 @@
 {
-  "versao": "2026-12-11 10:42",
+  "versao": "2026-12-11 11:11",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
   "instalador": 11,
@@ -9,7 +9,7 @@
     {"c": "config/particular-common.toml", "t": 12087, "h": "a7968b86e461a636eb91f3a3045dc41865d2ae90"},
     {"c": "config/rustling_leaves-client.toml", "t": 6431, "h": "6514eb0c06e937bbc196bd2ba9db8714143f0802"},
     {"c": "config/sound_physics_aeronautics/soundphysics.properties", "t": 11735, "h": "28314fd06fd57444dce7a7e96fdd8e94918f6267"},
-    {"c": "mods/csmp-atualizador-leve-1.0.0.jar", "t": 25886, "h": "a6598668e52cdff439f020aa8ae611cd98659fe3"},
+    {"c": "mods/csmp-atualizador-leve-1.0.0.jar", "t": 26282, "h": "6833a696e93715cf6f1f38e6a79b4d3991ffca33"},
     {"o": "Pronto-para-Minecraft/", "c": "config/aaa_particles-client.toml", "t": 103, "h": "3605d25d764a002c3306f96fc8b32c7eeb92e03b"},
     {"o": "Pronto-para-Minecraft/", "c": "config/adamsarsplus-common.toml", "t": 34982, "h": "3625b47a5f4323d15eceab6a75f2fd488a890708"},
     {"o": "Pronto-para-Minecraft/", "c": "config/adchimneys/Emitters/bakery$brick_stove.cfg", "t": 2925, "h": "010da5aecc614203908fe56681dbf971f1138b8d"},
