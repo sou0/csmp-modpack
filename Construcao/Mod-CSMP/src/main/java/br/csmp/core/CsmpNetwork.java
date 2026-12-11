@@ -11,6 +11,8 @@ public final class CsmpNetwork {
         PayloadRegistrar registrar = event.registrar("1").optional();
         registrar.playToClient(CaosPayload.TYPE, CaosPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientCaos.set(payload.caos())));
+        registrar.playToClient(BarraPayload.TYPE, BarraPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> ClientBarra.definir(payload.visivel())));
         registrar.playToClient(br.csmp.core.vazio.LuzesPayload.TYPE, br.csmp.core.vazio.LuzesPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> br.csmp.core.vazio.ClientLuzes.atualizar(payload)));
         registrar.playToClient(br.csmp.core.sanidade.SanidadePayload.TYPE, br.csmp.core.sanidade.SanidadePayload.CODEC,

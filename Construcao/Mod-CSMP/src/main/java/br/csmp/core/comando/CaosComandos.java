@@ -130,8 +130,22 @@ public final class CaosComandos {
     private static int barra(CommandSourceStack fonte, boolean mostrar) {
         Objective obj = objetivo(fonte, CFG);
         if (obj == null) return 0;
-        fonte.getServer().getScoreboard().getOrCreatePlayerScore(ScoreHolder.forNameOnly("#barra"), obj).set(mostrar ? 1 : 0);
-        funcao(fonte.getServer(), "csmp_caos:barra");
+        var placar = fonte.getServer().getScoreboard().getOrCreatePlayerScore(ScoreHolder.forNameOnly("#barra"), obj);
+        boolean estavaVisivel = placar.get() != 0;
+        placar.set(mostrar ? 1 : 0);
+        // fade: o aviso vai antes da bossbar mudar; para esconder, o servidor so a desliga depois que o fade acaba
+        if (mostrar) {
+            ServerCaos.cancelarEsconder();
+            if (!estavaVisivel) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToAllPlayers(new br.csmp.core.BarraPayload(true));
+            }
+            funcao(fonte.getServer(), "csmp_caos:barra");
+        } else if (estavaVisivel) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToAllPlayers(new br.csmp.core.BarraPayload(false));
+            ServerCaos.agendarEsconder(fonte.getServer());
+        } else {
+            funcao(fonte.getServer(), "csmp_caos:barra");
+        }
         Msg.ok(fonte, mostrar ? "Barra do Medidor de Caos {visivel} para todos."
                 : "Barra do Medidor de Caos {escondida} para todos. O caos continua valendo; /csmp caos barra mostrar traz de volta.", true);
         return 1;

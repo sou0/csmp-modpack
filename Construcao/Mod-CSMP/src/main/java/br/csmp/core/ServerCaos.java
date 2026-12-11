@@ -17,8 +17,25 @@ public final class ServerCaos {
 
     private ServerCaos() {}
 
+    /** Tick do servidor em que a bossbar do medidor e desligada de verdade (depois do fade de esconder). -1 = nada agendado. */
+    private static int esconderEm = -1;
+    private static final int TICKS_DO_FADE = 40;
+
+    public static void agendarEsconder(MinecraftServer server) {
+        esconderEm = server.getTickCount() + TICKS_DO_FADE;
+    }
+
+    public static void cancelarEsconder() {
+        esconderEm = -1;
+    }
+
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
+        if (esconderEm >= 0 && server.getTickCount() >= esconderEm) {
+            esconderEm = -1;
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput()
+                    .withPermission(4), "function csmp_caos:barra");
+        }
         if (server.getTickCount() % 20 != 0) return;
         int valor = ler(server);
         ClimaDoCaos.atualizar(server, valor);
