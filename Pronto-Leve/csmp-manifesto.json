@@ -1,5 +1,5 @@
 {
-  "versao": "2026-12-10 20:35",
+  "versao": "2026-12-11 10:42",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
   "instalador": 11,
@@ -1874,7 +1874,7 @@
     {"o": "Pronto-para-Minecraft/", "c": "mods/talking-huds-1.0.2-1.21.1-neoforge.jar", "t": 282505, "h": "67734e099d89243decf4a4d63b3e12dcd55fbb86"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/Terralith_1.21.x_v2.6.2.jar", "t": 2814865, "h": "d4a9fe71b841f70edfb4b280f9bf5c58e4a28224"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/the_beyond-1.0.2.jar", "t": 13900557, "h": "7607410d4eff1df05f1754dbb425ed73633b3b61"},
-    {"o": "Pronto-para-Minecraft/", "c": "mods/the-illusioner-1.5.0-1.21.1-neoforge.jar", "t": 9269075, "h": "f4aad14874b4037deaee719c0c2497a745b15b91"},
+    {"o": "Pronto-para-Minecraft/", "c": "mods/the-illusioner-1.5.1-1.21.1-neoforge.jar", "t": 9279603, "h": "92f1acb5c3f3064af394e9b187dc91e861f33ff3"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/toucanlib-neoforge-1.21.1-1.0.0.jar", "t": 353643, "h": "3daba47c4160970339004574f8c54fbfdce879b4"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/touch_n_motion_neoforge_1.21.1_1.0.5.jar", "t": 1115913, "h": "888c6175492105f4df7be86ad5bc0fb65332064e"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/tremor-neoforge-1.21.1-2.0.0.jar", "t": 10805058, "h": "024a09be3462f2a231ade11ba7329279ccd6e488"},
