@@ -1,5 +1,5 @@
 {
-  "versao": "2026-12-12 13:22",
+  "versao": "2026-12-12 13:38",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
   "instalador": 11,
@@ -323,7 +323,7 @@
     {"c": "config/aeronautics_windsound-client.toml", "t": 651, "h": "d1618c8efdf5ec13fba378942229eba9b6bf7765"},
     {"c": "config/aeronautics-client.toml", "t": 97, "h": "351167ffa808b10a1dd30c2f735559b1f22631fa"},
     {"c": "config/aeronautics-server.toml", "t": 3066, "h": "e01adc163a806d84330b7778e11acb0ce3d33678"},
-    {"c": "config/aeronauticswinds-client.toml", "t": 16544, "h": "3aeb0af476e18f6a2f786539121d5471fd1bcd87"},
+    {"c": "config/aeronauticswinds-client.toml", "t": 16541, "h": "9cea4fdd9413d5ace3aa740f2ecff861ca476241"},
     {"c": "config/aeronauticswinds-client-1.toml.bak", "t": 10983, "h": "4e99ea3f19fdf85b14a2424861bbc341587ecde1"},
     {"c": "config/aeronauticswinds-common.toml", "t": 57794, "h": "f0b513e2fce62c3d38a3a2ab570cbad521a1471f"},
     {"c": "config/aeronauticswinds-common-1.toml.bak", "t": 23345, "h": "a7766ba5e055a4dbd2b535aefe6853230e044d45"},

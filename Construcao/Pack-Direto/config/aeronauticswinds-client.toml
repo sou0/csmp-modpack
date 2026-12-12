@@ -33,7 +33,7 @@
 	#Leaves, grass, flowers and crops sway with the local wind: a gentle stir in calm air,
 	#bent flat in a gale. Works with Sodium. Under an Iris shader pack the pack's own
 	#waving is used instead.
-	foliageSway = false
+	foliageSway = true
 	#How far foliage moves in the wind.
 	# Default: 1.0
 	# Range: 0.0 ~ 2.0
@@ -78,11 +78,11 @@
 	#1 = nearby waves only, 2 = balanced, 3 = every wave out to the horizon.
 	# Default: 2
 	# Range: 1 ~ 3
-	waterWaveQuality = 1
+	waterWaveQuality = 2
 	#Foam on breaking crests, whitecaps and surf.
 	seaFoam = true
 	#Waves running on over low land at the beach, as over water.
-	shorelineSwash = false
+	shorelineSwash = true
 	#Spray off breaking waves and where hulls slam into the sea.
 	oceanSpray = true
 	#Waves washing over docks, jetties and other low floors by the sea.
@@ -133,7 +133,7 @@
 	stormEffectAmount = 1.0
 	#Draw grey curtains of rain hanging under distant storm cells, and the dust wall of an
 	#approaching sandstorm.
-	distantRainCurtains = false
+	distantRainCurtains = true
 	#Rain and snow fall slanted with the wind, heavier in storms, and sweep across in gusts.
 	slantedRain = true
 	#In a solar eclipse keep Minecraft's square sun instead of the mod's round pixel sun.
