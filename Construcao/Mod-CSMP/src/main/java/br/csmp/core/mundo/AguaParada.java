@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -35,6 +36,12 @@ public final class AguaParada {
     private static final long ESPERA = 40L;
     /** Faixa de altura das margens de rios e lagos (abaixo disso sao aquiferos e cavernas fundas). */
     private static final int Y_MIN = 45, Y_MAX = 120;
+    /**
+     * So conta a agua ate esta profundidade abaixo do chao daquela coluna (folhas nao contam): e a de rio e lago, que se
+     * ve. A de caverna e aquifero fica como esta; fechar tudo pesava no servidor, porque a fisica das naves (Sable) se
+     * recalcula a cada bloco colocado.
+     */
+    private static final int FUNDO_MAXIMO = 6;
 
     private AguaParada() {}
 
@@ -97,6 +104,9 @@ public final class AguaParada {
                             continue; // agua caindo (cachoeira) e a ponta fina de um riacho sao normais
                         }
                         p.set(chunk.getPos().getMinBlockX() + x, wy, chunk.getPos().getMinBlockZ() + z);
+                        if (chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - wy > FUNDO_MAXIMO) {
+                            continue;
+                        }
                         for (Direction d : Direction.Plane.HORIZONTAL) {
                             BlockPos lado = p.relative(d);
                             BlockState estado = estadoSeCarregado(nivel, lado);

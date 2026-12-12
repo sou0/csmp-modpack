@@ -27,7 +27,7 @@ dependencies {
     // Create: Skys so para compilar (nao e empacotado no nosso jar)
     compileOnly files('../Pack-Direto/mods/createsky-0.1.2.jar')
     // Simple Voice Chat: so a API (esta dentro do jar do mod) para compilar; nao e empacotada no nosso jar
-    compileOnly files('../Pack-Direto/mods/voicechat-neoforge-1.21.1-2.6.27.jar')
+    compileOnly files('../Pack-Direto/mods/voicechat-neoforge-1.21.1-2.6.28.jar')
     // Create: Atmospherics (MIT): so para avisar o cache da costa quando um bloco muda
     compileOnly files('../Pack-Direto/mods/create_atmospherics-2.1.0.jar')
     // Player Animator: so para tocar a animacao de arrancar a venda (feita no Blockbench, exportada pelo GeckoLib)

@@ -24,7 +24,8 @@
     "NuvensNevoaMixin",
     "NuvensDesenhoMixin",
     "FundoVideoMixin",
-    "PergaminhoDesconhecidoMixin"
+    "PergaminhoDesconhecidoMixin",
+    "LuzMaisLongeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

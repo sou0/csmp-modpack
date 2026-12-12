@@ -4,9 +4,13 @@ import br.csmp.core.comando.Msg;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.util.Collection;
+import java.util.stream.Collectors;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -41,7 +45,31 @@ public final class FalaComando {
         }
         int n = jogadores.size();
         String quem = voz == FalaPayload.PUREZA ? "A Pureza" : "O Caos";
-        Msg.ok(fonte, quem + " falou com {" + n + "} " + (n == 1 ? "jogador" : "jogadores") + ".", true);
+        avisarOps(fonte.getServer(), jogadores, quem, texto, voz);
+        // false: os OPs ja receberam a fala acima, o aviso automatico de comando so repetiria
+        Msg.ok(fonte, quem + " falou com {" + n + "} " + (n == 1 ? "jogador" : "jogadores") + ".", false);
         return n;
+    }
+
+    /**
+     * Todo OP acompanha a fala no chat, mesmo sem ter enviado nem recebido (inclusive quem enviou). Quem esta entre os
+     * escolhidos fica de fora daqui porque o proprio jogo dele ja poe a linha no chat (ver {@link Dialogo}).
+     */
+    private static void avisarOps(MinecraftServer servidor, Collection<ServerPlayer> jogadores, String quem, String texto,
+            int voz) {
+        boolean pureza = voz == FalaPayload.PUREZA;
+        String para = jogadores.size() > 3 ? jogadores.size() + " jogadores"
+                : jogadores.stream().map(j -> j.getGameProfile().getName()).collect(Collectors.joining(", "));
+        Component linha = Component.empty()
+                .append(Component.literal(quem)
+                        .withStyle(pureza ? ChatFormatting.GOLD : ChatFormatting.DARK_RED, ChatFormatting.BOLD))
+                .append(Component.literal(" → " + para + ": ").withStyle(ChatFormatting.GRAY))
+                .append(Component.literal(texto).withStyle(pureza ? ChatFormatting.WHITE : ChatFormatting.RED));
+        servidor.sendSystemMessage(linha); // fica tambem no log do servidor
+        for (ServerPlayer op : servidor.getPlayerList().getPlayers()) {
+            if (op.hasPermissions(2) && !jogadores.contains(op)) {
+                op.sendSystemMessage(linha);
+            }
+        }
     }
 }

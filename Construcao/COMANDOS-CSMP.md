@@ -27,6 +27,8 @@ As funções antigas do datapack (`function csmp_caos:admin/...`) continuam func
 |---|---|
 | `/csmp pureza falar <jogadores> <mensagem>` | A Pureza fala na tela (caixa branca e dourada) |
 
+Nas falas do Caos e da Pureza, todo OP vê a mensagem no chat, com o nome de quem recebeu, mesmo sem ter enviado nem recebido.
+
 ## Teleporte com casulo de sculk — `/csmp teleporte`
 | Comando | O que faz |
 |---|---|

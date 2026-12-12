@@ -1,8 +1,8 @@
 {
-  "type": "minecraft:ore",
+  "type": "minecraft:scattered_ore",
   "config": {
-    "size": 5,
-    "discard_chance_on_air_exposure": 0.0,
+    "size": 3,
+    "discard_chance_on_air_exposure": 1.0,
     "targets": [
       {
         "target": {
@@ -24,4 +24,4 @@
       }
     ]
   }
-}
+}
