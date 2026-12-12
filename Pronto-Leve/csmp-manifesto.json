@@ -1,5 +1,5 @@
 {
-  "versao": "2026-12-12 18:10",
+  "versao": "2026-12-12 18:48",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
   "instalador": 11,
@@ -1884,7 +1884,6 @@
     {"o": "Pronto-para-Minecraft/", "c": "mods/tremor-neoforge-1.21.1-2.0.0.jar", "t": 10805058, "h": "024a09be3462f2a231ade11ba7329279ccd6e488"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/unrestricted-1.21.1-1.0.0.jar", "t": 33524, "h": "009ab5b98c419401f332423735542838328e0b09"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/vanilla_timber-2.3.11-1.21.1-neoforge.jar", "t": 1064155, "h": "e4391f287b582cbede5e6c7745db92cf1c0140fd"},
-    {"o": "Pronto-para-Minecraft/", "c": "mods/Vanishmod-1.21.1-1.1.21.jar", "t": 75408, "h": "6397006062d4d87e4573721183b70b746b593b8d"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/veil_bonk-1.21.1-0.3.2-neoforge.jar", "t": 194810, "h": "d8d2cdb0906f7b14e15e6e4dc7a51f8d55cd9471"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/veil-neoforge-1.21.1-4.5.2.jar", "t": 3402614, "h": "b9994fd16bac1f78633e17b69ea04b76c0f2654f"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/villager_retaliation-neoforge-1.21.1-1.0.0-beta.13-hotfix.1.jar", "t": 9764407, "h": "2c95e657b811e1f58fa238e6da8f6e1a1025323a"},
