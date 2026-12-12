@@ -1,6 +1,8 @@
 {
   "entity.csmp.monstro_corrupto": "Monstro Corrupto",
   "item.csmp.monstro_corrupto_spawn_egg": "Ovo de Monstro Corrupto",
+  "item.csmp.pergaminho_desconhecido": "Pergaminho Desconhecido",
+  "tooltip.csmp.pergaminho_desconhecido": "Apenas alguns conseguem decifrar isto.",
   "entity.csmp.profeta_dourado": "Profeta Dourado",
   "item.csmp.profeta_dourado_spawn_egg": "Ovo do Profeta Dourado",
   "entity.csmp.profeta": "Profeta",

@@ -72,6 +72,9 @@ O jogador fica travado e sem levar dano durante a viagem, que leva uns 4 segundo
 | `/csmp mago ver <jogador>` | Mostra se o jogador tem magia |
 | `/csmp mago lista` | Mostra quem tem magia (só jogadores online) |
 
+Sem magia, glifos, pergaminhos, fios e páginas do códice aparecem como **Pergaminho Desconhecido** ("Apenas alguns
+conseguem decifrar isto."). O desenho do item continua o mesmo, e um item renomeado na bigorna mantém o nome dado.
+
 ## Homem de Gelo — `/csmp homemdegelo`
 | Comando | O que faz |
 |---|---|

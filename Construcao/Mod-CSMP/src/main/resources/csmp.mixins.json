@@ -23,7 +23,8 @@
     "FolhagemOrcamentoMixin",
     "NuvensNevoaMixin",
     "NuvensDesenhoMixin",
-    "FundoVideoMixin"
+    "FundoVideoMixin",
+    "PergaminhoDesconhecidoMixin"
   ],
   "injectors": {
     "defaultRequire": 1
