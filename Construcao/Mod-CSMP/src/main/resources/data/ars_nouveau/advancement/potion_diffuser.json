@@ -1,0 +1,20 @@
+{
+  "parent": "ars_nouveau:potion_jar",
+  "criteria": {
+    "has_potion_diffuser": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ars_nouveau:potion_diffuser"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_potion_diffuser"
+    ]
+  ]
+}

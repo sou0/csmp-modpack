@@ -78,6 +78,11 @@ public final class CsmpComandos {
                 new Uso("mago remover <jogador>", "Tira a magia"),
                 new Uso("mago ver <jogador>", "Mostra se tem magia"),
                 new Uso("mago lista", "Quem tem magia (online)"))));
+        AJUDA.put("homemdegelo", new Secao("Homem de Gelo", "Jogador com poderes de gelo (Cristal de Gelo nivel III)", List.of(
+                new Uso("homemdegelo liberar <jogador>", "Transforma o jogador no Homem de Gelo"),
+                new Uso("homemdegelo remover <jogador>", "Tira os poderes e os itens dele"),
+                new Uso("homemdegelo ver <jogador>", "Mostra se ele e o Homem de Gelo"),
+                new Uso("homemdegelo lista", "Quem e o Homem de Gelo (online)"))));
         AJUDA.put("permissao", new Secao("Permissao", "Cajados e command blocks", List.of(
                 new Uso("permissao cajado liberar <jogador> [cajado]", "Libera um cajado do Staff Mod"),
                 new Uso("permissao cajado bloquear <jogador>", "Bloqueia os cajados"),
@@ -103,6 +108,7 @@ public final class CsmpComandos {
                 .then(MundoComandos.localizar())
                 .then(ServerSantuario.comando())
                 .then(MundoComandos.mago())
+                .then(br.csmp.core.gelo.HomemDeGelo.comando())
                 .then(Commands.literal("permissao")
                         .then(StaffRestricao.comando())
                         .then(CommandBlockRestricao.comando())));

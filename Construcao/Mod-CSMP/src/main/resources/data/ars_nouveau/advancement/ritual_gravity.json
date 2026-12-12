@@ -1,0 +1,18 @@
+{
+  "parent": "ars_nouveau:ritual_brazier",
+  "criteria": {
+    "gravity_effect": {
+      "conditions": {
+        "effects": {
+          "ars_nouveau:gravity": {}
+        }
+      },
+      "trigger": "minecraft:effects_changed"
+    }
+  },
+  "requirements": [
+    [
+      "gravity_effect"
+    ]
+  ]
+}

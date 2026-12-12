@@ -1,0 +1,13 @@
+{
+  "parent": "ars_nouveau:ritual_brazier",
+  "criteria": {
+    "familiar": {
+      "trigger": "ars_nouveau:familiar"
+    }
+  },
+  "requirements": [
+    [
+      "familiar"
+    ]
+  ]
+}

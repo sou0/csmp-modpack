@@ -144,6 +144,17 @@ public final class CsmpRegistro {
             BLOCOS_ENTIDADE.register("sigilo", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                     .of(br.csmp.core.santuario.SigiloBE::new, SIGILO.get()).build(null));
 
+    /** Marco da Pureza: divide a localizacao da base entre quem tem um. */
+    public static final DeferredBlock<br.csmp.core.mundo.MarcoPurezaBlock> MARCO_PUREZA = BLOCOS.register("marco_pureza",
+            () -> new br.csmp.core.mundo.MarcoPurezaBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.QUARTZ)
+                    .strength(3.0F, 1200.0F)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.AMETHYST)
+                    .noOcclusion()
+                    .lightLevel(estado -> 13)));
+    public static final DeferredItem<BlockItem> ITEM_MARCO_PUREZA = ITENS.registerSimpleBlockItem(MARCO_PUREZA);
+
     /** Folhas vermelho-escuras das arvores do Vazio (o tronco continua preto). */
     public static final DeferredBlock<LeavesBlock> FOLHAS_CARMESIM = BLOCOS.register("folhas_carmesim",
             () -> new LeavesBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.DARK_OAK_LEAVES)
@@ -251,6 +262,19 @@ public final class CsmpRegistro {
     public static final DeferredItem<DeferredSpawnEggItem> OVO_PROFETA =
             ITENS.register("profeta_spawn_egg",
                     () -> new DeferredSpawnEggItem(PROFETA, 0xE8D9A8, 0x5B3A8C, new Item.Properties()));
+
+    // ---- Profeta Dourado: segundo personagem (modelo do lider), mesma conversa do Profeta ----
+    public static final DeferredHolder<EntityType<?>, EntityType<ProfetaEntity>> PROFETA_DOURADO =
+            ENTIDADES.register("profeta_dourado", () -> EntityType.Builder
+                    .of(ProfetaEntity::new, MobCategory.MISC)
+                    .sized(0.85F, 2.4F)
+                    .eyeHeight(1.9F)
+                    .clientTrackingRange(10)
+                    .build("profeta_dourado"));
+
+    public static final DeferredItem<DeferredSpawnEggItem> OVO_PROFETA_DOURADO =
+            ITENS.register("profeta_dourado_spawn_egg",
+                    () -> new DeferredSpawnEggItem(PROFETA_DOURADO, 0xC08A3B, 0x35A9BE, new Item.Properties()));
 
     public static final DeferredItem<DeferredSpawnEggItem> OVO_MONSTRO_CORRUPTO =
             ITENS.register("monstro_corrupto_spawn_egg",

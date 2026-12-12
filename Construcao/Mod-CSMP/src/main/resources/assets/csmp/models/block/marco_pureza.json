@@ -1,0 +1,140 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "pedra": "csmp:block/marco_pureza_pedra",
+    "ouro": "csmp:block/marco_pureza_ouro",
+    "cristal": "csmp:block/marco_pureza_cristal",
+    "particle": "csmp:block/marco_pureza_pedra"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        14,
+        3,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#pedra"
+        },
+        "south": {
+          "texture": "#pedra"
+        },
+        "east": {
+          "texture": "#pedra"
+        },
+        "west": {
+          "texture": "#pedra"
+        },
+        "up": {
+          "texture": "#pedra"
+        },
+        "down": {
+          "texture": "#pedra"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        3,
+        5
+      ],
+      "to": [
+        11,
+        10,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#pedra"
+        },
+        "south": {
+          "texture": "#pedra"
+        },
+        "east": {
+          "texture": "#pedra"
+        },
+        "west": {
+          "texture": "#pedra"
+        },
+        "up": {
+          "texture": "#pedra"
+        },
+        "down": {
+          "texture": "#pedra"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        10,
+        3
+      ],
+      "to": [
+        13,
+        12,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ouro"
+        },
+        "south": {
+          "texture": "#ouro"
+        },
+        "east": {
+          "texture": "#ouro"
+        },
+        "west": {
+          "texture": "#ouro"
+        },
+        "up": {
+          "texture": "#ouro"
+        },
+        "down": {
+          "texture": "#ouro"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        12,
+        6
+      ],
+      "to": [
+        10,
+        16,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cristal"
+        },
+        "south": {
+          "texture": "#cristal"
+        },
+        "east": {
+          "texture": "#cristal"
+        },
+        "west": {
+          "texture": "#cristal"
+        },
+        "up": {
+          "texture": "#cristal"
+        },
+        "down": {
+          "texture": "#cristal"
+        }
+      }
+    }
+  ]
+}

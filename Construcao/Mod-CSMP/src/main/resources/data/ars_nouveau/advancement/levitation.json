@@ -1,0 +1,13 @@
+{
+  "parent": "ars_nouveau:lesser_air_focus",
+  "criteria": {
+    "levitation": {
+      "trigger": "ars_nouveau:levitating"
+    }
+  },
+  "requirements": [
+    [
+      "levitation"
+    ]
+  ]
+}

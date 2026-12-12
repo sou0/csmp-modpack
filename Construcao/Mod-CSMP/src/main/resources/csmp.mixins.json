@@ -10,7 +10,9 @@
     "QuedaReviveMixin",
     "EstadoLuzAcessor",
     "DisplayAcessor",
-    "BlockDisplayAcessor"
+    "BlockDisplayAcessor",
+    "AldeaoItemSeguroMixin",
+    "RadioDonoSaiuMixin"
   ],
   "client": [
     "ClientLevelMixin",

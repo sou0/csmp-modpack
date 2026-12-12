@@ -1,0 +1,20 @@
+{
+  "parent": "ars_nouveau:potion_jar",
+  "criteria": {
+    "has_potion_melder": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ars_nouveau:potion_melder"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_potion_melder"
+    ]
+  ]
+}

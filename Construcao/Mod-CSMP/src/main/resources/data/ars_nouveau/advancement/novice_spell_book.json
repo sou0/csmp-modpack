@@ -1,0 +1,20 @@
+{
+  "parent": "ars_nouveau:root",
+  "criteria": {
+    "has_novice_spell_book": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ars_nouveau:novice_spell_book"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_novice_spell_book"
+    ]
+  ]
+}

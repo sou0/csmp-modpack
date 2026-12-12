@@ -1,0 +1,13 @@
+{
+  "parent": "ars_additions:find_ruined_portal",
+  "criteria": {
+    "create_ruined_portal": {
+      "trigger": "ars_additions:create_ruined_portal"
+    }
+  },
+  "requirements": [
+    [
+      "create_ruined_portal"
+    ]
+  ]
+}

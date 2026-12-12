@@ -1,0 +1,20 @@
+{
+  "parent": "ars_nouveau:imbuement_chamber",
+  "criteria": {
+    "has_source_jar": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ars_nouveau:source_jar"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_source_jar"
+    ]
+  ]
+}

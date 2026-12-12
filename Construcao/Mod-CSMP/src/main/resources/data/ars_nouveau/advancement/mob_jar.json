@@ -1,0 +1,20 @@
+{
+  "parent": "ars_nouveau:ritual_brazier",
+  "criteria": {
+    "has_mob_jar": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ars_nouveau:mob_jar"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_mob_jar"
+    ]
+  ]
+}

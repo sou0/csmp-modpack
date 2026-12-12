@@ -72,6 +72,23 @@ O jogador fica travado e sem levar dano durante a viagem, que leva uns 4 segundo
 | `/csmp mago ver <jogador>` | Mostra se o jogador tem magia |
 | `/csmp mago lista` | Mostra quem tem magia (só jogadores online) |
 
+## Homem de Gelo — `/csmp homemdegelo`
+| Comando | O que faz |
+|---|---|
+| `/csmp homemdegelo liberar <jogador>` | Transforma o jogador no Homem de Gelo (itens, buffs e debuffs abaixo) |
+| `/csmp homemdegelo remover <jogador>` | Tira os poderes e os itens dele |
+| `/csmp homemdegelo ver <jogador>` | Mostra se ele é o Homem de Gelo |
+| `/csmp homemdegelo lista` | Mostra quem é (só jogadores online) |
+
+Exige o Mowzie's Mobs (o Cristal de Gelo). Itens dele: **Cristal de Gelo nível III** (sopro com o triplo de dano, que
+congela; slot 1 da barra), **Pacote de Gelo Compactado** (64 de gelo compactado no slot 9, recarrega a cada segundo) e,
+só em bioma de frio, a **Espada de Gelo** (slot 2). Nenhum cai, sai do inventário dele (nem para baú) ou pode ser pego
+e usado por outro jogador; ao morrer ele recebe tudo de novo.
+- **Frio (bioma de neve/gelo):** força II, velocidade II, resistência II, regeneração, vida extra, cristal com 4,5x de dano, espada.
+- **Calor (sol aberto de dia, bioma quente ou Nether):** fraqueza, lentidão, 3 corações a menos, cristal com 1,5x, fogo dói 2x.
+- **Sempre:** imune ao congelamento, anda sobre a água (vira gelo e derrete), aura de frio que atrasa monstros por perto
+  (maior no frio), cada golpe congela o alvo (a espada congela mais), fogo dói 1,5x, flocos de neve em volta.
+
 ## Permissão — `/csmp permissao`
 | Comando | O que faz |
 |---|---|
@@ -79,6 +96,14 @@ O jogador fica travado e sem levar dano durante a viagem, que leva uns 4 segundo
 | `/csmp permissao cajado bloquear <jogador>` | Bloqueia os cajados |
 | `/csmp permissao commandblock liberar <jogadores>` | Libera o command block |
 | `/csmp permissao commandblock bloquear <jogadores>` | Bloqueia o command block |
+
+## Marco da Pureza (bloco, sem comando)
+Cada jogador coloca o seu na base. Tocar em qualquer marco mostra no chat onde estão os dos outros (coordenadas,
+distância e direção). Quem não colocou o próprio não vê ninguém. Vale um por pessoa: o último colocado é a base.
+Receita: 5 calcitas, 1 lingote de ouro no meio e 1 fragmento de ametista em cima.
+
+## Profeta Dourado
+Segundo personagem, com a mesma conversa do Profeta. Coloca pelo "Ovo do Profeta Dourado" (criativo).
 
 ## O que mudou de nome
 | Antes | Agora |

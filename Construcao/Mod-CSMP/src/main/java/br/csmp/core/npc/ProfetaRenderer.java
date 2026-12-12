@@ -22,17 +22,26 @@ import net.minecraft.util.Mth;
  * inteiro vira para onde a cabeca olha, para a mascara acompanhar quem chega perto.
  */
 public class ProfetaRenderer extends EntityRenderer<ProfetaEntity> {
-    private final Malha corpo = new Malha("corpo");
-    private final Malha mascara = new Malha("mascara");
+    private final Malha[] partes;
 
     public ProfetaRenderer(EntityRendererProvider.Context contexto) {
+        this(contexto, new Malha("profeta/corpo", "profeta_corpo"), new Malha("profeta/mascara", "profeta_mascara"));
+    }
+
+    /** O Profeta Dourado: modelo inteiro numa malha so. */
+    public static ProfetaRenderer dourado(EntityRendererProvider.Context contexto) {
+        return new ProfetaRenderer(contexto, new Malha("profeta_dourado/modelo", "profeta_dourado"));
+    }
+
+    private ProfetaRenderer(EntityRendererProvider.Context contexto, Malha... partes) {
         super(contexto);
+        this.partes = partes;
         this.shadowRadius = 0.5F;
     }
 
     @Override
     public ResourceLocation getTextureLocation(ProfetaEntity entidade) {
-        return corpo.textura;
+        return partes[0].textura;
     }
 
     @Override
@@ -40,8 +49,9 @@ public class ProfetaRenderer extends EntityRenderer<ProfetaEntity> {
                        int luz) {
         pilha.pushPose();
         pilha.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(parcial, entidade.yHeadRotO, entidade.yHeadRot)));
-        corpo.desenhar(pilha.last(), buffers, luz);
-        mascara.desenhar(pilha.last(), buffers, luz);
+        for (Malha parte : partes) {
+            parte.desenhar(pilha.last(), buffers, luz);
+        }
         pilha.popPose();
         super.render(entidade, giro, parcial, pilha, buffers, luz);
     }
@@ -54,9 +64,9 @@ public class ProfetaRenderer extends EntityRenderer<ProfetaEntity> {
         private final ResourceLocation textura;
         private final float[] dados;
 
-        private Malha(String nome) {
-            this.textura = ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "textures/entity/profeta_" + nome + ".png");
-            String caminho = "/assets/" + CsmpMod.ID + "/model/profeta/" + nome + ".mesh";
+        private Malha(String malha, String nomeDaTextura) {
+            this.textura = ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "textures/entity/" + nomeDaTextura + ".png");
+            String caminho = "/assets/" + CsmpMod.ID + "/model/" + malha + ".mesh";
             try (InputStream entrada = ProfetaRenderer.class.getResourceAsStream(caminho)) {
                 if (entrada == null) {
                     throw new IOException("falta " + caminho);

@@ -1,0 +1,20 @@
+{
+  "parent": "ars_nouveau:lesser_air_focus",
+  "criteria": {
+    "has_air_focus": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ars_elemental:air_focus"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_air_focus"
+    ]
+  ]
+}

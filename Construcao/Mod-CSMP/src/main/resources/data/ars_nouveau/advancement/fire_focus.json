@@ -1,0 +1,20 @@
+{
+  "parent": "ars_nouveau:lesser_fire_focus",
+  "criteria": {
+    "has_fire_focus": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ars_elemental:fire_focus"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_fire_focus"
+    ]
+  ]
+}

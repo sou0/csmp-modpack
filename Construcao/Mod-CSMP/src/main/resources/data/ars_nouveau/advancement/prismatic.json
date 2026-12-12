@@ -1,0 +1,13 @@
+{
+  "parent": "ars_nouveau:spell_prism",
+  "criteria": {
+    "prismatic": {
+      "trigger": "ars_nouveau:prismatic"
+    }
+  },
+  "requirements": [
+    [
+      "prismatic"
+    ]
+  ]
+}

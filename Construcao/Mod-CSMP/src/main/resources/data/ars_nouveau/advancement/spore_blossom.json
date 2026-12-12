@@ -1,0 +1,13 @@
+{
+  "parent": "ars_nouveau:lesser_earth_focus",
+  "criteria": {
+    "spore_blossom": {
+      "trigger": "ars_nouveau:blossoming"
+    }
+  },
+  "requirements": [
+    [
+      "spore_blossom"
+    ]
+  ]
+}

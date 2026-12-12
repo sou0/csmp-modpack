@@ -1,0 +1,13 @@
+{
+  "parent": "ars_nouveau:enchanting_apparatus",
+  "criteria": {
+    "mirror_shield": {
+      "trigger": "ars_nouveau:mirror_shield"
+    }
+  },
+  "requirements": [
+    [
+      "mirror_shield"
+    ]
+  ]
+}

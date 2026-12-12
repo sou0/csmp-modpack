@@ -4,7 +4,9 @@ import br.csmp.core.CsmpMod;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -87,6 +89,21 @@ public final class Dialogo {
         }
     }
 
+    /**
+     * Quando a ultima letra termina de aparecer, a fala tambem fica no chat (so para quem recebeu), para dar para reler
+     * depois que a caixa fecha. E uma linha local do cliente: nao depende do chat dos jogadores, que pode estar desligado.
+     */
+    private static void guardarNoChat() {
+        var chat = Minecraft.getInstance().gui.getChat();
+        net.minecraft.network.chat.MutableComponent nome = pureza()
+                ? Component.literal("A Pureza").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
+                : Component.literal("O Caos").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD);
+        chat.addMessage(Component.empty()
+                .append(nome)
+                .append(Component.literal(": ").withStyle(ChatFormatting.GRAY))
+                .append(Component.literal(texto).withStyle(pureza() ? ChatFormatting.WHITE : ChatFormatting.RED)));
+    }
+
     private static int tempoDeLeitura() {
         return Mth.clamp(50 + (int) (texto.length() * 1.6F), 70, 260);
     }
@@ -126,6 +143,7 @@ public final class Dialogo {
                 if (escritas >= texto.length() + SURGIR) {
                     fase = Fase.LENDO;
                     tempo = 0;
+                    guardarNoChat();
                 }
             }
             case LENDO -> {

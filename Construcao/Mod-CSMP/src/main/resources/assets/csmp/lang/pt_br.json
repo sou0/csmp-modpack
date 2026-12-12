@@ -1,6 +1,8 @@
 {
   "entity.csmp.monstro_corrupto": "Monstro Corrupto",
   "item.csmp.monstro_corrupto_spawn_egg": "Ovo de Monstro Corrupto",
+  "entity.csmp.profeta_dourado": "Profeta Dourado",
+  "item.csmp.profeta_dourado_spawn_egg": "Ovo do Profeta Dourado",
   "entity.csmp.profeta": "Profeta",
   "item.csmp.profeta_spawn_egg": "Ovo do Profeta",
   "block.csmp.chao_vazio": "Chão do Vazio",
@@ -32,6 +34,7 @@
   "subtitles.csmp.npc.murmurio": "Murmúrio",
   "subtitles.csmp.santuario.chamado": "O santuário ressoa",
   "subtitles.csmp.santuario.troca": "Os mundos trocam de lugar",
+  "block.csmp.marco_pureza": "Marco da Pureza",
   "block.csmp.base_estatua": "Base da Estátua",
   "block.csmp.minerio_sculk": "Minério Sculk",
   "item.csmp.peca_rachada": "Peça Rachada do Artefato",
@@ -54,4 +57,4 @@
   "subtitles.csmp.paranoia.sussurros": "Sussurros",
   "item.csmp.removedor": "Removedor (administrador)",
   "item.csmp.fragmento_sculk": "Fragmento de Sculk"
-}
+}

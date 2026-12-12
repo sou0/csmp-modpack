@@ -1,0 +1,13 @@
+{
+  "parent": "ars_nouveau:warp_scroll",
+  "criteria": {
+    "create_portal": {
+      "trigger": "ars_nouveau:portals"
+    }
+  },
+  "requirements": [
+    [
+      "create_portal"
+    ]
+  ]
+}

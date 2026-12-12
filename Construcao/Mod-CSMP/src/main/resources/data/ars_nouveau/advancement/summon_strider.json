@@ -1,0 +1,24 @@
+{
+  "parent": "ars_nouveau:lesser_fire_focus",
+  "criteria": {
+    "summon_strider": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "ars_elemental:summon_strider"
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:summoned_entity"
+    }
+  },
+  "requirements": [
+    [
+      "summon_strider"
+    ]
+  ]
+}

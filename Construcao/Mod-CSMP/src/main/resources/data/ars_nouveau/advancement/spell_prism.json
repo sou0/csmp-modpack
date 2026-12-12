@@ -1,0 +1,20 @@
+{
+  "parent": "ars_nouveau:basic_spell_turret",
+  "criteria": {
+    "has_spell_prism": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ars_nouveau:spell_prism"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_spell_prism"
+    ]
+  ]
+}

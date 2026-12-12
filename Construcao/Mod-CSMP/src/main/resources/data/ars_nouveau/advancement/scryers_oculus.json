@@ -1,0 +1,20 @@
+{
+  "parent": "ars_nouveau:enchanting_apparatus",
+  "criteria": {
+    "has_scryers_oculus": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ars_nouveau:scryers_oculus"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_scryers_oculus"
+    ]
+  ]
+}

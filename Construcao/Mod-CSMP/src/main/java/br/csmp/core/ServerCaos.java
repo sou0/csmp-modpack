@@ -117,6 +117,30 @@ public final class ServerCaos {
                 .withPermission(4), "function csmp_caos:atualizar");
     }
 
+    /**
+     * Soma ou tira caos em CENTÉSIMOS de ponto (50 = 0,5; -100 = 1; -10 = 0,10). O placar só guarda inteiros, então a
+     * fração que sobra fica em {@link br.csmp.core.caos.CaosExtra} e entra na próxima conta. O caos fica entre 0 e 100.
+     */
+    public static void ajustar(MinecraftServer server, int centesimos) {
+        Scoreboard sb = server.getScoreboard();
+        Objective caos = sb.getObjective("csmp_caos");
+        if (caos == null || centesimos == 0) return;
+        var extra = br.csmp.core.caos.CaosExtra.obter(server);
+        var placar = sb.getOrCreatePlayerScore(ScoreHolder.forNameOnly("#caos"), caos);
+        int atual = placar.get();
+        long total = (long) extra.fracaoAtual() + centesimos;
+        int inteiros = (int) Math.floorDiv(total, 100L);
+        int resto = (int) Math.floorMod(total, 100L);
+        int novo = Math.max(0, Math.min(100, atual + inteiros));
+        if (novo != atual + inteiros) resto = 0; // bateu no 0 ou no 100: a sobra não vale
+        extra.definirFracao(resto);
+        if (novo != atual) {
+            placar.set(novo);
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput()
+                    .withPermission(4), "function csmp_caos:atualizar");
+        }
+    }
+
     public static int ler(MinecraftServer server) {
         Scoreboard sb = server.getScoreboard();
         Objective obj = sb.getObjective("csmp_caos");
