@@ -12,6 +12,38 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 public final class ClientSetup {
     private ClientSetup() {}
 
+    @SubscribeEvent
+    public static void telas(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
+        event.register(CsmpRegistro.MENU_BAU_SCULK.get(), br.csmp.core.bau.BauSculkTela::new);
+    }
+
+    @SubscribeEvent
+    public static void maos(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        event.registerItem(new br.csmp.core.gelo.GeloCliente(), CsmpRegistro.CRISTAL_DE_GELO.get());
+    }
+
+    /** A fala do Caos e da Pureza fica por cima de tudo na tela. */
+    @SubscribeEvent
+    public static void camadasDaTela(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) {
+        event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "fala"),
+                br.csmp.core.fala.Dialogo::desenhar);
+        event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "estatua"),
+                br.csmp.core.sculk.EstatuaCliente::desenharAviso);
+        event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "clarao"),
+                br.csmp.core.pureza.FeixeCliente::clarao);
+    }
+
+    /** A casca de sculk por cima do jogador que esta virando estatua. */
+    @SubscribeEvent
+    public static void camadasDoJogador(EntityRenderersEvent.AddLayers event) {
+        for (var skin : event.getSkins()) {
+            net.minecraft.client.renderer.entity.player.PlayerRenderer desenho = event.getSkin(skin);
+            if (desenho != null) {
+                desenho.addLayer(new br.csmp.core.sculk.EstatuaCliente.Camada(desenho, skin));
+            }
+        }
+    }
+
     /** Ceu proprio do Vazio (sem sol, lua, estrelas, nuvens nem chuva desenhada). */
     @SubscribeEvent
     public static void efeitosDeDimensao(net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent event) {
@@ -21,6 +53,8 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void blocosComDesenho(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(CsmpRegistro.SIGILO_BE.get(), br.csmp.core.santuario.SigiloRenderer::new);
+        event.registerBlockEntityRenderer(CsmpRegistro.MESA_DAS_CARTAS_BE.get(), br.csmp.core.cartas.MesaRenderer::new);
+        event.registerBlockEntityRenderer(CsmpRegistro.BAU_SCULK_BE.get(), br.csmp.core.bau.BauSculkRenderer::new);
         event.registerBlockEntityRenderer(CsmpRegistro.EMISSOR_SOM_BE.get(), br.csmp.core.som.EmissorSomRenderer::new);
     }
 
@@ -33,12 +67,15 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void camadas(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(MonstroCorruptoModel.LAYER, MonstroCorruptoModel::createBodyLayer);
+        event.registerLayerDefinition(br.csmp.core.bau.BauSculkRenderer.CAMADA,
+                br.csmp.core.bau.BauSculkRenderer::criarCamada);
         event.registerLayerDefinition(br.csmp.core.santuario.EstatuaRenderer.CAMADA, br.csmp.core.santuario.EstatuaRenderer::criarCamada);
     }
 
     @SubscribeEvent
     public static void renderizadores(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(CsmpRegistro.MONSTRO_CORRUPTO.get(), MonstroCorruptoRenderer::new);
+        event.registerEntityRenderer(CsmpRegistro.CARREGADOR_DE_LUZ.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.ESTATUA.get(), br.csmp.core.santuario.EstatuaRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.PROFETA.get(), br.csmp.core.npc.ProfetaRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.PROFETA_DOURADO.get(), br.csmp.core.npc.ProfetaRenderer::dourado);

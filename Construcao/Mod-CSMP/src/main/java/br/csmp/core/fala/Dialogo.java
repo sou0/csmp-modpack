@@ -1,6 +1,7 @@
 package br.csmp.core.fala;
 
 import br.csmp.core.CsmpMod;
+import java.text.Normalizer;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,6 +11,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -18,7 +22,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
 /**
  * Caixa de dialogo das entidades que falam com os jogadores (cliente).
@@ -27,20 +30,25 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
  *   <li>Pureza: caixa branca de borda dourada, o halo em cima, letras douradas que sobem, sinos de ametista, e um
  *       brilho que passa pelo texto enquanto ele e lido.</li>
  * </ul>
- * A caixa abre esticando a partir do centro, as letras surgem uma a uma, fica na tela conforme o tamanho do texto e
- * fecha com a animacao ao contrario. Mensagens que chegam com uma aberta esperam a vez.
+ * A caixa abre esticando a partir do centro. A fala aparece primeiro no alfabeto da mesa de encantamento, com runas
+ * boiando em volta, e uma onda vai "traduzindo" letra por letra com falhas de imagem. Depois fica na tela conforme o
+ * tamanho do texto e fecha com a animacao ao contrario. Mensagens que chegam com uma aberta esperam a vez.
+ * E desenhada como a camada mais alta da tela (ver ClientSetup), para nada da interface passar por cima.
  * As linhas sao quebradas aqui mesmo, guardando a posicao de cada letra no texto: assim a animacao de cada letra
  * termina certinho, ate a ultima (antes a quebra de linha do jogo desalinhava a contagem e o fim ficava borrado).
  */
 @EventBusSubscriber(modid = CsmpMod.ID, value = Dist.CLIENT)
 public final class Dialogo {
     private static final int ABRIR = 12;          // ticks para abrir (e para fechar)
-    private static final float LETRAS_POR_TICK = 1.25F;
-    private static final float SURGIR = 4.0F;     // quantas letras depois uma letra termina de aparecer
+    private static final int PAUSA_RUNAS = 16;    // ticks com o texto todo em runas antes de traduzir
+    private static final int FALHA = 7;           // ticks de falha de cada letra ao virar texto
+    private static final int BRILHO = 5;          // ticks do clarao depois que a letra assenta
+    /** O alfabeto da mesa de encantamento. */
+    private static final Style RUNAS = Style.EMPTY.withFont(ResourceLocation.withDefaultNamespace("alt"));
     private static final int LARGURA_MAXIMA = 300;
     private static final int ALTURA_LINHA = 11;
 
-    private enum Fase { FECHADO, ABRINDO, ESCREVENDO, LENDO, FECHANDO }
+    private enum Fase { FECHADO, ABRINDO, CIFRANDO, TRADUZINDO, LENDO, FECHANDO }
 
     private record Pedido(int voz, String texto) {}
 
@@ -49,8 +57,6 @@ public final class Dialogo {
     private static int voz;
     private static String texto = "";
     private static int tempo;          // ticks dentro da fase atual
-    private static float escritas;     // letras ja aparecidas (com fracao)
-    private static int letrasTocadas;  // para o som das letras
     private static long relogio;       // ticks desde que o jogo abriu (animacao do emblema)
 
     private Dialogo() {}
@@ -79,8 +85,6 @@ public final class Dialogo {
         texto = p.texto();
         fase = Fase.ABRINDO;
         tempo = 0;
-        escritas = 0;
-        letrasTocadas = 0;
         if (pureza()) {
             som(SoundEvents.BEACON_ACTIVATE, 1.7F, 0.35F);
             som(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.2F, 0.6F);
@@ -104,6 +108,16 @@ public final class Dialogo {
                 .append(Component.literal(texto).withStyle(pureza() ? ChatFormatting.WHITE : ChatFormatting.RED)));
     }
 
+    /** Ticks para as runas aparecerem, da esquerda para a direita. */
+    private static int duracaoCifra() {
+        return Mth.clamp(texto.length() / 3, 10, 36);
+    }
+
+    /** Ticks que a onda de traducao leva para atravessar o texto. */
+    private static int duracaoTraducao() {
+        return Mth.clamp((int) (texto.length() * 0.9F), 24, 110);
+    }
+
     private static int tempoDeLeitura() {
         return Mth.clamp(50 + (int) (texto.length() * 1.6F), 70, 260);
     }
@@ -118,29 +132,27 @@ public final class Dialogo {
         switch (fase) {
             case ABRINDO -> {
                 if (tempo >= ABRIR) {
-                    fase = Fase.ESCREVENDO;
+                    fase = Fase.CIFRANDO;
                     tempo = 0;
+                    som(SoundEvents.ENCHANTMENT_TABLE_USE, pureza() ? 1.35F : 0.65F, 0.7F);
                 }
             }
-            case ESCREVENDO -> {
-                escritas = Math.min(texto.length() + SURGIR, escritas + LETRAS_POR_TICK);
-                int agora = Math.min(texto.length(), (int) escritas);
-                while (letrasTocadas < agora) {
-                    char c = texto.charAt(letrasTocadas);
-                    letrasTocadas++;
-                    if (Character.isWhitespace(c)) {
-                        continue;
-                    }
+            case CIFRANDO -> {
+                if (tempo >= duracaoCifra() + PAUSA_RUNAS) {
+                    fase = Fase.TRADUZINDO;
+                    tempo = 0;
+                    som(SoundEvents.ILLUSIONER_CAST_SPELL, pureza() ? 1.6F : 0.7F, 0.35F);
+                }
+            }
+            case TRADUZINDO -> {
+                if (tempo < duracaoTraducao() && tempo % 3 == 0) {
                     if (pureza()) {
-                        if (letrasTocadas % 3 == 0) {
-                            som(SoundEvents.AMETHYST_BLOCK_CHIME, 1.1F + (float) Math.random() * 0.45F, 0.3F);
-                        }
-                    } else if (letrasTocadas % 2 == 0) {
+                        som(SoundEvents.AMETHYST_BLOCK_CHIME, 1.1F + (float) Math.random() * 0.45F, 0.3F);
+                    } else {
                         som(SoundEvents.SCULK_CLICKING, 0.55F + (float) Math.random() * 0.25F, 0.35F);
                     }
                 }
-                // so passa para a leitura quando a ultima letra terminou de aparecer
-                if (escritas >= texto.length() + SURGIR) {
+                if (tempo >= duracaoTraducao() + FALHA + BRILHO) {
                     fase = Fase.LENDO;
                     tempo = 0;
                     guardarNoChat();
@@ -224,15 +236,14 @@ public final class Dialogo {
         return linhas;
     }
 
-    @SubscribeEvent
-    public static void desenhar(RenderGuiEvent.Post evento) {
+    /** A camada da tela (registrada acima de todas as outras no ClientSetup). */
+    public static void desenhar(GuiGraphics g, DeltaTracker delta) {
         if (fase == Fase.FECHADO) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        GuiGraphics g = evento.getGuiGraphics();
         Font fonte = mc.font;
-        float parcial = evento.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float parcial = delta.getGameTimeDeltaPartialTick(false);
         float a = abertura(parcial);
         if (a <= 0.01F) {
             return;
@@ -262,18 +273,21 @@ public final class Dialogo {
             olho(g, cx, y0 - 13, Mth.clamp(a, 0.0F, 1.0F), alfa, parcial);
         }
 
+        float presenca = Mth.clamp(a, 0.0F, 1.0F);
+        runasSoltas(g, fonte, x0, y0, x1, y1, presenca, parcial);
+        placaDoNome(g, fonte, cx, y1, alfa);
+
         // letras: so com a caixa aberta o bastante para caber o texto
         boolean aberta = fase == Fase.FECHANDO ? aA > 0.6F : aA >= 0.98F;
         if (!aberta) {
             return;
         }
-        float mostradas = switch (fase) {
-            case ESCREVENDO -> escritas + LETRAS_POR_TICK * parcial;
-            case ABRINDO -> 0.0F;
-            default -> Float.MAX_VALUE;
-        };
+        if (fase == Fase.ABRINDO) {
+            return;
+        }
+        float t = tempo + parcial;
         // brilho que passa pelo texto da Pureza enquanto ele e lido
-        float faixa = fase == Fase.LENDO ? (tempo + parcial) * 0.9F - 6.0F : -1000.0F;
+        float faixa = fase == Fase.LENDO ? t * 0.9F - 6.0F : -1000.0F;
         int y = cy - altura / 2 + 9;
         for (int[] linha : linhas) {
             String s = texto.substring(linha[0], linha[1]);
@@ -281,32 +295,147 @@ public final class Dialogo {
             for (int k = linha[0]; k < linha[1]; ) {
                 int cp = texto.codePointAt(k);
                 String c = new String(Character.toChars(cp));
-                float idade = mostradas - k; // 0 = acabou de aparecer
-                if (idade <= 0.0F) {
-                    break;
+                int celula = fonte.width(c);
+                if (cp != ' ') {
+                    letra(g, fonte, c, k, x, y, celula, t, alfa, faixa);
                 }
-                float surgir = Mth.clamp(idade / SURGIR, 0.0F, 1.0F);
-                int alfaLetra = (int) (surgir * alfa);
-                if (alfaLetra > 8 && cp != ' ') {
-                    // posicao sempre em pixel inteiro: letra nitida, sem borrao
-                    int desloca = Math.round((1.0F - surgir) * (pureza() ? 4.0F : -4.0F));
-                    int corLetra;
-                    boolean sombra;
-                    if (pureza()) {
-                        corLetra = misturar(0xF6DE9A, 0x7A560C, surgir);
-                        float brilho = (float) Math.exp(-Math.pow(k - faixa, 2) / 10.0D);
-                        corLetra = misturar(corLetra, 0xC9921A, brilho * 0.7F);
-                        sombra = false;
-                    } else {
-                        corLetra = misturar(0x6E1414, 0xEFD9D6, surgir);
-                        sombra = surgir >= 1.0F;
-                    }
-                    g.drawString(fonte, c, x, y + desloca, cor(alfaLetra, corLetra), sombra);
-                }
-                x += fonte.width(c);
+                x += celula;
                 k += Character.charCount(cp);
             }
             y += ALTURA_LINHA;
+        }
+        if (fase == Fase.TRADUZINDO && t < duracaoTraducao() + FALHA) {
+            falhasNaCaixa(g, x0, y0, x1, y1, alfa);
+        }
+    }
+
+    /** Uma letra: ainda em runa, falhando entre os dois alfabetos, ou ja traduzida. */
+    private static void letra(GuiGraphics g, Font fonte, String c, int k, int x, int y, int celula, float t, int alfa,
+            float faixa) {
+        float parte = (float) k / Math.max(1, texto.length());
+        int corRuna = pureza() ? 0xA87A14 : 0xC0302A;
+        if (fase == Fase.CIFRANDO) {
+            float idade = t - parte * duracaoCifra();
+            if (idade <= 0.0F) {
+                return;
+            }
+            float surgir = Mth.clamp(idade / 4.0F, 0.0F, 1.0F);
+            int desloca = Math.round((1.0F - surgir) * (pureza() ? 4.0F : -4.0F));
+            // de vez em quando uma runa "troca de ideia"
+            boolean troca = sorte(k, (int) (relogio / 3)) % 9 == 0;
+            runa(g, fonte, c, troca ? sorte(k, (int) relogio / 3) : -1, x, y + desloca, celula,
+                    cor((int) (surgir * alfa), corRuna));
+            return;
+        }
+        float d = fase == Fase.TRADUZINDO ? t - parte * duracaoTraducao() : FALHA + BRILHO;
+        if (d < 0.0F) {
+            runa(g, fonte, c, -1, x, y, celula, cor(alfa, corRuna));
+            return;
+        }
+        boolean sombra = !pureza();
+        if (d < FALHA) {
+            int s = sorte(k, (int) relogio);
+            int tremeY = s % 3 - 1;
+            int tremeX = (s / 7) % 3 - 1;
+            boolean mostraRuna = s % FALHA >= d;   // quanto mais perto do fim, mais vezes a letra de verdade
+            // fantasmas vermelho e azul, como imagem fora de registro
+            g.drawString(fonte, c, x - 2 + tremeX, y, cor((int) (alfa * 0.45F), 0xFF2850), false);
+            g.drawString(fonte, c, x + 2 - tremeX, y, cor((int) (alfa * 0.45F), 0x28D8FF), false);
+            if (mostraRuna) {
+                runa(g, fonte, c, s, x + tremeX, y + tremeY, celula, cor(alfa, corRuna));
+            } else {
+                g.drawString(fonte, c, x + tremeX, y + tremeY, cor(alfa, pureza() ? 0x7A560C : 0xEFD9D6), sombra);
+            }
+            return;
+        }
+        float clarao = Mth.clamp(1.0F - (d - FALHA) / BRILHO, 0.0F, 1.0F);
+        int corLetra = misturar(pureza() ? 0x7A560C : 0xEFD9D6, pureza() ? 0xE8B832 : 0xFF6A5A, clarao);
+        if (pureza()) {
+            float brilho = (float) Math.exp(-Math.pow(k - faixa, 2) / 10.0D);
+            corLetra = misturar(corLetra, 0xC9921A, brilho * 0.7F);
+        }
+        g.drawString(fonte, c, x, y, cor(alfa, corLetra), sombra);
+    }
+
+    /**
+     * Desenha a runa da letra, centrada no espaco dela. O alfabeto de encantamento so tem A a Z: letra acentuada usa a
+     * sem acento, e numero e pontuacao ficam como sao. {@code sorteio} >= 0 troca por uma runa qualquer.
+     */
+    private static void runa(GuiGraphics g, Font fonte, String c, int sorteio, int x, int y, int celula, int argb) {
+        String base = Normalizer.normalize(c, Normalizer.Form.NFD);
+        char letra = Character.toLowerCase(base.charAt(0));
+        if (letra < 'a' || letra > 'z') {
+            g.drawString(fonte, c, x, y, argb, false);
+            return;
+        }
+        if (sorteio >= 0) {
+            letra = (char) ('a' + sorteio % 26);
+        }
+        Component runa = Component.literal(String.valueOf(letra)).withStyle(RUNAS);
+        g.drawString(fonte, runa, x + (celula - fonte.width(runa)) / 2, y, argb, false);
+    }
+
+    /** Numero "aleatorio" estavel dentro do mesmo tick (para a falha nao tremer a cada quadro). */
+    private static int sorte(int a, int b) {
+        int h = a * 73428767 ^ (b + 1) * 912931;
+        h ^= h >>> 13;
+        h *= 1274126177;
+        return (h ^ h >>> 16) & 0x7FFFFFFF;
+    }
+
+    /** Runas que boiam em volta da caixa; ficam mais fortes enquanto a fala esta cifrada. */
+    private static void runasSoltas(GuiGraphics g, Font fonte, int x0, int y0, int x1, int y1, float a, float parcial) {
+        float t = relogio + parcial;
+        float forca = fase == Fase.CIFRANDO || fase == Fase.TRADUZINDO ? 0.85F : 0.4F;
+        int corRuna = pureza() ? 0xF0BE48 : 0xD43028;
+        for (int i = 0; i < 16; i++) {
+            float passo = (i * 0.317F + t * 0.0022F) % 1.0F;
+            float fora = 7.0F + (sorte(i, 3) % 12) + Mth.sin(t * 0.05F + i) * 2.0F;
+            float x;
+            float y;
+            if (i % 4 < 2) {   // por cima e por baixo
+                x = x0 + (x1 - x0) * passo;
+                y = i % 4 == 0 ? y0 - fora - 6 : y1 + fora + 6;
+                if (i % 4 == 0 && Math.abs(x - (x0 + x1) / 2.0F) < 26) {
+                    continue;   // o emblema fica ali
+                }
+            } else {           // pelos lados
+                x = i % 4 == 2 ? x0 - fora - 6 : x1 + fora;
+                y = y0 + (y1 - y0) * passo;
+            }
+            float pisca = Mth.sin(t * 0.07F + i * 2.1F) * 0.5F + 0.5F;
+            int alfaRuna = (int) (255 * a * forca * pisca);
+            if (alfaRuna > 8) {
+                String letra = String.valueOf((char) ('a' + sorte(i, (int) (t / 24)) % 26));
+                g.drawString(fonte, Component.literal(letra).withStyle(RUNAS), (int) x, (int) y, cor(alfaRuna, corRuna), false);
+            }
+        }
+    }
+
+    /** O nome de quem fala, numa plaquinha presa na borda de baixo. */
+    private static void placaDoNome(GuiGraphics g, Font fonte, int cx, int y1, int alfa) {
+        if (alfa < 40) {
+            return;
+        }
+        String nome = pureza() ? "A PUREZA" : "O CAOS";
+        int meia = fonte.width(nome) / 2 + 8;
+        g.fill(cx - meia, y1 - 5, cx + meia, y1 + 7, cor(alfa, pureza() ? 0xFFFCF4 : 0x0E0204));
+        g.renderOutline(cx - meia, y1 - 5, meia * 2, 12, cor(alfa, pureza() ? 0xC99A2E : 0xB01414));
+        g.drawString(fonte, nome, cx - fonte.width(nome) / 2, y1 - 3, cor(alfa, pureza() ? 0x9A7010 : 0xE05048), false);
+    }
+
+    /** Riscos horizontais que atravessam a caixa durante a traducao. */
+    private static void falhasNaCaixa(GuiGraphics g, int x0, int y0, int x1, int y1, int alfa) {
+        int alturaUtil = Math.max(1, y1 - y0 - 4);
+        for (int i = 0; i < 3; i++) {
+            int s = sorte(i + 40, (int) (relogio / 2));
+            if (s % 3 != 0) {
+                continue;
+            }
+            int y = y0 + 2 + s / 5 % alturaUtil;
+            int largura = 20 + s / 11 % 90;
+            int x = x0 + 2 + s / 17 % Math.max(1, x1 - x0 - 4 - largura);
+            g.fill(x, y, Math.min(x1 - 2, x + largura), y + 1, cor(alfa / 3, pureza() ? 0xC99A2E : 0xFF2030));
         }
     }
 

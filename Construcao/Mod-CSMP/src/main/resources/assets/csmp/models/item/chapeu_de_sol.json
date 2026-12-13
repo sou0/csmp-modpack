@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "csmp:item/chapeu_de_sol"
+    }
+  },
+  "perspectives": {
+    "head": {
+      "parent": "csmp:item/chapeu_de_sol_3d"
+    }
+  }
+}

@@ -12,7 +12,21 @@
     "DisplayAcessor",
     "BlockDisplayAcessor",
     "AldeaoItemSeguroMixin",
-    "RadioDonoSaiuMixin"
+    "RadioDonoSaiuMixin",
+    "AsasVooMixin",
+    "AsasAbrirMixin",
+    "VillagerItemDeClienteMixin",
+    "TremorEsperaMixin",
+    "TremorEngoleMixin",
+    "TremorBarrigaSculkMixin",
+    "TremorCrateraMixin",
+    "EstatuaRedeMixin",
+    "MusicaInstrumentoMixin",
+    "InfoDeJogadorAcessor",
+    "VanishVisaoMixin",
+    "VanishMudouMixin",
+    "VanishAvisoEntradaMixin",
+    "VanishMensagensMixin"
   ],
   "client": [
     "ClientLevelMixin",
@@ -25,7 +39,21 @@
     "NuvensDesenhoMixin",
     "FundoVideoMixin",
     "PergaminhoDesconhecidoMixin",
-    "LuzMaisLongeMixin"
+    "LuzMaisLongeMixin",
+    "ReceitasDoJogoMixin",
+    "BarraTextoMixin",
+    "AsasClienteMixin",
+    "LivroSemRecorteMixin",
+    "TremorBlocoSculkMixin",
+    "EstatuaPoseMixin",
+    "MusicaRelogioMixin",
+    "MusicaNotaNaHoraMixin",
+    "MusicaTecladoMixin",
+    "FantasmaDesenhoMixin",
+    "FantasmaCorpoMixin",
+    "FantasmaRastroMixin",
+    "FantasmaNomesMixin",
+    "FantasmaNotaMixin"
   ],
   "injectors": {
     "defaultRequire": 1

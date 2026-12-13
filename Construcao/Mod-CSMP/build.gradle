@@ -24,12 +24,18 @@ neoForge {
 }
 
 dependencies {
+    // Immersive Melodies (GPL): os mixins da musica local usam as classes dele (nao e empacotado no nosso jar)
+    compileOnly files('../Pack-Direto/mods/immersive_melodies-neoforge-0.8.6-1.21.1.jar')
     // Create: Skys so para compilar (nao e empacotado no nosso jar)
     compileOnly files('../Pack-Direto/mods/createsky-0.1.2.jar')
     // Simple Voice Chat: so a API (esta dentro do jar do mod) para compilar; nao e empacotada no nosso jar
+    // Tremor: os mixins do tema de sculk usam as classes dele (nao e empacotado no nosso jar)
+    compileOnly files('../Pack-Direto/mods/tremor-neoforge-1.21.1-2.0.0.jar')
     compileOnly files('../Pack-Direto/mods/voicechat-neoforge-1.21.1-2.6.28.jar')
     // Create: Atmospherics (MIT): so para avisar o cache da costa quando um bloco muda
     compileOnly files('../Pack-Direto/mods/create_atmospherics-2.1.0.jar')
+    // JEI: so para devolver a ele as receitas do jogo que o EMI tira (livro do Cinematic)
+    compileOnly files('../Pack-Direto/mods/jei-1.21.1-neoforge-19.76.1.484.jar')
     // Player Animator: so para tocar a animacao de arrancar a venda (feita no Blockbench, exportada pelo GeckoLib)
     compileOnly files('../Pack-Direto/mods/player-animation-lib-forge-2.0.4+1.21.1.jar')
     compileOnly files('../Pack-Direto/mods/entity_model_features-3.3.16-1.21-neoforge.jar')

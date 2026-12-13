@@ -68,6 +68,19 @@ public final class ClientBarra {
         }
     }
 
+    /**
+     * Cor das letras das barras de chefe durante a transicao. As letras saem num lote desenhado mais tarde (o
+     * ImmediatelyFast junta o texto da tela), quando a transparencia do desenho ja voltou ao normal: por isso ela vai
+     * dentro da propria cor. Chamado pelo BarraTextoMixin.
+     */
+    public static int corDoTexto(int cor) {
+        float a = alfa();
+        if (a >= 0.999F) return cor;
+        // abaixo de 4 o jogo entende "sem transparencia informada" e desenha opaco
+        int alfa = Math.max(4, (int) (a * 255.0F));
+        return (alfa << 24) | (cor & 0x00FFFFFF);
+    }
+
     private static float suave(float p) {
         return p * p * (3.0F - 2.0F * p);
     }

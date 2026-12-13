@@ -51,10 +51,15 @@ public final class CsmpComandos {
                 new Uso("caos sculk <ver|recuar>", "Sculk que o caos espalha no chao"),
                 new Uso("caos sculk avancar <vezes>", "Adianta o tempo do sculk (teste)"))));
         AJUDA.put("pureza", new Secao("Pureza", "A Pureza fala na tela (branco e dourado)", List.of(
-                new Uso("pureza falar <jogadores> <mensagem>", "A Pureza fala com os jogadores"))));
+                new Uso("pureza falar <jogadores> <mensagem>", "A Pureza fala com os jogadores"),
+                new Uso("pureza teleportar <jogadores> <x> <y> <z>", "Feixe de luz do céu leva até as coordenadas"),
+                new Uso("pureza teleportar <jogadores> <destino>", "Feixe de luz do céu leva até outro jogador"))));
         AJUDA.put("teleporte", new Secao("Teleporte", "Teleporte com casulo de sculk", List.of(
                 new Uso("teleporte <jogadores> <x> <y> <z>", "Casulo de sculk ate as coordenadas"),
                 new Uso("teleporte <jogadores> <destino>", "Casulo de sculk ate outro jogador ou entidade"))));
+        AJUDA.put("estatua", new Secao("Estátua de sculk", "O sculk toma a pessoa até ela virar estátua", List.of(
+                new Uso("estatua <jogadores>", "O sculk sobe pelo corpo e prende a pessoa (ela não morre)"),
+                new Uso("curar <jogadores>", "Solta a pessoa; vale também para quem está fora do jogo"))));
         AJUDA.put("sanidade", new Secao("Sanidade", "Insanidade, paranoia e a venda", List.of(
                 new Uso("sanidade ver <jogador>", "Insanidade, paranoia e se esta preso"),
                 new Uso("sanidade insanidade <jogador> <0-100>", "Define a insanidade"),
@@ -78,6 +83,14 @@ public final class CsmpComandos {
                 new Uso("mago remover <jogador>", "Tira a magia"),
                 new Uso("mago ver <jogador>", "Mostra se tem magia"),
                 new Uso("mago lista", "Quem tem magia (online)"))));
+        AJUDA.put("bau", new Secao("Baú de Sculk", "Baú de prêmios que brota do sculk (so em vanish)", List.of(
+                new Uso("bau ferramenta", "Pega o Selecionador Sculk; clique num bloco com ele"),
+                new Uso("bau criar", "Escolha os itens e clique em Concluir"))));
+        AJUDA.put("cartas", new Secao("Cartas", "Mensagens dos jogadores escritas na Mesa das Cartas", List.of(
+                new Uso("cartas lista", "As cartas mais novas"),
+                new Uso("cartas ler <numero>", "Abre uma carta"),
+                new Uso("cartas apagar <numero>", "Apaga uma carta"),
+                new Uso("cartas mesa", "Pega a Mesa das Cartas"))));
         AJUDA.put("homemdegelo", new Secao("Homem de Gelo", "Jogador com poderes de gelo (Cristal de Gelo nivel III)", List.of(
                 new Uso("homemdegelo liberar <jogador>", "Transforma o jogador no Homem de Gelo"),
                 new Uso("homemdegelo remover <jogador>", "Tira os poderes e os itens dele"),
@@ -101,14 +114,19 @@ public final class CsmpComandos {
                                 .suggests((ctx, b) -> SharedSuggestionProvider.suggest(AJUDA.keySet(), b))
                                 .executes(ctx -> ajuda(ctx.getSource(), StringArgumentType.getString(ctx, "assunto")))))
                 .then(CaosComandos.arvore())
-                .then(Commands.literal("pureza").then(FalaComando.falar(FalaPayload.PUREZA)))
+                .then(Commands.literal("pureza").then(FalaComando.falar(FalaPayload.PUREZA))
+                        .then(br.csmp.core.pureza.TeleportePureza.comando()))
                 .then(TeleporteSculk.comando())
+                .then(br.csmp.core.sculk.EstatuaSculk.comandoEstatua())
+                .then(br.csmp.core.sculk.EstatuaSculk.comandoCurar())
                 .then(MundoComandos.sanidade())
                 .then(MundoComandos.vazio())
                 .then(MundoComandos.localizar())
                 .then(ServerSantuario.comando())
                 .then(MundoComandos.mago())
                 .then(br.csmp.core.gelo.HomemDeGelo.comando())
+                .then(br.csmp.core.bau.BauSculk.comando())
+                .then(br.csmp.core.cartas.Cartas.comando())
                 .then(Commands.literal("permissao")
                         .then(StaffRestricao.comando())
                         .then(CommandBlockRestricao.comando())));

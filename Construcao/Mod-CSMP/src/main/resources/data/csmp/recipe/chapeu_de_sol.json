@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " T ",
+    "TTT"
+  ],
+  "key": {
+    "T": {
+      "item": "minecraft:wheat"
+    }
+  },
+  "result": {
+    "id": "csmp:chapeu_de_sol",
+    "count": 1
+  }
+}

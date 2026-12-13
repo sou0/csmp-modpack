@@ -51,7 +51,6 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -70,16 +69,20 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * O Homem de Gelo: um jogador marcado pelo comando /csmp homemdegelo liberar &lt;jogador&gt;.
  *
  * Itens (todos marcados, nunca caem, nunca saem do inventário dele e ninguém mais pega nem usa):
- *   - Cristal de Gelo (Mowzie's Mobs) nível III: sempre no slot 1 da barra; o sopro dele causa o triplo de dano e congela
+ *   - Cristal de Gelo (item nosso, {@link CristalDeGeloItem}): sempre no slot 1; o sopro fere e congela
  *   - Pacote de Gelo Compactado: uma pilha de gelo compactado no slot 9 que se recarrega a cada segundo
- *   - Espada de Gelo: só aparece nos biomas frios (slot 2) e some quando ele sai do frio
- * Três estados, conferidos a cada segundo:
- *   FRIO (bioma de neve/gelo) ... força II, velocidade II, resistência II, regeneração, vida extra, cristal x4,5, espada
- *   NORMAL ..................... só os poderes fixos
- *   CALOR (sol aberto de dia, ou bioma/dimensão quente) ... fraqueza, lentidão, 3 corações a menos, cristal x1,5, fogo x2
+ *   - Espada de Gelo (item nosso): só aparece no frio (slot 2) e some quando ele sai
+ * Estados, conferidos a cada segundo:
+ *   NEVASCA (bioma de neve/gelo E nevando) .. o mais forte: força III, resistência II, regeneração II, mais vida,
+ *                                      sopro x6
+ *   FRIO (bioma de neve/gelo sem nevar, ou neve/chão nevado/lago congelado em qualquer bioma) .. força II, velocidade
+ *                                      II, resistência II, regeneração, vida extra, sopro x4,5
+ *   NORMAL ........................... só os poderes fixos (sopro x3)
+ *   SOL (céu aberto de dia) .......... quase normal: só de vez em quando o sol pesa por uns segundos (meio coração a
+ *                                      um coração e fraqueza). Foi o sol que o salvou do gelo, então ele anda por aí
+ *   CALOR (Nether) ................... fraqueza, lentidão, 3 corações a menos, sopro x1,5, fogo x2
  * Poderes fixos: imune ao congelamento, anda sobre a água (vira gelo), aura de frio que atrasa monstros por perto,
- * cada golpe congela o alvo, fogo dói 1,5x.
- */
+ * cada golpe congela o alvo, fogo dói 1,5x. */
 @EventBusSubscriber(modid = CsmpMod.ID)
 public final class HomemDeGelo {
     private static final String MARCA = "csmp_homem_gelo";
@@ -92,7 +95,7 @@ public final class HomemDeGelo {
     private static final int SLOT_ESPADA = 1;
     private static final int SLOT_PACOTE = 8;
 
-    /** Dano do sopro do cristal: nível III = triplo. Frio e calor mudam isso. */
+    /** Dano do sopro do cristal (a cada meio segundo): nível III = triplo. Frio e calor mudam isso. */
     private static final float DANO_CRISTAL = 3.0F;
     private static final float DANO_CRISTAL_FRIO = 4.5F;
     private static final float DANO_CRISTAL_CALOR = 1.5F;
@@ -100,10 +103,15 @@ public final class HomemDeGelo {
     private static final ResourceLocation MOD_CALOR =
             ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "homem_de_gelo_calor");
 
-    private enum Estado { FRIO, NORMAL, CALOR }
+    private enum Estado { NEVASCA, FRIO, NORMAL, SOL, CALOR }
+
+    /** Segundos acumulados no sol e quantos faltam para o sol pesar de novo. */
+    private static final Map<UUID, Integer> NO_SOL = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> LIMITE_SOL = new ConcurrentHashMap<>();
 
     private static final Map<UUID, Estado> ULTIMO = new ConcurrentHashMap<>();
-    private static final TagKey<Biome> FRIO_C = TagKey.create(Registries.BIOME, ResourceLocation.parse("c:is_cold"));
+    private static final TagKey<Biome> NEVE_C = TagKey.create(Registries.BIOME, ResourceLocation.parse("c:is_snowy"));
+    private static final TagKey<Biome> GELO_C = TagKey.create(Registries.BIOME, ResourceLocation.parse("c:is_icy"));
 
     private HomemDeGelo() {}
 
@@ -150,10 +158,6 @@ public final class HomemDeGelo {
     private static int mudar(CommandSourceStack fonte, ServerPlayer jogador, boolean liberar) {
         String nome = jogador.getName().getString();
         if (liberar) {
-            if (itemCristal() == Items.AIR) {
-                Msg.erro(fonte, "O Cristal de Gelo do Mowzie's Mobs nao esta instalado.");
-                return 0;
-            }
             jogador.getPersistentData().putBoolean(MARCA, true);
             ULTIMO.remove(jogador.getUUID());
             jogador.getInventory().selected = SLOT_CRISTAL;
@@ -171,7 +175,7 @@ public final class HomemDeGelo {
 
     private static int ver(CommandSourceStack fonte, ServerPlayer jogador) {
         boolean tem = ehHomemDeGelo(jogador);
-        Msg.ok(fonte, "{" + jogador.getName().getString() + "} " + (tem ? "e o Homem de Gelo." : "nao e o Homem de Gelo."), false);
+        Msg.ok(fonte, "{" + jogador.getName().getString() + "} " + (tem ? "e o Homem de Gelo." : "não é o Homem de Gelo."), false);
         return tem ? 1 : 0;
     }
 
@@ -190,7 +194,7 @@ public final class HomemDeGelo {
         jogador.connection.send(new ClientboundSetTitleTextPacket(
                 Component.literal("Homem de Gelo").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)));
         jogador.connection.send(new ClientboundSetSubtitleTextPacket(
-                Component.literal("O frio te fortalece. O sol te enfraquece.").withStyle(ChatFormatting.WHITE)));
+                Component.literal("O frio te fortalece. O sol te salvou, mas às vezes pesa.").withStyle(ChatFormatting.WHITE)));
         ServerLevel nivel = jogador.serverLevel();
         nivel.playSound(null, jogador.blockPosition(), SoundEvents.PLAYER_HURT_FREEZE, SoundSource.PLAYERS, 1.0F, 0.8F);
         nivel.playSound(null, jogador.blockPosition(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.0F, 1.2F);
@@ -216,12 +220,14 @@ public final class HomemDeGelo {
     }
 
     private static ItemStack novoCristal() {
-        return marcar(new ItemStack(itemCristal()), CRISTAL,
+        ItemStack cristal = marcar(new ItemStack(br.csmp.core.CsmpRegistro.CRISTAL_DE_GELO.get()), CRISTAL,
                 texto("Cristal de Gelo — Nivel III", ChatFormatting.AQUA),
-                List.of(texto("Sopro gelado com o triplo de dano.", ChatFormatting.WHITE),
-                        texto("Congela mais fundo e nunca quebra.", ChatFormatting.WHITE),
-                        texto("Mais forte no frio, mais fraco no sol.", ChatFormatting.GRAY),
+                List.of(texto("Segure para soprar um vento congelante.", ChatFormatting.WHITE),
+                        texto("Congela a agua e quem estiver na frente.", ChatFormatting.WHITE),
+                        texto("Mais forte no frio e na neve.", ChatFormatting.GRAY),
                         texto("So o Homem de Gelo pode usar.", ChatFormatting.DARK_AQUA)));
+        cristal.remove(DataComponents.ENCHANTMENT_GLINT_OVERRIDE);   // o brilho proprio esta no desenho
+        return cristal;
     }
 
     private static ItemStack novoPacote() {
@@ -232,11 +238,13 @@ public final class HomemDeGelo {
     }
 
     private static ItemStack novaEspada() {
-        ItemStack espada = marcar(new ItemStack(Items.NETHERITE_SWORD), ESPADA,
+        ItemStack espada = marcar(new ItemStack(br.csmp.core.CsmpRegistro.ESPADA_DE_GELO.get()), ESPADA,
                 texto("Espada de Gelo", ChatFormatting.AQUA),
-                List.of(texto("Forjada no frio: cada golpe congela.", ChatFormatting.WHITE),
+                List.of(texto("Lamina de gelo eterno: cada golpe congela.", ChatFormatting.WHITE),
+                        texto("Corta mais fundo na nevasca.", ChatFormatting.GRAY),
                         texto("Some quando o frio vai embora.", ChatFormatting.GRAY),
                         texto("So o Homem de Gelo pode usar.", ChatFormatting.DARK_AQUA)));
+        espada.remove(DataComponents.ENCHANTMENT_GLINT_OVERRIDE);
         espada.set(DataComponents.UNBREAKABLE, new Unbreakable(false));
         return espada;
     }
@@ -253,21 +261,27 @@ public final class HomemDeGelo {
 
     /** Garante cada item no lugar dele (e uma cópia só de cada). Chamado a cada segundo. */
     private static void garantirItens(ServerPlayer jogador, Estado estado) {
-        if (itemCristal() == Items.AIR) return; // sem o Mowzie's Mobs não há o que entregar
         var inv = jogador.getInventory();
         boolean temCristal = false;
         boolean temEspada = false;
+        boolean frio = estado == Estado.FRIO || estado == Estado.NEVASCA;
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack p = inv.getItem(i);
             String t = tipo(p);
             if (t.isEmpty()) continue;
+            // versoes antigas (cristal de outro mod, espada de netherite) sao trocadas pelas novas
+            if (CRISTAL.equals(t) && !p.is(br.csmp.core.CsmpRegistro.CRISTAL_DE_GELO.get())) {
+                inv.setItem(i, novoCristal());
+            } else if (ESPADA.equals(t) && !p.is(br.csmp.core.CsmpRegistro.ESPADA_DE_GELO.get())) {
+                inv.setItem(i, novaEspada());
+            }
             switch (t) {
                 case CRISTAL -> {
                     if (temCristal) inv.setItem(i, ItemStack.EMPTY);
                     else temCristal = true;
                 }
                 case ESPADA -> {
-                    if (estado != Estado.FRIO || temEspada) inv.setItem(i, ItemStack.EMPTY);
+                    if (!frio || temEspada) inv.setItem(i, ItemStack.EMPTY);
                     else temEspada = true;
                 }
                 case PACOTE -> { /* tratado abaixo */ }
@@ -275,7 +289,7 @@ public final class HomemDeGelo {
             }
         }
         if (!temCristal) colocar(jogador, SLOT_CRISTAL, novoCristal());
-        if (estado == Estado.FRIO && !temEspada) colocar(jogador, SLOT_ESPADA, novaEspada());
+        if (frio && !temEspada) colocar(jogador, SLOT_ESPADA, novaEspada());
 
         // pacote: uma pilha só, sempre cheia
         ItemStack ja = ItemStack.EMPTY;
@@ -311,15 +325,87 @@ public final class HomemDeGelo {
 
     // ------------------------------------------------------------------ estado (frio / normal / calor)
 
+    /** Está nevando em cima dele agora? */
+    static boolean nevando(ServerPlayer jogador) {
+        ServerLevel nivel = jogador.serverLevel();
+        BlockPos pos = BlockPos.containing(jogador.getX(), jogador.getEyeY(), jogador.getZ());
+        if (!nivel.canSeeSky(pos)) return false;
+        if (nivel.isRaining() && nivel.getBiome(pos).value().getPrecipitationAt(pos) == Biome.Precipitation.SNOW) {
+            return true;
+        }
+        return FrioDoClima.nevando(nivel, pos);
+    }
+
+    static boolean naNevasca(ServerPlayer jogador) {
+        return ULTIMO.get(jogador.getUUID()) == Estado.NEVASCA;
+    }
+
+    /** Segundos fora do frio antes de perder a força e a espada (evita piscar na beirada de um bioma). */
+    private static final int FOLGA = 3;
+    private static final Map<UUID, Integer> FORA_DO_FRIO = new ConcurrentHashMap<>();
+
+    private static Estado comFolga(ServerPlayer jogador, Estado novo) {
+        UUID id = jogador.getUUID();
+        Estado antes = ULTIMO.get(id);
+        boolean eraFrio = antes == Estado.FRIO || antes == Estado.NEVASCA;
+        if (eraFrio && novo != Estado.FRIO && novo != Estado.NEVASCA
+                && FORA_DO_FRIO.merge(id, 1, Integer::sum) < FOLGA) {
+            return antes;
+        }
+        FORA_DO_FRIO.remove(id);
+        return novo;
+    }
+
+    /** Dano do sopro conforme onde ele está (a nevasca tem o dela). */
+    static float danoDoSopro(ServerPlayer jogador) {
+        return switch (ULTIMO.getOrDefault(jogador.getUUID(), Estado.NORMAL)) {
+            case NEVASCA, FRIO -> DANO_CRISTAL_FRIO;
+            case CALOR -> DANO_CRISTAL_CALOR;
+            case NORMAL, SOL -> DANO_CRISTAL;
+        };
+    }
+
     private static Estado estadoDe(ServerPlayer jogador) {
         ServerLevel nivel = jogador.serverLevel();
         BlockPos pos = jogador.blockPosition();
         var bioma = nivel.getBiome(pos);
-        if (bioma.value().coldEnoughToSnow(pos) || bioma.is(FRIO_C)) return Estado.FRIO;
-        if (nivel.dimensionType().ultraWarm() || bioma.value().getBaseTemperature() >= 1.5F) return Estado.CALOR;
+        if (nivel.dimensionType().ultraWarm()) return Estado.CALOR;
+        boolean biomaDeGelo = bioma.value().coldEnoughToSnow(pos) || bioma.is(NEVE_C) || bioma.is(GELO_C);
+        boolean nevando = nevando(jogador);
+        if (biomaDeGelo && nevando) return Estado.NEVASCA;
+        if (biomaDeGelo || nevando || FrioDoClima.neveNoChao(nivel, pos)) return Estado.FRIO;
         boolean solAberto = nivel.dimensionType().hasSkyLight() && nivel.isDay() && !nivel.isRainingAt(pos)
                 && nivel.canSeeSky(BlockPos.containing(jogador.getX(), jogador.getEyeY(), jogador.getZ()));
-        return solAberto ? Estado.CALOR : Estado.NORMAL;
+        return solAberto ? Estado.SOL : Estado.NORMAL;
+    }
+
+    /**
+     * O sol pesa só de vez em quando: depois de 50 a 90 segundos somados debaixo dele, uns segundos de fraqueza e um
+     * pouco de dano, que nunca deixa a vida abaixo de 4 corações. Na sombra a conta vai voltando.
+     */
+    private static void sol(ServerPlayer jogador, Estado estado) {
+        UUID id = jogador.getUUID();
+        // de chapéu de sol ele anda debaixo do sol como na sombra
+        boolean coberto = jogador.getItemBySlot(EquipmentSlot.HEAD).is(br.csmp.core.CsmpRegistro.CHAPEU_DE_SOL.get());
+        if (estado != Estado.SOL || coberto) {
+            NO_SOL.computeIfPresent(id, (k, v) -> v > 2 ? v - 2 : null);
+            return;
+        }
+        int limite = LIMITE_SOL.computeIfAbsent(id, k -> Mth.nextInt(jogador.getRandom(), 50, 90));
+        int passados = NO_SOL.merge(id, 1, Integer::sum);
+        if (passados < limite) return;
+        NO_SOL.remove(id);
+        LIMITE_SOL.remove(id);
+        if (jogador.isCreative() || jogador.isSpectator()) return;
+        if (jogador.getHealth() > 9.0F) {
+            jogador.hurt(jogador.damageSources().dryOut(), 1.0F + jogador.getRandom().nextInt(2));
+        }
+        jogador.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 0, true, false, true));
+        ServerLevel nivel = jogador.serverLevel();
+        nivel.sendParticles(ParticleTypes.CLOUD, jogador.getX(), jogador.getY() + 1.2, jogador.getZ(), 10, 0.3, 0.5, 0.3, 0.02);
+        nivel.playSound(null, jogador.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.5F, 1.6F);
+        jogador.displayClientMessage(Component.literal("O sol pesa sobre você por um instante...")
+                .withStyle(ChatFormatting.GOLD), true);
     }
 
     private static void efeito(ServerPlayer j, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> e, int nivel) {
@@ -330,6 +416,14 @@ public final class HomemDeGelo {
         AttributeInstance vida = jogador.getAttribute(Attributes.MAX_HEALTH);
         boolean temCalor = vida != null && vida.hasModifier(MOD_CALOR);
         switch (estado) {
+            case NEVASCA -> {
+                efeito(jogador, MobEffects.DAMAGE_BOOST, 2);
+                efeito(jogador, MobEffects.MOVEMENT_SPEED, 1);
+                efeito(jogador, MobEffects.DAMAGE_RESISTANCE, 1);
+                efeito(jogador, MobEffects.REGENERATION, 1);
+                efeito(jogador, MobEffects.HEALTH_BOOST, 2);
+                if (temCalor) vida.removeModifier(MOD_CALOR);
+            }
             case FRIO -> {
                 efeito(jogador, MobEffects.DAMAGE_BOOST, 1);
                 efeito(jogador, MobEffects.MOVEMENT_SPEED, 1);
@@ -338,7 +432,7 @@ public final class HomemDeGelo {
                 efeito(jogador, MobEffects.HEALTH_BOOST, 1);
                 if (temCalor) vida.removeModifier(MOD_CALOR);
             }
-            case NORMAL -> {
+            case NORMAL, SOL -> {
                 if (temCalor) vida.removeModifier(MOD_CALOR);
             }
             case CALOR -> {
@@ -350,16 +444,22 @@ public final class HomemDeGelo {
             }
         }
         Estado antes = ULTIMO.put(jogador.getUUID(), estado);
-        if (antes != estado) {
+        // sol e sombra trocam o tempo todo: entre eles não há aviso
+        if (antes != estado && !(antes != null && semAviso(antes) && semAviso(estado))) {
             String aviso = switch (estado) {
+                case NEVASCA -> "A nevasca desperta todo o seu poder!";
                 case FRIO -> "O frio te fortalece.";
                 case CALOR -> "O calor te enfraquece.";
-                case NORMAL -> "Voce volta ao normal.";
+                case NORMAL, SOL -> "Você volta ao normal.";
             };
-            ChatFormatting cor = estado == Estado.FRIO ? ChatFormatting.AQUA
+            ChatFormatting cor = estado == Estado.FRIO || estado == Estado.NEVASCA ? ChatFormatting.AQUA
                     : estado == Estado.CALOR ? ChatFormatting.GOLD : ChatFormatting.GRAY;
             jogador.displayClientMessage(Component.literal(aviso).withStyle(cor), true);
         }
+    }
+
+    private static boolean semAviso(Estado estado) {
+        return estado == Estado.NORMAL || estado == Estado.SOL;
     }
 
     // ------------------------------------------------------------------ a cada tick
@@ -392,9 +492,10 @@ public final class HomemDeGelo {
 
         if (t % 2 == 0) andarNaAgua(jogador);
         if (t % 20 == 3) {
-            Estado estado = estadoDe(jogador);
+            Estado estado = comFolga(jogador, estadoDe(jogador));
             garantirItens(jogador, estado);
             aplicarEstado(jogador, estado);
+            sol(jogador, estado);
             aura(jogador, estado);
         }
         if (t % 6 == 0) particulas(jogador);
@@ -422,25 +523,20 @@ public final class HomemDeGelo {
 
     /** Monstros por perto sentem o frio: lentidão (e mais forte, e mais longe, nos biomas frios). */
     private static void aura(ServerPlayer jogador, Estado estado) {
-        double raio = estado == Estado.FRIO ? 8.0 : estado == Estado.CALOR ? 3.0 : 5.0;
-        int nivel = estado == Estado.FRIO ? 1 : 0;
+        double raio = estado == Estado.NEVASCA ? 11.0 : estado == Estado.FRIO ? 8.0 : estado == Estado.CALOR ? 3.0 : 5.0;
+        int nivel = estado == Estado.NEVASCA ? 2 : estado == Estado.FRIO ? 1 : 0;
         AABB caixa = jogador.getBoundingBox().inflate(raio);
         for (Monster m : jogador.serverLevel().getEntitiesOfClass(Monster.class, caixa)) {
-            m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, nivel, true, true));
+            m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, nivel, true, false));
             m.setTicksFrozen(Math.min(m.getTicksRequiredToFreeze(), m.getTicksFrozen() + 25));
         }
     }
 
+    /** Sem partículas no frio; só no calor ele pinga. */
     private static void particulas(ServerPlayer jogador) {
-        Estado estado = ULTIMO.getOrDefault(jogador.getUUID(), Estado.NORMAL);
-        ServerLevel nivel = jogador.serverLevel();
-        if (estado == Estado.CALOR) {
-            nivel.sendParticles(ParticleTypes.DRIPPING_WATER, jogador.getX(), jogador.getY() + 1.6, jogador.getZ(),
-                    2, 0.3, 0.3, 0.3, 0.0);
-        } else {
-            nivel.sendParticles(ParticleTypes.SNOWFLAKE, jogador.getX(), jogador.getY() + 1.0, jogador.getZ(),
-                    estado == Estado.FRIO ? 6 : 3, 0.5, 0.8, 0.5, 0.01);
-        }
+        if (ULTIMO.get(jogador.getUUID()) != Estado.CALOR) return;
+        jogador.serverLevel().sendParticles(ParticleTypes.DRIPPING_WATER,
+                jogador.getX(), jogador.getY() + 1.6, jogador.getZ(), 2, 0.3, 0.3, 0.3, 0.0);
     }
 
     // ------------------------------------------------------------------ itens: sem soltar, sem pegar, sem usar
@@ -470,7 +566,8 @@ public final class HomemDeGelo {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void aoComecarAUsar(LivingEntityUseItemEvent.Start evento) {
-        if (evento.getEntity() instanceof Player p && ehCristalDoMowzie(evento.getItem()) && !ehHomemDeGelo(p)) {
+        // no cliente ninguem sabe quem e o Homem de Gelo: barrar la cortava a animacao dele
+        if (evento.getEntity() instanceof ServerPlayer p && ehCristalDoMowzie(evento.getItem()) && !ehHomemDeGelo(p)) {
             evento.setCanceled(true);
         }
     }
@@ -478,7 +575,8 @@ public final class HomemDeGelo {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void aoClicar(PlayerInteractEvent.RightClickItem evento) {
         ItemStack pilha = evento.getItemStack();
-        if ((marcado(pilha) || ehCristalDoMowzie(pilha)) && !ehHomemDeGelo(evento.getEntity())) {
+        if (!evento.getEntity().level().isClientSide
+                && (marcado(pilha) || ehCristalDoMowzie(pilha)) && !ehHomemDeGelo(evento.getEntity())) {
             evento.setCanceled(true);
         }
     }
@@ -503,6 +601,8 @@ public final class HomemDeGelo {
     @SubscribeEvent
     public static void aoSair(PlayerEvent.PlayerLoggedOutEvent evento) {
         ULTIMO.remove(evento.getEntity().getUUID());
+        NO_SOL.remove(evento.getEntity().getUUID());
+        LIMITE_SOL.remove(evento.getEntity().getUUID());
     }
 
     // ------------------------------------------------------------------ dano
@@ -527,24 +627,10 @@ public final class HomemDeGelo {
         if (fonte.getEntity() instanceof ServerPlayer atacante && ehHomemDeGelo(atacante) && alvo != atacante
                 && !fonte.is(DamageTypes.FREEZE)) {
             boolean espada = ESPADA.equals(tipo(atacante.getItemBySlot(EquipmentSlot.MAINHAND)));
+            if (espada && ULTIMO.get(atacante.getUUID()) == Estado.NEVASCA) evento.setAmount(evento.getAmount() + 3.0F);
             alvo.setTicksFrozen(alvo.getTicksFrozen() + (espada ? 140 : 70));
             alvo.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, espada ? 100 : 60, espada ? 2 : 1));
             return;
-        }
-
-        // 3) o sopro do Cristal de Gelo (dano de congelamento) em alguém na frente de um Homem de Gelo soprando
-        if (fonte.is(DamageTypes.FREEZE) && fonte.getEntity() == null && alvo.level() instanceof ServerLevel nivel) {
-            for (ServerPlayer p : nivel.players()) {
-                if (!ehHomemDeGelo(p) || !p.isUsingItem() || !ehCristalDoMowzie(p.getUseItem())) continue;
-                Vec3 ate = alvo.position().add(0, alvo.getBbHeight() * 0.5, 0).subtract(p.getEyePosition());
-                double dist = ate.length();
-                if (dist > 18.0 || dist < 1.0E-3 || p.getLookAngle().dot(ate.scale(1.0 / dist)) < 0.6) continue;
-                Estado e = ULTIMO.getOrDefault(p.getUUID(), Estado.NORMAL);
-                float mult = e == Estado.FRIO ? DANO_CRISTAL_FRIO : e == Estado.CALOR ? DANO_CRISTAL_CALOR : DANO_CRISTAL;
-                evento.setAmount(evento.getAmount() * mult);
-                alvo.setTicksFrozen(alvo.getTicksFrozen() + 6);
-                break;
-            }
         }
     }
 }

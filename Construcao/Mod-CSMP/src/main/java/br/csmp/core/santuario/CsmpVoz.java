@@ -74,7 +74,15 @@ public class CsmpVoz implements VoicechatPlugin {
     @Override
     public void registerEvents(EventRegistration registro) {
         registro.registerEvent(VoicechatServerStartedEvent.class, evento -> api = evento.getVoicechat());
-        registro.registerEvent(MicrophonePacketEvent.class, CsmpVoz::microfone);
+        // estatua de sculk nao fala: o microfone dela e cortado antes de tudo
+        registro.registerEvent(MicrophonePacketEvent.class, evento -> {
+            var quem = evento.getSenderConnection();
+            if (quem != null && br.csmp.core.sculk.EstatuaSculk.preso(quem.getPlayer().getUuid())) {
+                evento.cancel();
+            } else {
+                microfone(evento);
+            }
+        });
         registro.registerEvent(PlayerDisconnectedEvent.class, evento -> esquecer(evento.getPlayerUuid()));
     }
 

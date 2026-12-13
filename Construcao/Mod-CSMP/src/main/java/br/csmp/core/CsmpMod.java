@@ -25,6 +25,7 @@ public class CsmpMod {
         CsmpRegistro.ENTIDADES.register(modBus);
         CsmpRegistro.BLOCOS_ENTIDADE.register(modBus);
         CsmpRegistro.ITENS.register(modBus);
+        CsmpRegistro.MENUS.register(modBus);
         br.csmp.core.vazio.PassoParticula.TIPOS.register(modBus);
         br.csmp.core.mundo.NevoaParticula.TIPOS.register(modBus);
         br.csmp.core.mundo.SculkDoCaos.registrar(modBus);
@@ -86,12 +87,14 @@ public class CsmpMod {
             event.accept(CsmpRegistro.ITEM_MINERIO_SCULK.get());
             event.accept(CsmpRegistro.FRAGMENTO_SCULK.get());
             event.accept(CsmpRegistro.ITEM_MARCO_PUREZA.get());
+            event.accept(CsmpRegistro.ITEM_MESA_DAS_CARTAS.get());
         }
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(CsmpRegistro.PECA_RACHADA.get());
             event.accept(CsmpRegistro.AMULETO.get());
             event.accept(CsmpRegistro.REMOVEDOR.get());
             event.accept(CsmpRegistro.VENDA.get());
+            event.accept(CsmpRegistro.CHAPEU_DE_SOL.get());
         }
         if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS && event.hasPermissions()) {
             // so aparece no criativo de quem e OP

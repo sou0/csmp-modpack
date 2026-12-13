@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "csmp:bau_sculk",
+    "csmp:sculk_do_bau",
+    "csmp:veia_do_bau"
+  ]
+}

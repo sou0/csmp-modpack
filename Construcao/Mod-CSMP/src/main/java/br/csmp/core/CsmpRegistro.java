@@ -127,6 +127,7 @@ public final class CsmpRegistro {
     /** Tronco de betula com olho (abre quando um jogador chega perto). */
     public static final DeferredBlock<br.csmp.core.mundo.BetulaOlhoBlock> BETULA_OLHO = BLOCOS.register("betula_olho",
             () -> new br.csmp.core.mundo.BetulaOlhoBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BIRCH_LOG)
+                    .strength(-1.0F, 3600000.0F)   // inquebravel em sobrevivencia: so admin no criativo tira
                     .lightLevel(estado -> estado.getValue(br.csmp.core.mundo.BetulaOlhoBlock.ABERTO) ? 7 : 0)));
     public static final DeferredItem<BlockItem> ITEM_BETULA_OLHO = ITENS.registerSimpleBlockItem(BETULA_OLHO);
 
@@ -197,6 +198,8 @@ public final class CsmpRegistro {
     /** O que o minerio sculk solta ao ser quebrado (sem toque de seda). */
     public static final DeferredItem<Item> FRAGMENTO_SCULK = ITENS.registerSimpleItem("fragmento_sculk");
     public static final DeferredItem<Item> PECA_RACHADA = ITENS.registerSimpleItem("peca_rachada");
+    public static final DeferredItem<br.csmp.core.gelo.ChapeuDeSolItem> CHAPEU_DE_SOL = ITENS.register("chapeu_de_sol",
+            () -> new br.csmp.core.gelo.ChapeuDeSolItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<br.csmp.core.sanidade.VendaItem> VENDA = ITENS.register("venda",
             () -> new br.csmp.core.sanidade.VendaItem(new Item.Properties().stacksTo(1)));
     /** Removedor de entidades: so administrador (permissao 2) usa; tira do mundo a entidade clicada (nao jogadores). */
@@ -279,6 +282,93 @@ public final class CsmpRegistro {
     public static final DeferredItem<DeferredSpawnEggItem> OVO_MONSTRO_CORRUPTO =
             ITENS.register("monstro_corrupto_spawn_egg",
                     () -> new DeferredSpawnEggItem(MONSTRO_CORRUPTO, 0x2A0A3A, 0xB01030, new Item.Properties()));
+
+    // ---- Homem de Gelo ----
+    public static final DeferredItem<br.csmp.core.gelo.CristalDeGeloItem> CRISTAL_DE_GELO = ITENS.register("cristal_de_gelo",
+            () -> new br.csmp.core.gelo.CristalDeGeloItem(new Item.Properties().stacksTo(1)
+                    .rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final DeferredItem<net.minecraft.world.item.SwordItem> ESPADA_DE_GELO = ITENS.register("espada_de_gelo",
+            () -> new net.minecraft.world.item.SwordItem(net.minecraft.world.item.Tiers.NETHERITE,
+                    new Item.Properties().fireResistant().rarity(net.minecraft.world.item.Rarity.EPIC)
+                            .attributes(net.minecraft.world.item.SwordItem.createAttributes(
+                                    net.minecraft.world.item.Tiers.NETHERITE, 3, -2.4F))));
+
+    // ---- Bau de Sculk do administrador ----
+    public static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS =
+            DeferredRegister.create(Registries.MENU, CsmpMod.ID);
+    /** O sculk que o baú espalha: igual ao do jogo na cara, mas inquebrável, e some junto com o baú. */
+    // ---- teleporte da Pureza: a terra dourada so existe como desenho (nunca e colocada no mundo) ----
+    public static final DeferredBlock<Block> TERRA_DOURADA = BLOCOS.register("terra_dourada",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.GOLD)
+                    .strength(-1.0F, 3600000.0F)
+                    .noLootTable()
+                    .lightLevel(s -> 15)
+                    .sound(SoundType.AMETHYST)));
+    public static final DeferredHolder<EntityType<?>, EntityType<br.csmp.core.pureza.CarregadorDeLuz>> CARREGADOR_DE_LUZ =
+            ENTIDADES.register("carregador_de_luz", () -> EntityType.Builder
+                    .<br.csmp.core.pureza.CarregadorDeLuz>of(br.csmp.core.pureza.CarregadorDeLuz::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .updateInterval(1)
+                    .clientTrackingRange(12)
+                    .build("carregador_de_luz"));
+
+    public static final DeferredBlock<Block> SCULK_DO_BAU = BLOCOS.register("sculk_do_bau",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(-1.0F, 3600000.0F)
+                    .noLootTable()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                    .sound(SoundType.SCULK)));
+    public static final DeferredBlock<br.csmp.core.bau.VeiaDoBauBlock> VEIA_DO_BAU = BLOCOS.register("veia_do_bau",
+            () -> new br.csmp.core.bau.VeiaDoBauBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(-1.0F, 3600000.0F)
+                    .noLootTable()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                    .noCollission()
+                    .forceSolidOn()   // a água não leva embora
+                    .noOcclusion()
+                    .sound(SoundType.SCULK_VEIN)));
+    public static final DeferredBlock<br.csmp.core.bau.BauSculkBlock> BAU_SCULK = BLOCOS.register("bau_sculk",
+            () -> new br.csmp.core.bau.BauSculkBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_CYAN)
+                    .strength(-1.0F, 3600000.0F)   // inquebrável, como a rocha-mãe
+                    .noLootTable()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                    .sound(SoundType.SCULK_CATALYST)
+                    .noOcclusion()
+                    .lightLevel(estado -> 7)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                    .noLootTable()));
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>,
+            net.minecraft.world.level.block.entity.BlockEntityType<br.csmp.core.bau.BauSculkBE>> BAU_SCULK_BE =
+            BLOCOS_ENTIDADE.register("bau_sculk", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                    .of(br.csmp.core.bau.BauSculkBE::new, BAU_SCULK.get()).build(null));
+    public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>,
+            net.minecraft.world.inventory.MenuType<br.csmp.core.bau.BauSculkMenu>> MENU_BAU_SCULK =
+            MENUS.register("bau_sculk", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(
+                    (id, inventario, dados) -> new br.csmp.core.bau.BauSculkMenu(id, inventario, dados.readBoolean())));
+    public static final DeferredItem<br.csmp.core.bau.SelecionadorSculkItem> SELECIONADOR_SCULK =
+            ITENS.register("selecionador_sculk", () -> new br.csmp.core.bau.SelecionadorSculkItem(
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+
+    // ---- Mesa das Cartas: mensagens dos jogadores aos operadores ----
+    public static final DeferredBlock<br.csmp.core.cartas.MesaDasCartasBlock> MESA_DAS_CARTAS =
+            BLOCOS.register("mesa_das_cartas", () -> new br.csmp.core.cartas.MesaDasCartasBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_PURPLE)
+                    .strength(2.5F, 1200.0F)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion()
+                    .lightLevel(estado -> 9)));
+    public static final DeferredItem<BlockItem> ITEM_MESA_DAS_CARTAS = ITENS.registerSimpleBlockItem(MESA_DAS_CARTAS);
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>,
+            net.minecraft.world.level.block.entity.BlockEntityType<br.csmp.core.cartas.MesaDasCartasBE>> MESA_DAS_CARTAS_BE =
+            BLOCOS_ENTIDADE.register("mesa_das_cartas", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                    .of(br.csmp.core.cartas.MesaDasCartasBE::new, MESA_DAS_CARTAS.get()).build(null));
 
     private CsmpRegistro() {}
 }
