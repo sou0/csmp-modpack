@@ -84,3 +84,12 @@ Cuidados: medir de tempos em tempos para a própria caixa-preta não pesar, apag
 - **Simulation-distance 7 para 5 e Atmospherics (itens 7 e 8):** vão ser testados depois, com medida. O Atmospherics fica como está por enquanto.
 - **Memória (item 9):** depende do dinheiro e da permissão dos donos da Enxada (cerca de R$ 80 ou menos).
 - **Ordem combinada:** ver a performance primeiro; o líder ainda tem coisas a acrescentar sobre os monólitos.
+
+## Memória e coletor de lixo (descoberta de 15/12)
+- **O que o painel diz:** limite do plano 5.120 MB de memória e 4 núcleos. O Java inicia com `-Xms128M -Xmx5120M`, sem nenhum ajuste de coletor de lixo (só o padrão do Java, G1). A máquina por dentro tem 10 GB, e na hora mais pesada o servidor usou 6,5 GB (64%).
+- **Heap:** com 1 a 2 jogadores fica em cerca de 1,6 GB. Com 5 ou mais sobe para 3,9 a 4,3 GB, de um teto de 5 GB. Passou de 90% do teto em 13% do tempo e chegou a 5.112 de 5.120 MB.
+- **Coletor de lixo:** gastou em média 3,2% do tempo. Em 18% dos intervalos de 10 s passou de 0,5 s, e o pior chegou a 3,5 s.
+- **Travadas:** das 84 travadas de 1 s ou mais que deu para casar com uma medição, 47 (56%) tinham coletor de lixo no mesmo intervalo, com pelo menos metade da duração da travada. É uma associação, não prova. As medições cobrem só 3,7 horas dos momentos ruins.
+- **O que pedir (sem pagar o upgrade):** que o suporte da Enxada, ou quem tem permissão no painel, mude o comando de início para `-Xms5120M -Xmx7168M`. A máquina fica perto de 8,5 GB dos 10 GB. Se o limite de 5.120 MB do plano impedir, aí sim o upgrade seria o último recurso. Depois, olhar as pausas do coletor de lixo na caixa-preta nova antes de mexer em mais nada.
+- **Já feito:** a caixa-preta passa a gravar cada pausa lenta do coletor de lixo (duração, motivo, memória antes e depois), para confirmar ou descartar isso com dado.
+- **Feito com o servidor desligado (15/12):** UDP do Sable e estatísticas do bStats desligados (originais guardados em `.bak-csmp`).
