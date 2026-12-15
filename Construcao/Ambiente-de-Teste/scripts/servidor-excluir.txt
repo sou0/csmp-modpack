@@ -44,3 +44,8 @@ YungsApi*
 mc2_interactivefoliage*
 sway*
 atmospherics-*
+firstperson*
+respawnrecap*
+entityculling*
+moreculling*
+FpsReducer*

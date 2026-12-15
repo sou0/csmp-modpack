@@ -1,8 +1,18 @@
 # CSMP: o que subiu
 
-## Ainda NÃO subiu (feito em 14/12, testado aqui no PC)
-Só o `csmp-core`. Já está no `Pack-Direto` e nas pastas `Pronto-*`; falta copiar para `CSMP-SERVIDOR\mods`,
-fazer commit e push nos dois e reiniciar o servidor.
+## Subiu em 15/12 à tarde (só o pack dos jogadores)
+- Pasta de mods do líder de 15/12: 17 mods atualizados (Ars Additions, Ars Elemental, Cloth Config, Diegesis,
+  FancyMenu, Field Guide, FWA, Moonlight, Sway, Veil Bonk e outros), 5 novos (FirstPerson, Respawn Recap,
+  Immersive Paintings, Special Golems, TRMT Reimagined); saíram Visceral Combat e Wishlist.
+- Otimização do cliente: Entity Culling, More Culling e FPS Reducer (normal e leve).
+- Leve: FirstPerson e Respawn Recap ficam fora (mods de cliente novos).
+- Testado: servidor de teste local carregou (115 s) e o cliente abriu até o menu (241 s), sem crash.
+- No servidor real (sem mexer em mods): itens somem em 3 min, junção de itens e XP 6, flechas 15 s, e ajustes do
+  Pufferfish e do Paper. Valem no próximo boot.
+
+## Subiu em 15/12 (feito em 14/12, testado aqui no PC)
+Só o `csmp-core`. Pack `3567cb9` e servidor `834f209`. O servidor foi ligado em 15/12 às 13:45 e carregou sem erro
+nosso (depois foi desligado de novo até sexta 18/12).
 
 - Command block: quem foi liberado tem sempre um, e só um; não cai na morte, não vai para baú, chão ou outra pessoa;
   cópias somem; quem não foi liberado e não é OP perde o que pegar
