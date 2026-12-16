@@ -1,5 +1,5 @@
 {
-  "versao": "2026-12-15 16:01",
+  "versao": "2026-12-16 14:46",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
   "instalador": 11,
@@ -1410,6 +1410,7 @@
     {"c": "config/moonlight-client.toml", "t": 2320, "h": "e88b87fb5f58e4f6b55b5f41abac3dadf1d62860"},
     {"c": "config/moonlight-common.toml", "t": 960, "h": "1f62002e06c865342690eea17511a19503da3d5d"},
     {"c": "config/more_darkness.json", "t": 250, "h": "3927852f920a2f1bb9c1182a3cbc62948a9760f9"},
+    {"c": "config/moreculling.toml", "t": 569, "h": "15b38fdffa691c32fa862d0ba9300578fda51f57"},
     {"c": "config/mortaar-server.toml", "t": 114, "h": "b2ae2598272f9ec9f5b163174eb6fb726f2cf3d2"},
     {"c": "config/mossylib.json5", "t": 286, "h": "f541ca1630780f995ba6438d35f22d4de8b79eab"},
     {"c": "config/MouseTweaks.cfg", "t": 135, "h": "651b3e4db2d430dc1da3566b2984b264061a6794"},
