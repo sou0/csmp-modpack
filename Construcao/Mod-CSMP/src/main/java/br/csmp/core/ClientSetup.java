@@ -35,11 +35,19 @@ public final class ClientSetup {
 
     /** A casca de sculk por cima do jogador que esta virando estatua. */
     @SubscribeEvent
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public static void camadasDoJogador(EntityRenderersEvent.AddLayers event) {
         for (var skin : event.getSkins()) {
             net.minecraft.client.renderer.entity.player.PlayerRenderer desenho = event.getSkin(skin);
             if (desenho != null) {
                 desenho.addLayer(new br.csmp.core.sculk.EstatuaCliente.Camada(desenho, skin));
+                desenho.addLayer(new br.csmp.core.gelo.GeloCamada(desenho));
+            }
+        }
+        // a casca de gelo do Cristal de Gelo em todo mob que usa o desenho normal de entidade viva
+        for (var tipo : event.getEntityTypes()) {
+            if (event.getRenderer(tipo) instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer vivo) {
+                vivo.addLayer(new br.csmp.core.gelo.GeloCamada(vivo));
             }
         }
     }

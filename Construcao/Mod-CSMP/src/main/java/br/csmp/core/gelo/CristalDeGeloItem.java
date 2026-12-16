@@ -75,7 +75,7 @@ public class CristalDeGeloItem extends Item {
             double raio = 0.55 * (1.0 - (double) t / CARGA) + 0.1;
             for (int i = 0; i < 4; i++) {
                 double a = t * 0.9 + i * Math.PI / 2;
-                nivel.sendParticles(ParticleTypes.SNOWFLAKE, boca.x + Math.cos(a) * raio, boca.y + Math.sin(a) * raio * 0.6,
+                mostrar(nivel, ParticleTypes.SNOWFLAKE, boca.x + Math.cos(a) * raio, boca.y + Math.sin(a) * raio * 0.6,
                         boca.z + Math.sin(a) * raio, 1, 0, 0, 0, 0);
             }
             if (t == 1) {
@@ -96,7 +96,7 @@ public class CristalDeGeloItem extends Item {
                 boca.add(olhar.scale(1.2)), olhar, 0.25, 0.9);
         if (t % 2 == 0) {
             Vec3 longe = boca.add(olhar.scale(3.5 + jogador.getRandom().nextDouble() * 3.0));
-            nivel.sendParticles(ParticleTypes.POOF, longe.x, longe.y, longe.z, 2, 0.35, 0.3, 0.35, 0.02);
+            mostrar(nivel, ParticleTypes.POOF, longe.x, longe.y, longe.z, 2, 0.35, 0.3, 0.35, 0.02);
         }
         if (t % 9 == CARGA % 9) {
             tocar(nivel, boca, SoundEvents.BREEZE_SLIDE, 0.9F, 0.55F);
@@ -120,7 +120,20 @@ public class CristalDeGeloItem extends Item {
         Vec3 dir = olhar.add(sorte.nextGaussian() * abertura * 0.6, sorte.nextGaussian() * abertura * 0.6,
                 sorte.nextGaussian() * abertura * 0.6).normalize();
         // quantidade 0: os tres numeros seguintes viram a direcao da particula
-        nivel.sendParticles(particula, de.x, de.y, de.z, 0, dir.x, dir.y, dir.z, forca);
+        mostrar(nivel, particula, de.x, de.y, de.z, 0, dir.x, dir.y, dir.z, forca);
+    }
+
+    /**
+     * Manda as particulas com "forcar" ligado: sem isso, quem joga com particulas no minimo quase nao ve o sopro
+     * (o jogo descarta a maior parte das particulas que vem do servidor). So para quem esta a ate 48 blocos.
+     */
+    static void mostrar(ServerLevel nivel, ParticleOptions particula, double x, double y, double z, int n,
+            double dx, double dy, double dz, double forca) {
+        for (ServerPlayer quem : nivel.players()) {
+            if (quem.distanceToSqr(x, y, z) < 48 * 48) {
+                nivel.sendParticles(quem, particula, true, x, y, z, n, dx, dy, dz, forca);
+            }
+        }
     }
 
     private static void golpear(ServerLevel nivel, ServerPlayer jogador, Vec3 olhar, boolean nevasca) {
@@ -136,11 +149,16 @@ public class CristalDeGeloItem extends Item {
             double folga = Math.max(0.0, olhar.dot(ate) / longe);
             if (folga < 0.86 && ate.subtract(olhar.scale(olhar.dot(ate))).length() > alvo.getBbWidth() + 0.6) continue;
             if (olhar.dot(ate) <= 0 || !jogador.hasLineOfSight(alvo)) continue;
-            if (alvo.hurt(jogador.damageSources().source(net.minecraft.world.damagesource.DamageTypes.FREEZE, jogador), dano)) {
-                alvo.setTicksFrozen(Math.min(alvo.getTicksFrozen() + 80, alvo.getTicksRequiredToFreeze() + 200));
-                alvo.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, nevasca ? 3 : 2));
-                nivel.sendParticles(ParticleTypes.SNOWFLAKE, alvo.getX(), alvo.getY() + alvo.getBbHeight() * 0.5,
-                        alvo.getZ(), 14, alvo.getBbWidth() * 0.4, alvo.getBbHeight() * 0.3, alvo.getBbWidth() * 0.4, 0.03);
+            if (alvo instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
+            alvo.hurt(jogador.damageSources().source(net.minecraft.world.damagesource.DamageTypes.FREEZE, jogador), dano);
+            // o frio junta mesmo quando o golpe cai na invencibilidade de meio segundo depois do anterior
+            if (!alvo.isAlive() || !alvo.canFreeze() || (alvo instanceof ServerPlayer outro && HomemDeGelo.ehHomemDeGelo(outro))) continue;
+            alvo.setTicksFrozen(Math.min(alvo.getTicksFrozen() + 80, alvo.getTicksRequiredToFreeze() + 200));
+            alvo.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, nevasca ? 3 : 2));
+            Congelado.particulas(nivel, ParticleTypes.SNOWFLAKE, alvo, 14, 0.03);
+            // depois de levar o sopro por um tempo (frio cheio) fica preso num bloco de gelo
+            if (alvo.isFullyFrozen()) {
+                Congelado.congelar(nivel, alvo, nevasca ? 100 : 60);
             }
         }
     }

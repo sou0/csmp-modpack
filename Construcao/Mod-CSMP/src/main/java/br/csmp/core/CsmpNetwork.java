@@ -37,6 +37,8 @@ public final class CsmpNetwork {
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientMusicaCaos.finale(payload.ligado())));
         registrar.playToClient(br.csmp.core.fala.FalaPayload.TYPE, br.csmp.core.fala.FalaPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> br.csmp.core.fala.Dialogo.receber(payload.voz(), payload.texto())));
+        registrar.playToClient(br.csmp.core.gelo.GeloPayload.TYPE, br.csmp.core.gelo.GeloPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> br.csmp.core.gelo.GeloCamada.receber(payload)));
         br.csmp.core.som.SomPayloads.registrar(registrar);
         br.csmp.core.cartas.CartaPayloads.registrar(registrar);
         br.csmp.core.sculk.SculkPayloads.registrar(registrar);
@@ -44,4 +46,4 @@ public final class CsmpNetwork {
         br.csmp.core.musica.MusicaPayloads.registrar(registrar);
         br.csmp.core.fantasma.FantasmaPayload.registrar(registrar);
     }
-}
+}
