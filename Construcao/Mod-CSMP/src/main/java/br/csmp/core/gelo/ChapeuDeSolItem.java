@@ -32,6 +32,6 @@ public class ChapeuDeSolItem extends Item implements Equipable {
     @Override
     public void appendHoverText(ItemStack pilha, TooltipContext contexto, List<Component> linhas, TooltipFlag flag) {
         linhas.add(Component.literal("Palha trançada e uma fita de gelo.").withStyle(ChatFormatting.GRAY));
-        linhas.add(Component.literal("Para quem o sol costuma pesar.").withStyle(ChatFormatting.AQUA));
+        linhas.add(Component.literal("Protege o Homem de Gelo do sol e do ar quente; o fogo machuca pela metade.").withStyle(ChatFormatting.AQUA));
     }
 }

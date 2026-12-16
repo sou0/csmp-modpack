@@ -78,9 +78,10 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  *   FRIO (bioma de neve/gelo sem nevar, ou neve/chão nevado/lago congelado em qualquer bioma) .. força II, velocidade
  *                                      II, resistência II, regeneração, vida extra, sopro x4,5
  *   NORMAL ........................... só os poderes fixos (sopro x3)
- *   SOL (céu aberto de dia) .......... quase normal: só de vez em quando o sol pesa por uns segundos (meio coração a
- *                                      um coração e fraqueza). Foi o sol que o salvou do gelo, então ele anda por aí
+ *   SOL (céu aberto de dia) .......... o sol o derrete aos poucos (ver {@link Calor}); o chapéu de palha protege
  *   CALOR (Nether) ................... fraqueza, lentidão, 3 corações a menos, sopro x1,5, fogo x2
+ * Calor (sol, fogo, lava, tochas, ar quente, Nether) dá dano conforme a fonte; gelo e frio por perto fortalecem e
+ * descontam o calor. Tudo em {@link Calor}.
  * Poderes fixos: imune ao congelamento, anda sobre a água (vira gelo), aura de frio que atrasa monstros por perto,
  * cada golpe congela o alvo, fogo dói 1,5x. */
 @EventBusSubscriber(modid = CsmpMod.ID)
@@ -105,9 +106,6 @@ public final class HomemDeGelo {
 
     private enum Estado { NEVASCA, FRIO, NORMAL, SOL, CALOR }
 
-    /** Segundos acumulados no sol e quantos faltam para o sol pesar de novo. */
-    private static final Map<UUID, Integer> NO_SOL = new ConcurrentHashMap<>();
-    private static final Map<UUID, Integer> LIMITE_SOL = new ConcurrentHashMap<>();
 
     private static final Map<UUID, Estado> ULTIMO = new ConcurrentHashMap<>();
     private static final TagKey<Biome> NEVE_C = TagKey.create(Registries.BIOME, ResourceLocation.parse("c:is_snowy"));
@@ -194,7 +192,7 @@ public final class HomemDeGelo {
         jogador.connection.send(new ClientboundSetTitleTextPacket(
                 Component.literal("Homem de Gelo").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)));
         jogador.connection.send(new ClientboundSetSubtitleTextPacket(
-                Component.literal("O frio te fortalece. O sol te salvou, mas às vezes pesa.").withStyle(ChatFormatting.WHITE)));
+                Component.literal("O frio te fortalece. O sol e o fogo te derretem.").withStyle(ChatFormatting.WHITE)));
         ServerLevel nivel = jogador.serverLevel();
         nivel.playSound(null, jogador.blockPosition(), SoundEvents.PLAYER_HURT_FREEZE, SoundSource.PLAYERS, 1.0F, 0.8F);
         nivel.playSound(null, jogador.blockPosition(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.0F, 1.2F);
@@ -365,47 +363,29 @@ public final class HomemDeGelo {
         };
     }
 
+    /** O que ele sentiu em volta na última leitura (blocos quentes e frios, temperatura do ar). */
+    private static final Map<UUID, Calor.Leitura> LEITURA = new ConcurrentHashMap<>();
+    private static final Map<UUID, Double> AR = new ConcurrentHashMap<>();
+
     private static Estado estadoDe(ServerPlayer jogador) {
         ServerLevel nivel = jogador.serverLevel();
         BlockPos pos = jogador.blockPosition();
         var bioma = nivel.getBiome(pos);
+        Calor.Leitura leitura = Calor.ler(nivel, jogador);
+        double ar = FrioDoClima.temperatura(nivel, pos);
+        LEITURA.put(jogador.getUUID(), leitura);
+        AR.put(jogador.getUUID(), ar);
         if (nivel.dimensionType().ultraWarm()) return Estado.CALOR;
         boolean biomaDeGelo = bioma.value().coldEnoughToSnow(pos) || bioma.is(NEVE_C) || bioma.is(GELO_C);
         boolean nevando = nevando(jogador);
         if (biomaDeGelo && nevando) return Estado.NEVASCA;
-        if (biomaDeGelo || nevando || FrioDoClima.neveNoChao(nivel, pos)) return Estado.FRIO;
+        // frio do bioma, da neve, do ar abaixo de zero ou de gelo e maquinas de frio em volta
+        if (biomaDeGelo || nevando || FrioDoClima.neveNoChao(nivel, pos) || ar <= 0.0 || leitura.frio() >= 6) {
+            return Estado.FRIO;
+        }
         boolean solAberto = nivel.dimensionType().hasSkyLight() && nivel.isDay() && !nivel.isRainingAt(pos)
                 && nivel.canSeeSky(BlockPos.containing(jogador.getX(), jogador.getEyeY(), jogador.getZ()));
         return solAberto ? Estado.SOL : Estado.NORMAL;
-    }
-
-    /**
-     * O sol pesa só de vez em quando: depois de 50 a 90 segundos somados debaixo dele, uns segundos de fraqueza e um
-     * pouco de dano, que nunca deixa a vida abaixo de 4 corações. Na sombra a conta vai voltando.
-     */
-    private static void sol(ServerPlayer jogador, Estado estado) {
-        UUID id = jogador.getUUID();
-        // de chapéu de sol ele anda debaixo do sol como na sombra
-        boolean coberto = jogador.getItemBySlot(EquipmentSlot.HEAD).is(br.csmp.core.CsmpRegistro.CHAPEU_DE_SOL.get());
-        if (estado != Estado.SOL || coberto) {
-            NO_SOL.computeIfPresent(id, (k, v) -> v > 2 ? v - 2 : null);
-            return;
-        }
-        int limite = LIMITE_SOL.computeIfAbsent(id, k -> Mth.nextInt(jogador.getRandom(), 50, 90));
-        int passados = NO_SOL.merge(id, 1, Integer::sum);
-        if (passados < limite) return;
-        NO_SOL.remove(id);
-        LIMITE_SOL.remove(id);
-        if (jogador.isCreative() || jogador.isSpectator()) return;
-        if (jogador.getHealth() > 9.0F) {
-            jogador.hurt(jogador.damageSources().dryOut(), 1.0F + jogador.getRandom().nextInt(2));
-        }
-        jogador.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 0, true, false, true));
-        ServerLevel nivel = jogador.serverLevel();
-        nivel.sendParticles(ParticleTypes.CLOUD, jogador.getX(), jogador.getY() + 1.2, jogador.getZ(), 10, 0.3, 0.5, 0.3, 0.02);
-        nivel.playSound(null, jogador.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.5F, 1.6F);
-        jogador.displayClientMessage(Component.literal("O sol pesa sobre você por um instante...")
-                .withStyle(ChatFormatting.GOLD), true);
     }
 
     private static void efeito(ServerPlayer j, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> e, int nivel) {
@@ -495,7 +475,8 @@ public final class HomemDeGelo {
             Estado estado = comFolga(jogador, estadoDe(jogador));
             garantirItens(jogador, estado);
             aplicarEstado(jogador, estado);
-            sol(jogador, estado);
+            Calor.aplicar(jogador, LEITURA.getOrDefault(jogador.getUUID(), new Calor.Leitura(0, 0, 0, 0)),
+                    estado == Estado.SOL, estado == Estado.CALOR, AR.getOrDefault(jogador.getUUID(), Double.NaN));
             aura(jogador, estado);
         }
         if (t % 6 == 0) particulas(jogador);
@@ -601,8 +582,9 @@ public final class HomemDeGelo {
     @SubscribeEvent
     public static void aoSair(PlayerEvent.PlayerLoggedOutEvent evento) {
         ULTIMO.remove(evento.getEntity().getUUID());
-        NO_SOL.remove(evento.getEntity().getUUID());
-        LIMITE_SOL.remove(evento.getEntity().getUUID());
+        LEITURA.remove(evento.getEntity().getUUID());
+        AR.remove(evento.getEntity().getUUID());
+        Calor.esquecer(evento.getEntity().getUUID());
     }
 
     // ------------------------------------------------------------------ dano

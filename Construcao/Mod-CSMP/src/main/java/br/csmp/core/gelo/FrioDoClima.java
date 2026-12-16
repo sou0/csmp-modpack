@@ -34,6 +34,18 @@ final class FrioDoClima {
         }
     }
 
+    /** Temperatura do ar em graus (Create: Atmospherics) ou NaN se o mod nao estiver no pack. */
+    static double temperatura(ServerLevel nivel, BlockPos pos) {
+        if (falhou || !ModList.get().isLoaded("aeronauticswinds")) return Double.NaN;
+        try {
+            return Atmosferico.temperatura(nivel, pos);
+        } catch (LinkageError erro) {
+            falhou = true;
+            com.mojang.logging.LogUtils.getLogger().warn("CSMP: nao deu para ler o clima do Create: Atmospherics", erro);
+            return Double.NaN;
+        }
+    }
+
     /** Neve em camadas ou gelo na superficie em volta (nao conta gelo compactado nem o que ele congela ao andar). */
     static boolean neveNoChao(ServerLevel nivel, BlockPos pos) {
         int achadas = 0;
@@ -56,6 +68,11 @@ final class FrioDoClima {
 
     /** Separado para as classes do outro mod so serem carregadas quando ele esta no pack. */
     private static final class Atmosferico {
+        static double temperatura(ServerLevel nivel, BlockPos pos) {
+            WindsSim.Simulation clima = WindsSim.getOrNull(nivel);
+            return clima == null ? Double.NaN : clima.temperatureC(nivel, pos.getX(), pos.getY(), pos.getZ());
+        }
+
         static boolean nevando(ServerLevel nivel, BlockPos pos) {
             WindsSim.Simulation clima = WindsSim.getOrNull(nivel);
             if (clima == null) return false;
