@@ -1,7 +1,19 @@
 {
-  "variants": {
-    "": {
-      "model": "csmp:block/marco_pureza"
-    }
+ "variants": {
+  "facing=north": {
+   "model": "csmp:block/marco_pureza"
+  },
+  "facing=east": {
+   "model": "csmp:block/marco_pureza",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "csmp:block/marco_pureza",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "csmp:block/marco_pureza",
+   "y": 270
   }
+ }
 }

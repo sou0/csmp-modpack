@@ -1,0 +1,14 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "csmp:item/radio"
+ },
+ "overrides": [
+  {
+   "predicate": {
+    "csmp:ligado": 1
+   },
+   "model": "csmp:item/radio_ligado"
+  }
+ ]
+}

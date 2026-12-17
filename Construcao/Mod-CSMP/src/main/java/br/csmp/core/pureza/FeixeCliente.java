@@ -122,18 +122,22 @@ public final class FeixeCliente {
             float pulso = 1.0F + 0.06F * Mth.sin(idade * 0.45F);
             // quem esta dentro (ou colado) ve o feixe mais transparente, para nao ficar tudo branco
             float perto = (float) Math.hypot(cam.x - f.p.x(), cam.z - f.p.z());
-            float forte = some * Mth.clamp(perto / 8.0F, 0.28F, 1.0F);
+            float forte = some * Mth.clamp(perto / 8.0F, 0.55F, 1.0F);
             // o miolo gira num sentido e o halo no outro; a textura corre para baixo
             RenderType luz = RenderType.eyes(FEIXE);
             VertexConsumer vc = buffers.getBuffer(luz);
-            cilindro(pilha.last(), vc, 0.55F * pulso * some, base, ALTURA, idade * 0.11F, idade * 0.045F, 0.62F * forte);
-            cilindro(pilha.last(), vc, 1.05F * pulso * some, base, ALTURA, -idade * 0.06F, idade * 0.028F, 0.32F * forte);
-            cilindro(pilha.last(), vc, 1.75F * some, base, ALTURA, idade * 0.02F, idade * 0.012F, 0.12F * forte);
+            // brilho forte: miolo quase cheio, duas camadas por cima e um halo largo
+            cilindro(pilha.last(), vc, 0.55F * pulso * some, base, ALTURA, idade * 0.11F, idade * 0.045F, 1.0F * forte);
+            cilindro(pilha.last(), vc, 0.62F * pulso * some, base, ALTURA, -idade * 0.09F, idade * 0.05F, 0.8F * forte);
+            cilindro(pilha.last(), vc, 1.05F * pulso * some, base, ALTURA, -idade * 0.06F, idade * 0.028F, 0.65F * forte);
+            cilindro(pilha.last(), vc, 1.75F * some, base, ALTURA, idade * 0.02F, idade * 0.012F, 0.35F * forte);
+            cilindro(pilha.last(), vc, 2.6F * some, base, ALTURA, -idade * 0.015F, idade * 0.01F, 0.14F * forte);
             buffers.endBatch(luz);
             RenderType chao = RenderType.eyes(ANEL);
             VertexConsumer anel = buffers.getBuffer(chao);
             float cresce = Mth.clamp(idade / 26.0F, 0.0F, 1.0F);
             anel(pilha.last(), anel, 3.6F * cresce, 0.06F, idade * 0.025F, some);
+            anel(pilha.last(), anel, 3.6F * cresce, 0.07F, idade * 0.025F, some);
             anel(pilha.last(), anel, 2.0F * cresce, 0.09F, -idade * 0.055F, some * 0.8F);
             buffers.endBatch(chao);
             pilha.popPose();

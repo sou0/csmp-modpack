@@ -43,6 +43,7 @@ public final class CsmpNetwork {
         br.csmp.core.cartas.CartaPayloads.registrar(registrar);
         br.csmp.core.sculk.SculkPayloads.registrar(registrar);
         br.csmp.core.pureza.PurezaPayloads.registrar(registrar);
+        br.csmp.core.radio.RadioPayloads.registrar(registrar);
         br.csmp.core.musica.MusicaPayloads.registrar(registrar);
         br.csmp.core.fantasma.FantasmaPayload.registrar(registrar);
     }

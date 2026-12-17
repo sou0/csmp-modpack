@@ -45,7 +45,7 @@
   "subtitles.csmp.npc.murmurio": "Murmur",
   "subtitles.csmp.santuario.chamado": "The sanctuary resonates",
   "subtitles.csmp.santuario.troca": "The worlds trade places",
-  "block.csmp.marco_pureza": "Purity Landmark",
+  "block.csmp.marco_pureza": "Radio Base Station",
   "block.csmp.base_estatua": "Statue Base",
   "block.csmp.minerio_sculk": "Sculk Ore",
   "item.csmp.peca_rachada": "Cracked Artifact Piece",
@@ -68,5 +68,6 @@
   "gui.csmp.ritual.modo_troca": "No amulet: you take the place of whoever returns.",
   "subtitles.csmp.paranoia.sussurros": "Whispers",
   "item.csmp.removedor": "Remover (admin)",
-  "item.csmp.fragmento_sculk": "Sculk Fragment"
-}
+  "item.csmp.fragmento_sculk": "Sculk Fragment",
+  "item.csmp.radio": "Radio"
+}

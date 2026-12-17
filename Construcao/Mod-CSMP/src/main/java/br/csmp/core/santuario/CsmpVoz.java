@@ -81,9 +81,13 @@ public class CsmpVoz implements VoicechatPlugin {
                 evento.cancel();
             } else {
                 microfone(evento);
+                br.csmp.core.radio.RedeDeRadio.microfone(api, evento);
             }
         });
-        registro.registerEvent(PlayerDisconnectedEvent.class, evento -> esquecer(evento.getPlayerUuid()));
+        registro.registerEvent(PlayerDisconnectedEvent.class, evento -> {
+            esquecer(evento.getPlayerUuid());
+            br.csmp.core.radio.RedeDeRadio.esquecer(evento.getPlayerUuid());
+        });
     }
 
     private static long sortearIntervalo() {

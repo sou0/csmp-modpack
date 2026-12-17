@@ -145,15 +145,15 @@ public final class CsmpRegistro {
             BLOCOS_ENTIDADE.register("sigilo", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                     .of(br.csmp.core.santuario.SigiloBE::new, SIGILO.get()).build(null));
 
-    /** Marco da Pureza: divide a localizacao da base entre quem tem um. */
-    public static final DeferredBlock<br.csmp.core.mundo.MarcoPurezaBlock> MARCO_PUREZA = BLOCOS.register("marco_pureza",
-            () -> new br.csmp.core.mundo.MarcoPurezaBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.QUARTZ)
+    /** Base de Radio (o id continua "marco_pureza": os marcos ja colocados no mundo viraram bases). */
+    public static final DeferredBlock<br.csmp.core.radio.BaseRadioBlock> MARCO_PUREZA = BLOCOS.register("marco_pureza",
+            () -> new br.csmp.core.radio.BaseRadioBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
                     .strength(3.0F, 1200.0F)
                     .requiresCorrectToolForDrops()
-                    .sound(SoundType.AMETHYST)
+                    .sound(SoundType.METAL)
                     .noOcclusion()
-                    .lightLevel(estado -> 13)));
+                    .lightLevel(estado -> 4)));
     public static final DeferredItem<BlockItem> ITEM_MARCO_PUREZA = ITENS.registerSimpleBlockItem(MARCO_PUREZA);
 
     /** Folhas vermelho-escuras das arvores do Vazio (o tronco continua preto). */
@@ -205,6 +205,9 @@ public final class CsmpRegistro {
     /** Removedor de entidades: so administrador (permissao 2) usa; tira do mundo a entidade clicada (nao jogadores). */
     public static final DeferredItem<Item> REMOVEDOR = ITENS.registerItem("removedor",
             propriedades -> new Item(propriedades.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+    /** Radio de mao: fala e ouve pelas Bases de Radio da mesma frequencia. */
+    public static final DeferredItem<br.csmp.core.radio.RadioItem> RADIO = ITENS.registerItem("radio",
+            propriedades -> new br.csmp.core.radio.RadioItem(propriedades.stacksTo(1)));
     public static final DeferredItem<Item> AMULETO = ITENS.registerItem("amuleto",
             propriedades -> new Item(propriedades.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final DeferredItem<BlockItem> ITEM_CHAO_VAZIO = ITENS.registerSimpleBlockItem(CHAO_VAZIO);

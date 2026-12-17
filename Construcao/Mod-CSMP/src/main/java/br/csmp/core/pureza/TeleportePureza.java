@@ -77,15 +77,15 @@ public final class TeleportePureza {
     private static final int FEIXE_ORIGEM = 40;     // o feixe desce do ceu
     private static final int PEGA = 58;             // acerta a pessoa: trava
     private static final int SOBE = 66;             // comeca a subir
-    private static final int SOBE_DURA = 62;
-    private static final int CHAO_DESTINO = 76;     // o destino se prepara
-    private static final int POCO_DESTINO = 84;
-    private static final int FEIXE_DESTINO = 112;
+    private static final int SOBE_DURA = 30;
     private static final int CLARAO = SOBE + SOBE_DURA - 6;
     private static final int SALTO = SOBE + SOBE_DURA;
+    private static final int FEIXE_DESTINO = SALTO - 14;
+    private static final int POCO_DESTINO = FEIXE_DESTINO - 28;
+    private static final int CHAO_DESTINO = POCO_DESTINO - 8;   // o destino se prepara
     private static final int MONTA = SALTO + 8;
     private static final int DESCE = SALTO + 14;
-    private static final int DESCE_DURA = 66;
+    private static final int DESCE_DURA = 32;
     private static final int SOLTA = DESCE + DESCE_DURA + 4;
     private static final int FECHA_DESTINO = SOLTA + 10;
     private static final int FIM = FECHA_DESTINO + 40;
@@ -276,11 +276,19 @@ public final class TeleportePureza {
         int t = v.t;
         v.chaoOrigem.tick(t);
         if (t == 1) {
+            travar(j, true);
             som(v.nivelOrigem, v.origem, SoundEvents.BEACON_ACTIVATE, 1.4F, 1.3F);
             som(v.nivelOrigem, v.origem, SoundEvents.BELL_RESONATE, 1.6F, 1.2F);
         }
         if (t < PEGA && t % 8 == 0) {
             som(v.nivelOrigem, v.origem, SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F, 0.6F + t / 80.0F);
+        }
+        if (t < PEGA) {
+            // ate o feixe pegar, a pessoa fica no lugar: se andar, volta para onde estava
+            j.setDeltaMovement(Vec3.ZERO);
+            if (j.serverLevel() == v.nivelOrigem && j.position().distanceToSqr(v.origem) > 0.04D) {
+                j.connection.teleport(v.origem.x, v.origem.y, v.origem.z, j.getYRot(), j.getXRot());
+            }
         }
         if (t == POCO_ORIGEM) {
             v.pocoOrigem.abrir(t);
@@ -343,6 +351,10 @@ public final class TeleportePureza {
         if (t > SALTO && t < MONTA) {
             j.setDeltaMovement(Vec3.ZERO);
             j.fallDistance = 0.0F;
+            Vec3 alto = new Vec3(v.destino.x, v.topoDestino, v.destino.z);
+            if (j.position().distanceToSqr(alto) > 0.04D) {
+                j.connection.teleport(alto.x, alto.y, alto.z, j.getYRot(), j.getXRot());
+            }
         }
         if (t == MONTA) {
             v.pocoDestino.abrirTudo(t);

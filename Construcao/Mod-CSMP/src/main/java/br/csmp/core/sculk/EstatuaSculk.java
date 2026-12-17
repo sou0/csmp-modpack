@@ -331,10 +331,8 @@ public final class EstatuaSculk {
             r.etapaEnviada = etapa;
             PacketDistributor.sendToAllPlayers(recado(j.getUUID(), r));
         }
-        // por onde a pessoa anda antes das pernas travarem, o chao vira sculk de verdade (e fica)
-        if (!r.curando && r.etapa == 0 && j.tickCount % 2 == 0) {
-            espalhar(nivel, j, 0.9D + 0.7D * p);
-        }
+        // por onde a pessoa anda antes das pernas travarem o sculk e so desenho e vai sumindo atras dela;
+        // sculk de verdade so fica onde ela vira estatua (quando as pernas travam, em travou)
         // o sculk no chao vai atras da pessoa; parada como estatua, fica uma mancha aos pes
         if (!r.curando && j.tickCount % (r.etapa >= 3 ? 20 : 4) == 0) {
             float raio = 1.1F + 2.2F * p;

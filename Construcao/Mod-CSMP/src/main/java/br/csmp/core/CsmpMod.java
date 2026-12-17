@@ -87,6 +87,7 @@ public class CsmpMod {
             event.accept(CsmpRegistro.ITEM_MINERIO_SCULK.get());
             event.accept(CsmpRegistro.FRAGMENTO_SCULK.get());
             event.accept(CsmpRegistro.ITEM_MARCO_PUREZA.get());
+            event.accept(CsmpRegistro.RADIO.get());
             event.accept(CsmpRegistro.ITEM_MESA_DAS_CARTAS.get());
         }
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
@@ -107,4 +108,4 @@ public class CsmpMod {
             event.accept(CsmpRegistro.ITEM_FOLHAS_CARMESIM.get());
         }
     }
-}
+}

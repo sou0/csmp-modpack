@@ -45,7 +45,7 @@
   "subtitles.csmp.npc.murmurio": "Murmúrio",
   "subtitles.csmp.santuario.chamado": "O santuário ressoa",
   "subtitles.csmp.santuario.troca": "Os mundos trocam de lugar",
-  "block.csmp.marco_pureza": "Marco da Pureza",
+  "block.csmp.marco_pureza": "Base de Rádio",
   "block.csmp.base_estatua": "Base da Estátua",
   "block.csmp.minerio_sculk": "Minério Sculk",
   "item.csmp.peca_rachada": "Peça Rachada do Artefato",
@@ -68,5 +68,6 @@
   "gui.csmp.ritual.modo_troca": "Sem amuleto: você toma o lugar de quem voltar.",
   "subtitles.csmp.paranoia.sussurros": "Sussurros",
   "item.csmp.removedor": "Removedor (administrador)",
-  "item.csmp.fragmento_sculk": "Fragmento de Sculk"
-}
+  "item.csmp.fragmento_sculk": "Fragmento de Sculk",
+  "item.csmp.radio": "Rádio"
+}

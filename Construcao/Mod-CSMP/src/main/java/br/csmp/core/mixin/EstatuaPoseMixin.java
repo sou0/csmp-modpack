@@ -56,10 +56,20 @@ public abstract class EstatuaPoseMixin {
     private void csmp$pernas(LivingEntity quem, float passo, float forca, float idade, float giro, float inclinacao,
                              CallbackInfo info) {
         PoseDeEstatua p = EstatuaCliente.pose(quem.getUUID(), 1);
+        HumanoidModel<?> modelo = (HumanoidModel<?>) (Object) this;
+        // o resource pack de animacao (EMF) tambem para nas partes ja tomadas
+        int etapa = p == null ? 0 : EstatuaCliente.etapa(quem.getUUID());
+        if (etapa <= 0) {
+            br.csmp.core.compat.EmfEstatua.partes(quem.getUUID());
+        } else if (etapa == 1) {
+            br.csmp.core.compat.EmfEstatua.partes(quem.getUUID(), modelo.rightLeg, modelo.leftLeg);
+        } else {
+            br.csmp.core.compat.EmfEstatua.partes(quem.getUUID(), modelo.rightLeg, modelo.leftLeg, modelo.rightArm,
+                    modelo.leftArm, modelo.body);
+        }
         if (p == null || quem.isPassenger()) {
             return;
         }
-        HumanoidModel<?> modelo = (HumanoidModel<?>) (Object) this;
         // passada grande deixaria os pes no ar: fica menor, ate onde eles ainda alcancam o chao
         float abertura = Mth.clamp(Mth.cos(p.passo() * 0.6662F) * 1.4F * p.forcaDoPasso(), -PASSADA_MAXIMA, PASSADA_MAXIMA);
         modelo.rightLeg.xRot = abertura;

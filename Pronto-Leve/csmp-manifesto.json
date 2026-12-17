@@ -1,5 +1,5 @@
 {
-  "versao": "2026-12-16 18:48",
+  "versao": "2026-12-17 14:55",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
   "instalador": 11,
@@ -1666,6 +1666,7 @@
     {"o": "Pronto-para-Minecraft/", "c": "config/trender.json", "t": 47, "h": "1ecd2edb27bfbc69f24e0cd52d3a22f98bdce8f0"},
     {"o": "Pronto-para-Minecraft/", "c": "config/trmt.json", "t": 1660, "h": "1f7734c41beb92ee3bdc850c3cd8b7846eff79dd"},
     {"o": "Pronto-para-Minecraft/", "c": "config/trmt-client.json", "t": 23, "h": "dba3b8b1d33116b71cdcc2a9dfcdcb0e02a9a583"},
+    {"o": "Pronto-para-Minecraft/", "c": "config/trmtgtnh.cfg", "t": 477681, "h": "87e7b2e8671044285f0beff47a45967006e93ebd"},
     {"o": "Pronto-para-Minecraft/", "c": "config/ultraterraforged/client.json", "t": 35, "h": "bf8502d04d06dbe02f92a1394fcf752441eabcec"},
     {"o": "Pronto-para-Minecraft/", "c": "config/underground_villages-common.toml", "t": 157, "h": "6b05fce07aa29351857ce3ee557101402c4563cd"},
     {"o": "Pronto-para-Minecraft/", "c": "config/unrestricted-client.toml", "t": 586, "h": "7310286aa5d99686e8a9304e16bfb67bb29c82fb"},
@@ -1766,7 +1767,7 @@
     {"o": "Pronto-para-Minecraft/", "c": "mods/createsky-0.1.2.jar", "t": 128209, "h": "f63505a620ea2ff05e9eddc1f57a9dd66ce8f7ce"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/critical_strike-neoforge-1.0.4+1.21.1.jar", "t": 133273, "h": "e6bf40bd03826c5ce2d57153b8bd9f3463cf5111"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/cruor-neoforge-1.21.1-0.1.6-beta.jar", "t": 959400, "h": "27183f20225b18c3579ad30715f867ae53748ddc"},
-    {"o": "Pronto-para-Minecraft/", "c": "mods/csmp-core-0.1.0.jar", "t": 52216646, "h": "b16d343f39f0ad5cfcdd6f26fc87e47e4d9cde1f"},
+    {"o": "Pronto-para-Minecraft/", "c": "mods/csmp-core-0.1.0.jar", "t": 52269965, "h": "93bf7aaf9b925fb8a5cc3e06d0766df836b31c87"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/csmp-mago-1.0.5-ars5.14-neoforge-1.21.1.jar", "t": 28591, "h": "e3253b122e4a64904d11d02602e2056ef3c53818"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/cupboard-1.21.1-4.2.jar", "t": 30517, "h": "6c2d786a161f49470dad92b2edaefdac38a1e79b"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/curios-neoforge-9.6.1-1.21.1.jar", "t": 411934, "h": "0655348ff267e114dff016332ea7ed4527b43284"},

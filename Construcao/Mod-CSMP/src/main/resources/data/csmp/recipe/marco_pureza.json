@@ -2,19 +2,22 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    " A ",
-    "CGC",
-    "CCC"
+    " L ",
+    "IGI",
+    "IRI"
   ],
   "key": {
-    "A": {
-      "item": "minecraft:amethyst_shard"
+    "L": {
+      "item": "minecraft:lightning_rod"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
     },
     "G": {
-      "item": "minecraft:gold_ingot"
+      "item": "minecraft:glass_pane"
     },
-    "C": {
-      "item": "minecraft:calcite"
+    "R": {
+      "item": "minecraft:redstone"
     }
   },
   "result": {

@@ -26,7 +26,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * Regras da sanidade (insanidade de 0 a 100, invisivel):
  *  Sobe: matar jogador +15, matar NPC bom +20, bater em NPC bom +3 por golpe, morrer +5, olho de betula aberto
- *  (+0,34 por segundo, a venda anula) e andar no chao da floresta (+1 a cada 15 s, a venda NAO anula).
+ *  (+0,34 por segundo, a venda anula) e ficar no Nether (+1 a cada 30 s; la a queda natural de -5 a cada 15 min para).
  *  Desce: matar mob hostil -0,5, matar mob de sculk fraco -2, forte -10, e -1 a cada 5 minutos sem fazer maldade.
  *  Ao morrer, a chance de cair no Vazio depende da faixa de insanidade (veja {@link #chanceDeVazio}).
  */
@@ -112,7 +112,12 @@ public final class ServerSanidade {
         long tempo = jogador.level().getGameTime();
         // (andar no chao da floresta nao da mais insanidade: na floresta quem da insanidade sao os olhos)
         // -5 a cada 15 minutos jogando (o relogio conta so com o jogador online e fica salvo nele)
-        if (tempo % 20L == 0L) {
+        // no Nether a insanidade sobe +1 a cada 30 s, e a queda natural fica parada enquanto ele estiver la
+        boolean noNether = jogador.level().dimension() == net.minecraft.world.level.Level.NETHER;
+        if (noNether && tempo % 600L == 0L) {
+            Sanidade.somar(jogador, 1.0F);
+        }
+        if (tempo % 20L == 0L && !noNether) {
             var dados = jogador.getPersistentData();
             int relogio = dados.getInt(RELOGIO) + 20;
             if (relogio >= 18000) {
