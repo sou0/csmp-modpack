@@ -1,5 +1,5 @@
 {
-  "versao": "2026-12-18 12:01",
+  "versao": "2026-12-18 12:25",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
   "instalador": 11,
@@ -1726,6 +1726,7 @@
     {"o": "Pronto-para-Minecraft/", "c": "config/webdisplays_common.toml", "t": 1698, "h": "7f79a5746ccdd38e5c12f5076b33752d93f647b0"},
     {"o": "Pronto-para-Minecraft/", "c": "config/whitenoise-client.toml", "t": 346, "h": "b6947d513c4b21e5b0bc663ba7bc04b1052c40d5"},
     {"o": "Pronto-para-Minecraft/", "c": "config/yacl.json5", "t": 250, "h": "622920f29084efcd3a8d0b2a0ea0756fece182d2"},
+    {"o": "Pronto-para-Minecraft/", "c": "mods/3d-hands-1.0.1-mod.jar", "t": 50870, "h": "62fce6c3a4aa278d19fb774a1e21c7439d5e88a0"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/aaa_particles-neoforge-1.21.1-2.3.4.jar", "t": 5637159, "h": "d8c7edd2cc8667ceeaf8e63865733048ae75eb5c"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/adventurers_harness-1.4-NeoForge-1.21.1.jar", "t": 2015420, "h": "bfa5985321b3f6e015e3aff31c563aaef3453a9f"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/aero_cam_sync-1.4.0.jar", "t": 912011, "h": "83f89c7c1855b15f63534bcfd1ba949021caa21e"},
@@ -1829,7 +1830,6 @@
     {"o": "Pronto-para-Minecraft/", "c": "mods/InventoryInteractions-2.4.0-1.21.1-neoforge.jar", "t": 449395, "h": "53b15f3bffedf03af4b153636664a570e732ccd3"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/InventoryParticles-5.1.0-1.21.1-neoforge.jar", "t": 2424438, "h": "0818b043cdce56ec1af7f021fb279d1f91bdefea"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/item_descriptions-2.8.0+1.21.1-neoforge.jar", "t": 579297, "h": "fd8df1a7398539d66ecbcf406d22b8408d2d4808"},
-    {"o": "Pronto-para-Minecraft/", "c": "mods/jacaranda-1.1.0-neoforge-1.21.1.jar", "t": 966445, "h": "5166355e1bfd0a079bfde079093fbec117335030"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/Jade-1.21.1-NeoForge-15.10.6.jar", "t": 726853, "h": "88ee316e68900080b017f60c12162e2731924cf8"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/jei-1.21.1-neoforge-19.76.1.484.jar", "t": 7104181, "h": "fddcd847175d82282d6f406c9efa3ff1a95b71de"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/knightlib-neoforge-1.21.1-2.1.1.jar", "t": 1179495, "h": "bea1432e60654c999d6fb08ebd4d19d9eb773f7e"},

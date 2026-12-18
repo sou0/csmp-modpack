@@ -14,5 +14,5 @@ resourcepacks/HIDYKs REALM.zip
 # mods de cliente novos do lider (2026-12-15)
 mods/firstperson-neoforge-2.8.0-mc1.21.1.jar
 # mods de cliente novos do lider (2026-12-18)
-mods/3d-hands-1.0.1-mod.jar
 mods/skinlayers3d-neoforge-1.12.0-mc1.21.1.jar
+mods/jacaranda-1.1.0-neoforge-1.21.1.jar
