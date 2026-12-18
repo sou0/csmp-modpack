@@ -849,7 +849,7 @@ element {
   stay_on_screen = true
   element_loading_requirement_container_identifier = 362b9eaa-8421-4e78-b4a6-89067df3d021-1796233276961
   [loading_requirement_container_meta:362b9eaa-8421-4e78-b4a6-89067df3d021-1796233276961] = [groups:][instances:d39402f1-45c7-441a-8142-82aea86e00ba-1796233342990;]
-  [loading_requirement:fancymenu_loading_requirement_is_server_online][requirement_mode:if][req_id:d39402f1-45c7-441a-8142-82aea86e00ba-1796233342990] = enx-cirion-129.enx.host:10138
+  [loading_requirement:fancymenu_loading_requirement_is_server_online][requirement_mode:if][req_id:d39402f1-45c7-441a-8142-82aea86e00ba-1796233342990] = ultra-06.bedhosting.com.br:20017
   enable_parallax = false
   invert_parallax = false
   animated_offset_x = 0
@@ -980,7 +980,7 @@ element {
   stay_on_screen = true
   element_loading_requirement_container_identifier = 362b9eaa-8421-4e78-b4a6-89067df3d021-1796233276961
   [loading_requirement_container_meta:362b9eaa-8421-4e78-b4a6-89067df3d021-1796233276961] = [groups:][instances:d39402f1-45c7-441a-8142-82aea86e00ba-1796233342990;]
-  [loading_requirement:fancymenu_loading_requirement_is_server_online][requirement_mode:if][req_id:d39402f1-45c7-441a-8142-82aea86e00ba-1796233342990] = enx-cirion-129.enx.host:10138
+  [loading_requirement:fancymenu_loading_requirement_is_server_online][requirement_mode:if][req_id:d39402f1-45c7-441a-8142-82aea86e00ba-1796233342990] = ultra-06.bedhosting.com.br:20017
   enable_parallax = false
   invert_parallax = false
   animated_offset_x = 0
@@ -1385,7 +1385,7 @@ element {
   stay_on_screen = true
   element_loading_requirement_container_identifier = c19f9bf8-98df-4734-a8d9-d2c33e53694d-1796259360274
   [loading_requirement_container_meta:c19f9bf8-98df-4734-a8d9-d2c33e53694d-1796259360274] = [groups:][instances:2398ed4e-7dbb-4d9e-bc59-d6a433b21fd4-1796259887150;]
-  [loading_requirement:fancymenu_loading_requirement_is_server_online][requirement_mode:if][req_id:2398ed4e-7dbb-4d9e-bc59-d6a433b21fd4-1796259887150] = enx-cirion-129.enx.host:10138
+  [loading_requirement:fancymenu_loading_requirement_is_server_online][requirement_mode:if][req_id:2398ed4e-7dbb-4d9e-bc59-d6a433b21fd4-1796259887150] = ultra-06.bedhosting.com.br:20017
   enable_parallax = false
   invert_parallax = false
   animated_offset_x = 0
@@ -1655,7 +1655,7 @@ element {
   stay_on_screen = true
   element_loading_requirement_container_identifier = c19f9bf8-98df-4734-a8d9-d2c33e53694d-1796259360274
   [loading_requirement_container_meta:c19f9bf8-98df-4734-a8d9-d2c33e53694d-1796259360274] = [groups:][instances:47d2f69d-21ce-42e4-a6c8-829d8d935a17-1796259810541;]
-  [loading_requirement:fancymenu_loading_requirement_is_server_online][requirement_mode:if_not][req_id:47d2f69d-21ce-42e4-a6c8-829d8d935a17-1796259810541] = enx-cirion-129.enx.host:10138
+  [loading_requirement:fancymenu_loading_requirement_is_server_online][requirement_mode:if_not][req_id:47d2f69d-21ce-42e4-a6c8-829d8d935a17-1796259810541] = ultra-06.bedhosting.com.br:20017
   enable_parallax = false
   invert_parallax = false
   animated_offset_x = 0
@@ -1900,7 +1900,7 @@ element {
 
 element {
   button_element_executable_block_identifier = ff57482d-e8fe-4c19-b301-89fcf428f5ad-1796260302815
-  [executable_action_instance:cb9264a4-41da-4e50-98f2-5ad9ad3575d7-1796260397050][action_type:joinserver] = enx-cirion-129.enx.host:10138
+  [executable_action_instance:cb9264a4-41da-4e50-98f2-5ad9ad3575d7-1796260397050][action_type:joinserver] = ultra-06.bedhosting.com.br:20017
   [executable_block:ff57482d-e8fe-4c19-b301-89fcf428f5ad-1796260302815][type:generic] = [executables:cb9264a4-41da-4e50-98f2-5ad9ad3575d7-1796260397050;]
   underline_label_on_hover = false
   transparent_background = true
@@ -1911,7 +1911,7 @@ element {
   navigatable = true
   widget_active_state_requirement_container_identifier = f149dba8-2561-4733-a9d4-abd0b4565a2f-1796260302815
   [loading_requirement_container_meta:f149dba8-2561-4733-a9d4-abd0b4565a2f-1796260302815] = [groups:][instances:94c324a7-9b77-482b-8ab7-f442cbf9d3ae-1796260418876;]
-  [loading_requirement:fancymenu_loading_requirement_is_server_online][requirement_mode:if][req_id:94c324a7-9b77-482b-8ab7-f442cbf9d3ae-1796260418876] = enx-cirion-129.enx.host:10138
+  [loading_requirement:fancymenu_loading_requirement_is_server_online][requirement_mode:if][req_id:94c324a7-9b77-482b-8ab7-f442cbf9d3ae-1796260418876] = ultra-06.bedhosting.com.br:20017
   is_template = false
   template_apply_width = false
   template_apply_height = false
