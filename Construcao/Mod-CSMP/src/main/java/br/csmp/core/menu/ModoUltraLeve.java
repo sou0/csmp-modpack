@@ -40,8 +40,8 @@ import java.util.stream.Stream;
 public final class ModoUltraLeve {
     private static final Logger LOG = LoggerFactory.getLogger("csmp-ultraleve");
     private static final String OPCOES = "csmp-atualizador.properties";
-    private static final int X = 10;
-    private static final int Y = 10;
+    /** No topo, no centro: o painel do menu fica na esquerda e o livrinho do Guia na direita. */
+    private static final int Y = 6;
     private static final int ALTURA = 20;
 
     /** null = ainda nao conferido nesta sessao; "" = nao e a versao leve (sem botao). */
@@ -104,7 +104,7 @@ public final class ModoUltraLeve {
 
     private static int[] botao(Screen s) {
         int largura = Minecraft.getInstance().font.width(texto()) + 16;
-        return new int[]{X, Y, largura, ALTURA};
+        return new int[]{(s.width - largura) / 2, Y, largura, ALTURA};
     }
 
     private static boolean dentro(int[] r, double mx, double my) {
