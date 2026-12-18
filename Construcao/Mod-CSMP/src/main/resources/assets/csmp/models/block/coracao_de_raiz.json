@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "csmp:block/coracao_de_raiz_topo",
+    "side": "csmp:block/coracao_de_raiz",
+    "bottom": "minecraft:block/sculk"
+  }
+}

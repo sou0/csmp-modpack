@@ -1,0 +1,157 @@
+package br.csmp.core.arauto;
+
+import br.csmp.core.CsmpMod;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+/** Recados do Voto do Arauto entre servidor e cliente. */
+public final class ArautoPayloads {
+    private ArautoPayloads() {}
+
+    /** O nivel de cada Arauto (1 a 4). Quem nao esta na lista e Puro. Vai sempre a lista inteira. */
+    public record Niveis(Map<UUID, Integer> niveis) implements CustomPacketPayload {
+        public static final Type<Niveis> TYPE = tipo("arauto_niveis");
+        public static final StreamCodec<FriendlyByteBuf, Niveis> CODEC = StreamCodec.of(
+                (buf, p) -> buf.writeMap(p.niveis, (b, id) -> b.writeUUID(id), (b, n) -> b.writeVarInt(n)),
+                buf -> new Niveis(buf.readMap(HashMap::new, b -> b.readUUID(), b -> b.readVarInt())));
+
+        @Override
+        public Type<Niveis> type() {
+            return TYPE;
+        }
+    }
+
+    /** Os tentaculos da Mao comecam a subir pelo braco deste jogador (animacao do corpo para quem estiver perto). */
+    public record Pacto(int jogador, int mao) implements CustomPacketPayload {
+        public static final Type<Pacto> TYPE = tipo("arauto_pacto");
+        public static final StreamCodec<FriendlyByteBuf, Pacto> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Pacto::jogador, ByteBufCodecs.VAR_INT, Pacto::mao, Pacto::new);
+
+        @Override
+        public Type<Pacto> type() {
+            return TYPE;
+        }
+    }
+
+    /** A tela de quem fez o pacto fica preta, so com o som de algo crescendo. */
+    public record Escuro(int ticks) implements CustomPacketPayload {
+        public static final Type<Escuro> TYPE = tipo("arauto_escuro");
+        public static final StreamCodec<FriendlyByteBuf, Escuro> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Escuro::ticks, Escuro::new);
+
+        @Override
+        public Type<Escuro> type() {
+            return TYPE;
+        }
+    }
+
+    /** Cliente -> servidor: o Arauto de nivel 4 apertou a tecla do grito sonico. */
+    public record Grito() implements CustomPacketPayload {
+        public static final Type<Grito> TYPE = tipo("arauto_grito");
+        public static final StreamCodec<FriendlyByteBuf, Grito> CODEC = StreamCodec.unit(new Grito());
+
+        @Override
+        public Type<Grito> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * Os Monolitos de pe no mundo de quem recebe (para a noite em volta, o feixe, a cupula e a barra do cerco), quantos
+     * ja cairam e se ha uma Vigilia (ceu escurecido) acontecendo.
+     */
+    public record Monolitos(java.util.List<Ponto> pontos, int derrotados, int vigilia) implements CustomPacketPayload {
+        public record Ponto(String nome, float x, float y, float z, int estado, float cerco, int segundos, boolean escudo,
+                            int ancoras) {
+            static final StreamCodec<FriendlyByteBuf, Ponto> CODEC = StreamCodec.of((buf, p) -> {
+                buf.writeUtf(p.nome);
+                buf.writeFloat(p.x);
+                buf.writeFloat(p.y);
+                buf.writeFloat(p.z);
+                buf.writeVarInt(p.estado);
+                buf.writeFloat(p.cerco);
+                buf.writeVarInt(p.segundos);
+                buf.writeBoolean(p.escudo);
+                buf.writeVarInt(p.ancoras);
+            }, buf -> new Ponto(buf.readUtf(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readVarInt(),
+                    buf.readFloat(), buf.readVarInt(), buf.readBoolean(), buf.readVarInt()));
+        }
+
+        public static final Type<Monolitos> TYPE = tipo("arauto_monolitos");
+        public static final StreamCodec<FriendlyByteBuf, Monolitos> CODEC = StreamCodec.of((buf, p) -> {
+            buf.writeVarInt(p.pontos.size());
+            for (Ponto o : p.pontos) {
+                Ponto.CODEC.encode(buf, o);
+            }
+            buf.writeVarInt(p.derrotados);
+            buf.writeVarInt(p.vigilia);
+        }, buf -> {
+            int n = buf.readVarInt();
+            java.util.List<Ponto> l = new java.util.ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                l.add(Ponto.CODEC.decode(buf));
+            }
+            return new Monolitos(l, buf.readVarInt(), buf.readVarInt());
+        });
+
+        @Override
+        public Type<Monolitos> type() {
+            return TYPE;
+        }
+    }
+
+    /** O ultimo Monolito caiu: aurora no ceu por {@code ticks}. */
+    public record Aurora(int ticks) implements CustomPacketPayload {
+        public static final Type<Aurora> TYPE = tipo("arauto_aurora");
+        public static final StreamCodec<FriendlyByteBuf, Aurora> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Aurora::ticks, Aurora::new);
+
+        @Override
+        public Type<Aurora> type() {
+            return TYPE;
+        }
+    }
+
+    /** Os Arautos caidos no Juizo (ids de entidade): o cliente os deita no chao. Lista vazia: ninguem. */
+    public record Caidos(java.util.List<Integer> ids) implements CustomPacketPayload {
+        public static final Type<Caidos> TYPE = tipo("arauto_caidos");
+        public static final StreamCodec<FriendlyByteBuf, Caidos> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), Caidos::ids, Caidos::new);
+
+        @Override
+        public Type<Caidos> type() {
+            return TYPE;
+        }
+    }
+
+    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> tipo(String nome) {
+        return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, nome));
+    }
+
+    public static void registrar(PayloadRegistrar registro) {
+        registro.playToClient(Niveis.TYPE, Niveis.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> ArautoCliente.niveis(p.niveis())));
+        registro.playToClient(Pacto.TYPE, Pacto.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> ArautoCliente.pacto(p.jogador(), p.mao())));
+        registro.playToClient(Escuro.TYPE, Escuro.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> ArautoCliente.escurecer(p.ticks())));
+        registro.playToClient(Monolitos.TYPE, Monolitos.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> MundoCliente.monolitos(p)));
+        registro.playToClient(Aurora.TYPE, Aurora.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> MundoCliente.aurora(p.ticks())));
+        registro.playToClient(Caidos.TYPE, Caidos.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> MundoCliente.caidos(p.ids())));
+        registro.playToServer(Grito.TYPE, Grito.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer jogador) {
+                ArautoPoderes.grito(jogador);
+            }
+        }));
+    }
+}

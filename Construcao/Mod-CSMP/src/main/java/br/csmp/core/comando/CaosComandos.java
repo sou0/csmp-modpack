@@ -60,6 +60,8 @@ public final class CaosComandos {
                                 .then(Commands.literal("ligar").executes(ctx -> clima(ctx.getSource(), true)))
                                 .then(Commands.literal("desligar").executes(ctx -> clima(ctx.getSource(), false)))))
                 .then(FalaComando.falar(FalaPayload.CAOS))
+                .then(FalaComando.dizer(FalaPayload.CAOS))
+                .then(FalaComando.alvos())
                 .then(Finale.comando())
                 .then(SculkDoCaos.comando());
     }

@@ -53,7 +53,7 @@ public final class ClientMusicaCaos {
     public static void tick(ClientTickEvent.Post evento) {
         Minecraft mc = Minecraft.getInstance();
         int caos = ClientCaos.valor();
-        int fase = mc.level == null ? 0 : finale ? 5
+        int fase = mc.level == null ? 0 : finale || br.csmp.core.arauto.MundoCliente.musicaDoCerco() ? 5
                 : caos < 0 || mc.level.dimension() != Level.OVERWORLD ? 0 : fasePara(caos);
         if (tocando != null && (tocando.fase != fase || tocando.isStopped())) {
             if (saindo != null) {

@@ -373,5 +373,71 @@ public final class CsmpRegistro {
             BLOCOS_ENTIDADE.register("mesa_das_cartas", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                     .of(br.csmp.core.cartas.MesaDasCartasBE::new, MESA_DAS_CARTAS.get()).build(null));
 
+    // ---- Voto do Arauto: o Nucleo dos Monolitos, a Mao da Entidade e o Coracao de Warden ----
+    public static final DeferredHolder<EntityType<?>, EntityType<br.csmp.core.arauto.NucleoEntity>> NUCLEO =
+            ENTIDADES.register("nucleo", () -> EntityType.Builder
+                    .<br.csmp.core.arauto.NucleoEntity>of(br.csmp.core.arauto.NucleoEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(12)
+                    .updateInterval(20)
+                    .build("nucleo"));
+    public static final DeferredHolder<EntityType<?>, EntityType<br.csmp.core.arauto.MaoEntity>> MAO =
+            ENTIDADES.register("mao_da_entidade", () -> EntityType.Builder
+                    .<br.csmp.core.arauto.MaoEntity>of(br.csmp.core.arauto.MaoEntity::new, MobCategory.MISC)
+                    .sized(0.7F, 0.5F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .build("mao_da_entidade"));
+    public static final DeferredItem<Item> CORACAO_DE_WARDEN = ITENS.register("coracao_de_warden",
+            () -> new Item(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
+
+    // ---- Voto do Arauto: missoes, cerco e o Juizo ----
+    public static final DeferredHolder<EntityType<?>, EntityType<br.csmp.core.arauto.AncoraEntity>> ANCORA =
+            ENTIDADES.register("ancora_solar", () -> EntityType.Builder
+                    .<br.csmp.core.arauto.AncoraEntity>of(br.csmp.core.arauto.AncoraEntity::new, MobCategory.MISC)
+                    .sized(0.8F, 2.4F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(16)
+                    .updateInterval(20)
+                    .build("ancora_solar"));
+    public static final DeferredHolder<EntityType<?>, EntityType<br.csmp.core.arauto.TentaculoEntity>> TENTACULO =
+            ENTIDADES.register("tentaculo_sculk", () -> EntityType.Builder
+                    .<br.csmp.core.arauto.TentaculoEntity>of(br.csmp.core.arauto.TentaculoEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 3.0F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(20)
+                    .build("tentaculo_sculk"));
+    public static final DeferredBlock<br.csmp.core.arauto.RaizBloco> CORACAO_DE_RAIZ =
+            BLOCOS.register("coracao_de_raiz", () -> new br.csmp.core.arauto.RaizBloco(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_CYAN)
+                    .strength(4.0F, 6.0F)
+                    .lightLevel(s -> 6)
+                    .sound(SoundType.SCULK_CATALYST)));
+    public static final DeferredItem<br.csmp.core.arauto.ItensArauto.RaizItem> ITEM_CORACAO_DE_RAIZ = ITENS.register("coracao_de_raiz",
+            () -> new br.csmp.core.arauto.ItensArauto.RaizItem(CORACAO_DE_RAIZ.get(),
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
+    public static final DeferredItem<br.csmp.core.arauto.ItensArauto.SementeItem> SEMENTE_ABISSAL = ITENS.register("semente_abissal",
+            () -> new br.csmp.core.arauto.ItensArauto.SementeItem(new Item.Properties().stacksTo(1)
+                    .rarity(net.minecraft.world.item.Rarity.RARE)));
+    public static final DeferredItem<br.csmp.core.arauto.ItensArauto.AncoraItem> ANCORA_SOLAR = ITENS.register("ancora_solar",
+            () -> new br.csmp.core.arauto.ItensArauto.AncoraItem(new Item.Properties().stacksTo(4)
+                    .rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
+    public static final DeferredItem<br.csmp.core.arauto.ItensArauto.FrascoItem> FRASCO_DE_LUZ = ITENS.register("frasco_de_luz_liquida",
+            () -> new br.csmp.core.arauto.ItensArauto.FrascoItem(new Item.Properties().stacksTo(1)
+                    .rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final DeferredItem<br.csmp.core.arauto.ItensArauto.LaminaItem> LAMINA_PURIFICADORA = ITENS.register("lamina_purificadora",
+            () -> new br.csmp.core.arauto.ItensArauto.LaminaItem(new Item.Properties().stacksTo(1)
+                    .rarity(net.minecraft.world.item.Rarity.EPIC)));
+
     private CsmpRegistro() {}
 }

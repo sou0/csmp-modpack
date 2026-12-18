@@ -99,13 +99,12 @@ public final class Dialogo {
      */
     private static void guardarNoChat() {
         var chat = Minecraft.getInstance().gui.getChat();
-        net.minecraft.network.chat.MutableComponent nome = pureza()
-                ? Component.literal("A Pureza").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
-                : Component.literal("O Caos").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD);
+        // sem o nome de quem fala: os jogadores descobrem as entidades por outros caminhos
         chat.addMessage(Component.empty()
-                .append(nome)
-                .append(Component.literal(": ").withStyle(ChatFormatting.GRAY))
-                .append(Component.literal(texto).withStyle(pureza() ? ChatFormatting.WHITE : ChatFormatting.RED)));
+                .append(Component.literal(pureza() ? "✧ " : "◈ ")
+                        .withStyle(pureza() ? ChatFormatting.GOLD : ChatFormatting.DARK_RED))
+                .append(Component.literal(texto)
+                        .withStyle(pureza() ? ChatFormatting.WHITE : ChatFormatting.RED, ChatFormatting.ITALIC)));
     }
 
     /** Ticks para as runas aparecerem, da esquerda para a direita. */
@@ -270,12 +269,11 @@ public final class Dialogo {
             halo(g, cx, y0 - 13, Mth.clamp(a, 0.0F, 1.0F), alfa, parcial);
         } else {
             caixaCaos(g, x0, y0, x1, y1, alfa);
-            olho(g, cx, y0 - 13, Mth.clamp(a, 0.0F, 1.0F), alfa, parcial);
+            olho(g, cx, y0 - 17, Mth.clamp(a, 0.0F, 1.0F), alfa, parcial);
         }
 
         float presenca = Mth.clamp(a, 0.0F, 1.0F);
         runasSoltas(g, fonte, x0, y0, x1, y1, presenca, parcial);
-        placaDoNome(g, fonte, cx, y1, alfa);
 
         // letras: so com a caixa aberta o bastante para caber o texto
         boolean aberta = fase == Fase.FECHANDO ? aA > 0.6F : aA >= 0.98F;
@@ -396,7 +394,7 @@ public final class Dialogo {
             if (i % 4 < 2) {   // por cima e por baixo
                 x = x0 + (x1 - x0) * passo;
                 y = i % 4 == 0 ? y0 - fora - 6 : y1 + fora + 6;
-                if (i % 4 == 0 && Math.abs(x - (x0 + x1) / 2.0F) < 26) {
+                if (i % 4 == 0 && Math.abs(x - (x0 + x1) / 2.0F) < 40) {
                     continue;   // o emblema fica ali
                 }
             } else {           // pelos lados
@@ -410,18 +408,6 @@ public final class Dialogo {
                 g.drawString(fonte, Component.literal(letra).withStyle(RUNAS), (int) x, (int) y, cor(alfaRuna, corRuna), false);
             }
         }
-    }
-
-    /** O nome de quem fala, numa plaquinha presa na borda de baixo. */
-    private static void placaDoNome(GuiGraphics g, Font fonte, int cx, int y1, int alfa) {
-        if (alfa < 40) {
-            return;
-        }
-        String nome = pureza() ? "A PUREZA" : "O CAOS";
-        int meia = fonte.width(nome) / 2 + 8;
-        g.fill(cx - meia, y1 - 5, cx + meia, y1 + 7, cor(alfa, pureza() ? 0xFFFCF4 : 0x0E0204));
-        g.renderOutline(cx - meia, y1 - 5, meia * 2, 12, cor(alfa, pureza() ? 0xC99A2E : 0xB01414));
-        g.drawString(fonte, nome, cx - fonte.width(nome) / 2, y1 - 3, cor(alfa, pureza() ? 0x9A7010 : 0xE05048), false);
     }
 
     /** Riscos horizontais que atravessam a caixa durante a traducao. */
@@ -452,46 +438,113 @@ public final class Dialogo {
     }
 
     /**
-     * Olho em pixels (amendoa 17x9, cada pixel 2x2 na tela) em cima da caixa. Abre junto com a caixa, pisca de vez em
-     * quando e a pupila (em fenda) passeia devagar de um lado para o outro.
+     * O olho do Caos, em pixels de 2x2 em cima da caixa: amendoa larga com palpebras escuras, branco sombreado e com
+     * veias, iris em aneis (borda escura, meio vermelho e um anel aceso em volta da pupila) com raios, pupila em fenda
+     * que dilata devagar e um brilho de luz. Em volta, um halo vermelho oval que respira e espinhos de sculk nas
+     * palpebras, de ponta acesa, que crescem e recuam. Abre junto com a caixa, pisca de vez em quando e a pupila passeia de um lado para o outro.
      */
     private static void olho(GuiGraphics g, int cx, int cy, float a, int alfa, float parcial) {
         float t = relogio + parcial;
-        float ciclo = t % 80.0F;
-        float piscar = ciclo < 4.0F ? Math.abs(ciclo - 2.0F) / 2.0F : 1.0F;
+        float ciclo = t % 90.0F;
+        float piscar = ciclo < 5.0F ? Math.abs(ciclo - 2.5F) / 2.5F : 1.0F;
         float aberto = a * piscar;
-        float pupila = Mth.sin(t * 0.05F) * 3.2F;
+        float olhar = Mth.sin(t * 0.045F) * 3.6F + Mth.sin(t * 0.17F) * 0.4F;
+        float dilata = 0.75F + Mth.sin(t * 0.07F) * 0.35F;
+        float respira = 0.75F + Mth.sin(t * 0.11F) * 0.25F;
         int px = 2;
-        g.fill(cx - 21, cy - 6, cx + 21, cy + 8, cor((int) (alfa * 0.18F * aberto), 0xFF1010));
-        for (int ix = -8; ix <= 8; ix++) {
-            float meia = 4.6F * (1.0F - (ix / 8.6F) * (ix / 8.6F));
+        int raioX = 12;
+        float alturaMax = 6.2F;
+
+        // halo vermelho em camadas ovais (mais forte no meio), que respira
+        for (int k = 4; k >= 1; k--) {
+            float ex = raioX * px + k * 6;
+            float ey = alturaMax * px * aberto + k * 4;
+            int alfaHalo = (int) (alfa * 0.06F * respira * a);
+            for (int yy = -(int) ey; yy <= (int) ey; yy++) {
+                int w = (int) (ex * Math.sqrt(Math.max(0.0F, 1.0F - (yy / ey) * (yy / ey))));
+                g.fill(cx - w, cy + yy + 1, cx + w, cy + yy + 2, cor(alfaHalo, 0xFF1A10));
+            }
+        }
+
+        // espinhos de sculk saindo das palpebras, com a ponta acesa; crescem e recuam
+        int[][] espinhos = {{-8, -1, 3}, {-4, -1, 4}, {0, -1, 5}, {4, -1, 4}, {8, -1, 3}, {-5, 1, 2}, {0, 1, 3}, {5, 1, 2}};
+        for (int e = 0; e < espinhos.length; e++) {
+            int ex0 = espinhos[e][0];
+            int dy = espinhos[e][1];
+            float cresce = a * aberto * (0.6F + 0.4F * Mth.sin(t * 0.09F + e * 1.7F));
+            int passos = Math.round(espinhos[e][2] * cresce);
+            float u = ex0 / (raioX + 0.6F);
+            float topo = alturaMax * (float) Math.pow(Math.max(0.0F, 1.0F - u * u), 0.8) * aberto;
+            int lado = Integer.signum(ex0);
+            for (int i = 0; i < passos; i++) {
+                int x = cx + (ex0 + lado * (i / 2)) * px - 1;
+                int y = cy + dy * ((int) topo + 1 + i) * px;
+                int c = i == passos - 1 ? 0x2DD4C8 : 0x1A0204;
+                g.fill(x, y, x + px, y + px, cor((int) (alfa * (1.0F - i / (float) (passos + 2))), c));
+            }
+        }
+
+        for (int ix = -raioX; ix <= raioX; ix++) {
+            float u = ix / (raioX + 0.6F);
+            float meia = alturaMax * (float) Math.pow(Math.max(0.0F, 1.0F - u * u), 0.8);
             float visivel = meia * aberto;
-            if (visivel < 0.35F) {
-                g.fill(cx + ix * px - 1, cy, cx + ix * px + 1, cy + px, cor(alfa, 0x3A0306));
+            int x = cx + ix * px - 1;
+            if (visivel < 0.4F) {
+                // fechado: so a linha das palpebras
+                g.fill(x, cy, x + px, cy + px, cor(alfa, 0x2A0306));
                 continue;
             }
-            for (int iy = -4; iy <= 4; iy++) {
+            int lim = (int) Math.ceil(visivel);
+            for (int iy = -lim; iy <= lim; iy++) {
                 float dy = Math.abs(iy);
-                if (dy > visivel) {
+                if (dy > visivel + 0.3F) {
                     continue;
                 }
-                int c;
-                boolean borda = dy > visivel - 1.0F;
-                float dx = ix - pupila;
-                float r = (float) Math.sqrt(dx * dx + iy * iy * 1.3F);
-                if (borda) {
-                    c = 0x2A0204;
-                } else if (Math.abs(dx) < 0.7F && dy < 3.2F) {
-                    c = 0x050000;
-                } else if (r < 3.2F) {
-                    c = r < 2.0F ? 0xD41A10 : 0x8E0C0A;
-                } else {
-                    c = 0xE3D6C6;
-                }
-                int x = cx + ix * px - 1;
                 int y = cy + iy * px;
+                int c;
+                if (dy > visivel - 0.7F) {
+                    // palpebra: borda quase preta, com a de cima mais grossa
+                    c = iy < 0 ? 0x120003 : 0x2A0507;
+                } else if (dy > visivel - 1.6F && iy < 0) {
+                    c = 0x5A0E10; // sombra da palpebra de cima
+                } else {
+                    float dx = ix - olhar;
+                    float r = (float) Math.sqrt(dx * dx + iy * iy * 1.15F);
+                    float raioIris = 4.6F;
+                    if (Math.abs(dx) < 0.45F + dilata * 0.6F && dy < 3.6F) {
+                        c = 0x030000; // pupila em fenda
+                    } else if (r < raioIris) {
+                        float ang = (float) Math.atan2(iy, dx);
+                        boolean raio = Mth.sin(ang * 7.0F) > 0.55F;
+                        if (r < 1.9F) {
+                            c = 0xFF5A2E; // anel aceso em volta da pupila
+                        } else if (r > raioIris - 0.9F) {
+                            c = 0x4A0406; // borda escura da iris
+                        } else {
+                            c = raio ? 0xE0241A : 0xA8100C;
+                        }
+                    } else {
+                        // branco: mais escuro perto das pontas e embaixo, com veias
+                        float sombra = Math.abs(u) * 0.35F + (iy > 0 ? 0.08F : 0.0F);
+                        int ax = Math.abs(ix);
+                        boolean veia = Math.abs(u) > 0.45F && (iy == Math.round((ax - raioX + 3) * -0.5F)
+                                || (iy == Math.round((ax - raioX + 2) * 0.45F) && Math.abs(u) > 0.6F));
+                        if (veia) {
+                            c = misturar(0xB01A16, 0x6A0A0A, Math.abs(u) - 0.45F);
+                        } else {
+                            c = misturar(0xEDE1CF, 0x8E6A5E, sombra);
+                        }
+                    }
+                }
                 g.fill(x, y, x + px, y + px, cor(alfa, c));
             }
+        }
+
+        // brilho de luz na iris
+        if (aberto > 0.6F) {
+            int bxl = cx + Math.round(olhar - 2.0F) * px - 1;
+            g.fill(bxl, cy - 2 * px, bxl + px, cy - px, cor((int) (alfa * 0.9F), 0xFFF2E6));
+            g.fill(bxl + px, cy - px, bxl + 2 * px, cy, cor((int) (alfa * 0.45F), 0xFFF2E6));
         }
     }
 

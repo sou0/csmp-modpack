@@ -46,5 +46,6 @@ public final class CsmpNetwork {
         br.csmp.core.radio.RadioPayloads.registrar(registrar);
         br.csmp.core.musica.MusicaPayloads.registrar(registrar);
         br.csmp.core.fantasma.FantasmaPayload.registrar(registrar);
+        br.csmp.core.arauto.ArautoPayloads.registrar(registrar);
     }
 }

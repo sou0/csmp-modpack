@@ -384,6 +384,7 @@ public final class TeleportePureza {
 
     private static void feixe(ServerLevel nivel, Vec3 p, int ticks) {
         PacketDistributor.sendToPlayersNear(nivel, null, p.x, p.y, p.z, 192.0D, new PurezaPayloads.Feixe(p.x, p.y, p.z, ticks));
+        br.csmp.core.arauto.ArautoPoderes.luz(nivel, p.x, p.y, p.z, 2.5D, ticks); // a Luz da Pureza queima os Arautos
     }
 
     private static void manterCarregado(Viagem v) {

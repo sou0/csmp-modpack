@@ -26,7 +26,8 @@
     "VanishVisaoMixin",
     "VanishMudouMixin",
     "VanishAvisoEntradaMixin",
-    "VanishMensagensMixin"
+    "VanishMensagensMixin",
+    "WardenArautoMixin"
   ],
   "client": [
     "ClientLevelMixin",
@@ -53,7 +54,10 @@
     "FantasmaCorpoMixin",
     "FantasmaRastroMixin",
     "FantasmaNomesMixin",
-    "FantasmaNotaMixin"
+    "FantasmaNotaMixin",
+    "BrilhoArautoMixin",
+    "CorBrilhoArautoMixin",
+    "NoiteMonolitoMixin"
   ],
   "injectors": {
     "defaultRequire": 1

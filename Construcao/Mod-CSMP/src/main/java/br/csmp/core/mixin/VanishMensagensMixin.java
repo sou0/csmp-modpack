@@ -16,6 +16,11 @@ import org.spongepowered.asm.mixin.Mixin;
 public abstract class VanishMensagensMixin {
     @WrapMethod(method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;)V")
     private void csmp$soMensagem(Packet<?> pacote, PacketSendListener ouvinte, Operation<Void> original) {
+        if (pacote instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(var carga)
+                && "csmp".equals(carga.type().id().getNamespace())
+                && !((ServerCommonPacketListenerImpl) (Object) this).hasChannel(carga.type())) {
+            return; // jogo sem esse pacote (versao antiga do csmp-core): ignora em vez de derrubar o servidor
+        }
         if (!(pacote instanceof ClientboundSystemChatPacket sistema)) {
             original.call(pacote, ouvinte);
             return;

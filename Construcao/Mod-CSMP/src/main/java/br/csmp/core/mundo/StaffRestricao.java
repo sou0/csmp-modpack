@@ -30,8 +30,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * Cajados do AVM Staff (Staff Mod) so para quem um admin liberar, como a magia do Ars Nouveau:
- *  - sem permissao: nao pega os itens do mod do chao, e se um deles entrar no inventario (bau, troca, criativo de
- *    outro) ele e apagado;
+ *  - sem permissao: nao pega os cajados do chao, e se um deles entrar no inventario (bau, troca, criativo de outro)
+ *    ele e apagado. As pecas, sucatas e moldes do mod sao livres: qualquer um pode pegar e guardar (os admins dao);
  *  - com permissao (/csmp permissao cajado liberar &lt;jogador&gt; [cajado]): sempre tem o cajado no inventario; se perder,
  *    ganha outro. O cajado nao pode ser jogado no chao (volta para o inventario) e nao cai na morte (volta ao renascer).
  * Jogadores no criativo nao sao afetados (admins testando).
@@ -54,8 +54,13 @@ public final class StaffRestricao {
         return jogador.getPersistentData().getBoolean(LIBERADO);
     }
 
+    /** Itens que so quem tem permissao pode ter: os cajados e tudo dos mods de cajado de comando. */
     private static boolean doMod(ItemStack item) {
-        return !item.isEmpty() && MODS.contains(BuiltInRegistries.ITEM.getKey(item.getItem()).getNamespace());
+        if (item.isEmpty()) {
+            return false;
+        }
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(item.getItem());
+        return CAJADOS.contains(id.toString()) || (MODS.contains(id.getNamespace()) && !"avm_staff".equals(id.getNamespace()));
     }
 
     private static boolean cajado(ItemStack item) {

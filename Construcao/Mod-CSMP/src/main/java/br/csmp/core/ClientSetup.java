@@ -31,6 +31,8 @@ public final class ClientSetup {
                 br.csmp.core.sculk.EstatuaCliente::desenharAviso);
         event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "clarao"),
                 br.csmp.core.pureza.FeixeCliente::clarao);
+        event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "arauto_escuro"),
+                br.csmp.core.arauto.ArautoCliente::desenharEscuro);
     }
 
     /** A casca de sculk por cima do jogador que esta virando estatua. */
@@ -43,6 +45,7 @@ public final class ClientSetup {
                 desenho.addLayer(new br.csmp.core.sculk.EstatuaCliente.Camada(desenho, skin));
                 desenho.addLayer(new br.csmp.core.gelo.GeloCamada(desenho));
                 desenho.addLayer(new br.csmp.core.pureza.PurezaCamada(desenho));
+                desenho.addLayer(new br.csmp.core.arauto.ArautoCamada(desenho, skin));
             }
         }
         // a casca de gelo do Cristal de Gelo em todo mob que usa o desenho normal de entidade viva
@@ -91,5 +94,9 @@ public final class ClientSetup {
         event.registerEntityRenderer(CsmpRegistro.SOMBRA.get(), br.csmp.core.npc.VazioNpcRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.CRIANCA.get(), br.csmp.core.npc.VazioNpcRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.SENTINELA.get(), br.csmp.core.npc.VazioNpcRenderer::new);
+        event.registerEntityRenderer(CsmpRegistro.NUCLEO.get(), br.csmp.core.arauto.NucleoRenderer::new);
+        event.registerEntityRenderer(CsmpRegistro.MAO.get(), br.csmp.core.arauto.MaoRenderer::new);
+        event.registerEntityRenderer(CsmpRegistro.ANCORA.get(), br.csmp.core.arauto.AncoraRenderer::new);
+        event.registerEntityRenderer(CsmpRegistro.TENTACULO.get(), br.csmp.core.arauto.TentaculoRenderer::new);
     }
 }

@@ -6,6 +6,49 @@ $Pack   = Join-Path $Raiz 'Pack-Direto'
 $Pronto = Join-Path (Split-Path $Raiz -Parent) 'Pronto-para-Minecraft'
 
 New-Item -ItemType Directory -Force $Pronto | Out-Null
+
+# Historico de mods para o Guia (aba Novidades): compara os mods da ultima pasta gerada com os do Pack-Direto
+# e anota o que entrou, saiu ou mudou de versao em config\csmp-guia\mods-historico.json.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+function Get-InfoMod($jar) {
+    $id = ''; $nome = ''
+    try {
+        $z = [IO.Compression.ZipFile]::OpenRead($jar)
+        try {
+            $e = $z.Entries | Where-Object { $_.FullName -eq 'META-INF/neoforge.mods.toml' -or $_.FullName -eq 'META-INF/mods.toml' } | Select-Object -First 1
+            if ($e) {
+                $r = New-Object IO.StreamReader($e.Open()); $t = $r.ReadToEnd(); $r.Close()
+                $i = $t.IndexOf('[[mods]]')
+                if ($i -ge 0) { $t = $t.Substring($i) }
+                $id = [regex]::Match($t, 'modId\s*=\s*"([^"]+)"').Groups[1].Value
+                $nome = [regex]::Match($t, 'displayName\s*=\s*"([^"]+)"').Groups[1].Value
+            }
+        } finally { $z.Dispose() }
+    } catch { }
+    $arq = Split-Path $jar -Leaf
+    if (-not $id -or $id -eq 'minecraft') { $id = ([IO.Path]::GetFileNameWithoutExtension($arq) -replace '[-_ +]v?\d.*$', '') }
+    if (-not $nome) { $nome = $id }
+    [pscustomobject]@{ Id = $id; Nome = $nome; Arquivo = $arq }
+}
+$Historico = Join-Path $Pack 'config\csmp-guia\mods-historico.json'
+if ((Test-Path "$Pronto\mods") -and (Test-Path (Split-Path $Historico -Parent))) {
+    $antes = @{}; foreach ($j in Get-ChildItem "$Pronto\mods" -Filter *.jar -File) { $m = Get-InfoMod $j.FullName; $antes[$m.Id] = $m }
+    $depois = @{}; foreach ($j in Get-ChildItem "$Pack\mods" -Filter *.jar -File) { $m = Get-InfoMod $j.FullName; $depois[$m.Id] = $m }
+    $entraram = @($depois.Keys | Where-Object { -not $antes.ContainsKey($_) } | ForEach-Object { $depois[$_].Nome } | Sort-Object)
+    $sairam = @($antes.Keys | Where-Object { -not $depois.ContainsKey($_) } | ForEach-Object { $antes[$_].Nome } | Sort-Object)
+    $atualizados = @($depois.Keys | Where-Object { $antes.ContainsKey($_) -and $antes[$_].Arquivo -ne $depois[$_].Arquivo } |
+        ForEach-Object { $depois[$_].Nome } | Sort-Object)
+    if ($entraram.Count + $sairam.Count + $atualizados.Count -gt 0) {
+        $lista = @()
+        if (Test-Path $Historico) { $lista = @([IO.File]::ReadAllText($Historico) | ConvertFrom-Json) }
+        $novo = [pscustomobject][ordered]@{ versao = (Get-Date -Format 'yyyy-MM-dd HH:mm'); entraram = $entraram; sairam = $sairam; atualizados = $atualizados }
+        $lista = @($novo) + $lista
+        $txt = ConvertTo-Json -InputObject $lista -Depth 4
+        [IO.File]::WriteAllText($Historico, $txt, (New-Object Text.UTF8Encoding($false)))
+        Write-Host "Guia: mods que mudaram anotados ($($entraram.Count) entraram, $($sairam.Count) sairam, $($atualizados.Count) atualizados)"
+    }
+}
+
 foreach ($pasta in 'mods', 'config', 'resourcepacks') {
     if (-not (Test-Path "$Pack\$pasta")) { New-Item -ItemType Directory -Force "$Pack\$pasta" | Out-Null }
     robocopy "$Pack\$pasta" "$Pronto\$pasta" /MIR /NFL /NDL /NJH /NJS /NP /R:1 /W:1 | Out-Null

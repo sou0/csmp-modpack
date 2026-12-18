@@ -47,11 +47,15 @@ public final class CsmpComandos {
                 new Uso("caos config intervalo <segundos>", "De quanto em quanto tempo o caos cai"),
                 new Uso("caos config clima <ligar|desligar>", "Clima acompanhando o caos"),
                 new Uso("caos falar <jogadores> <mensagem>", "O Caos fala na tela (vermelho)"),
+                new Uso("caos alvos adicionar|remover <jogadores>", "Monta a sua lista de alvos (vale para Caos e Pureza)"),
+                new Uso("caos alvos [limpar]", "Mostra ou apaga a sua lista de alvos"),
+                new Uso("caos dizer <mensagem>", "O Caos fala com todos da sua lista de alvos"),
                 new Uso("caos finale <ligar|desligar|ver>", "Musica da fase 5 para todos"),
                 new Uso("caos sculk <ver|recuar>", "Sculk que o caos espalha no chao"),
                 new Uso("caos sculk avancar <vezes>", "Adianta o tempo do sculk (teste)"))));
         AJUDA.put("pureza", new Secao("Pureza", "A Pureza fala na tela (branco e dourado)", List.of(
                 new Uso("pureza falar <jogadores> <mensagem>", "A Pureza fala com os jogadores"),
+                new Uso("pureza dizer <mensagem>", "A Pureza fala com todos da sua lista de alvos"),
                 new Uso("pureza teleportar <jogadores> <x> <y> <z>", "Feixe de luz do céu leva até as coordenadas"),
                 new Uso("pureza teleportar <jogadores> <destino>", "Feixe de luz do céu leva até outro jogador"))));
         AJUDA.put("teleporte", new Secao("Teleporte", "Teleporte com casulo de sculk", List.of(
@@ -96,6 +100,26 @@ public final class CsmpComandos {
                 new Uso("homemdegelo remover <jogador>", "Tira os poderes e os itens dele"),
                 new Uso("homemdegelo ver <jogador>", "Mostra se ele e o Homem de Gelo"),
                 new Uso("homemdegelo lista", "Quem e o Homem de Gelo (online)"))));
+        AJUDA.put("arauto", new Secao("Arauto", "O Voto do Arauto: niveis 1 a 4 (0 = Puro)", List.of(
+                new Uso("arauto nivel <jogadores> <0-4>", "Muda o nivel (sobe com a transformacao)"),
+                new Uso("arauto ver <jogador>", "Mostra o nivel dele"),
+                new Uso("arauto lista", "Arautos online"),
+                new Uso("arauto pacto <jogador>", "Faz a Mao surgir (de novo: agarra) sem gastar coracao"),
+                new Uso("arauto missao <jogador> ver", "Em que missao ele esta"),
+                new Uso("arauto missao <jogador> avancar", "Pula a etapa atual da missao"),
+                new Uso("arauto missao <jogador> cancelar", "Tira a missao (e a Vigilia)"),
+                new Uso("arauto missao <jogador> reiniciar", "Recomeca a missao do nivel atual"),
+                new Uso("arauto missao <jogador> plantar", "Planta a Semente ou o Coracao da missao sob ele"))));
+        AJUDA.put("monolito", new Secao("Monolito", "Onde se faz o pacto (o admin escolhe o lugar)", List.of(
+                new Uso("monolito criar <nome>", "Ergue um Monolito onde voce esta, virado para onde olha"),
+                new Uso("monolito desfazer <nome>", "Desfaz aos poucos e devolve o terreno"),
+                new Uso("monolito remover <nome>", "Tira na hora e devolve o terreno"),
+                new Uso("monolito lista", "Todos os Monolitos e o estado deles"),
+                new Uso("monolito ir <nome>", "Leva voce para a frente dele"),
+                new Uso("monolito cerco <nome> iniciar|parar|vencer", "Cerco sem ancora, para o cerco ou derruba o Monolito"),
+                new Uso("monolito ancora <nome>", "Crava uma Ancora Solar onde voce esta (comeca o cerco)"),
+                new Uso("monolito reerguer <nome>", "Levanta de novo um Monolito derrotado"),
+                new Uso("monolito progresso", "Quantos Monolitos ja cairam (de 8)"))));
         AJUDA.put("permissao", new Secao("Permissao", "Cajados e command blocks", List.of(
                 new Uso("permissao cajado liberar <jogador> [cajado]", "Libera um cajado do Staff Mod"),
                 new Uso("permissao cajado bloquear <jogador>", "Bloqueia os cajados"),
@@ -115,6 +139,7 @@ public final class CsmpComandos {
                                 .executes(ctx -> ajuda(ctx.getSource(), StringArgumentType.getString(ctx, "assunto")))))
                 .then(CaosComandos.arvore())
                 .then(Commands.literal("pureza").then(FalaComando.falar(FalaPayload.PUREZA))
+                        .then(FalaComando.dizer(FalaPayload.PUREZA)).then(FalaComando.alvos())
                         .then(br.csmp.core.pureza.TeleportePureza.comando()))
                 .then(TeleporteSculk.comando())
                 .then(br.csmp.core.sculk.EstatuaSculk.comandoEstatua())
@@ -127,6 +152,8 @@ public final class CsmpComandos {
                 .then(br.csmp.core.gelo.HomemDeGelo.comando())
                 .then(br.csmp.core.bau.BauSculk.comando())
                 .then(br.csmp.core.cartas.Cartas.comando())
+                .then(br.csmp.core.arauto.Arauto.comando())
+                .then(br.csmp.core.arauto.Monolito.comando())
                 .then(Commands.literal("permissao")
                         .then(StaffRestricao.comando())
                         .then(CommandBlockRestricao.comando())));

@@ -69,5 +69,19 @@
   "subtitles.csmp.paranoia.sussurros": "Sussurros",
   "item.csmp.removedor": "Removedor (administrador)",
   "item.csmp.fragmento_sculk": "Fragmento de Sculk",
-  "item.csmp.radio": "Rádio"
+  "item.csmp.radio": "Rádio",
+  "key.csmp.guia": "Abrir o Guia do CSMP",
+  "key.categories.csmp": "CSMP",
+  "item.csmp.coracao_de_warden": "Coração de Warden",
+  "entity.csmp.nucleo": "Núcleo",
+  "entity.csmp.mao_da_entidade": "Mão da Entidade",
+  "key.csmp.grito": "Grito sônico (Arauto)",
+  "item.csmp.semente_abissal": "Semente Abissal",
+  "block.csmp.coracao_de_raiz": "Coração de Raiz",
+  "item.csmp.coracao_de_raiz": "Coração de Raiz",
+  "item.csmp.ancora_solar": "Âncora Solar",
+  "item.csmp.frasco_de_luz_liquida": "Frasco de Luz Líquida",
+  "item.csmp.lamina_purificadora": "Lâmina Purificadora",
+  "entity.csmp.ancora_solar": "Âncora Solar",
+  "entity.csmp.tentaculo_sculk": "Tentáculo de Sculk"
 }

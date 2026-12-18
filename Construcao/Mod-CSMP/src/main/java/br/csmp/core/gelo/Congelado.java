@@ -78,7 +78,15 @@ public final class Congelado {
 
     /** Conta para quem esta vendo o alvo (e para ele mesmo, se for jogador) que o gelo apareceu ou quebrou. */
     private static void avisar(LivingEntity alvo, int ticks) {
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(alvo, new GeloPayload(alvo.getId(), ticks));
+        // so para quem tem o pacote: um jogo sem ele (versao antiga) derrubava o servidor inteiro
+        if (!(alvo.level() instanceof net.minecraft.server.level.ServerLevel nivel)) return;
+        GeloPayload aviso = new GeloPayload(alvo.getId(), ticks);
+        for (net.minecraft.server.level.ServerPlayer j : nivel.players()) {
+            if ((j == alvo || j.distanceToSqr(alvo) < 160 * 160)
+                    && j.connection != null && j.connection.hasChannel(GeloPayload.TYPE)) {
+                PacketDistributor.sendToPlayer(j, aviso);
+            }
+        }
     }
 
     /** Velocidade, pulo e voo zerados enquanto estiver preso (modificadores transitorios: nao ficam salvos). */

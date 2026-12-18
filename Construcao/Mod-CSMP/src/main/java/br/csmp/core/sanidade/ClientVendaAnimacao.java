@@ -125,7 +125,7 @@ public final class ClientVendaAnimacao {
                 // durante a animacao o jogador usa o modelo comum (sem as pecas e animacoes do Fresh Animations),
                 // que e o que o Player Animator sabe mexer; so pausar o EMF deixava o modelo dele "glitchando"
                 pausa = traben.entity_model_features.EMFAnimationApi.registerVanillaModelCondition(
-                        e -> e instanceof br.csmp.core.santuario.EstatuaEntity || (e instanceof Player p && tocandoEm(p)));
+                        e -> e instanceof br.csmp.core.santuario.EstatuaEntity || (e instanceof Player p && (tocandoEm(p) || br.csmp.core.arauto.ArautoCliente.emPacto(p))));
             } catch (Throwable t) {
                 LOG.warn("Nao consegui registrar a pausa do EMF para a animacao da venda", t);
             }
