@@ -1,0 +1,34 @@
+# Modo ultra leve (botao no menu da versao leve): o que sai ALEM do que ja sai na leve (Pack-Leve\remover.txt).
+# Ficam so os mods que o servidor exige (e as dependencias deles) mais os de desempenho: Sodium, Entity Culling,
+# More Culling, FPS Reducer, BadOptimizations e OptiLeaves. Os pacotes de textura (resourcepacks) saem todos.
+# Lista tirada em 2026-12-18 comparando o pack com os mods do servidor. Mod novo so de cliente: acrescente aqui.
+mods/3d-hands-1.0.1-mod.jar
+mods/aero_player_tilt-0.3.3.jar
+mods/aeronautics_windsound-1.0.1.jar
+mods/atmospherics-2.6.9-mc-1.21.1.jar
+mods/autohud-8.13+1.21.1-neoforge.jar
+mods/Controlling-neoforge-1.21.1-19.0.7.jar
+mods/drippyloadingscreen_neoforge_3.2.1_MC_1.21.1.jar
+mods/emf_compat_better_combat_neoforge_1.21.1_2.1.2.jar
+mods/emf_compat_create_neoforge_1.21.1_2.1.1.jar
+mods/emf_compat_exposure_neoforge_1.21.1_1.0.1.jar
+mods/emf_compat_immersive_melodies_neoforge_1.21.1_1.2.1.jar
+mods/emf_compat_not_enough_animations_neoforge_1.21.1_1.2.2.jar
+mods/fancy-entity-renderer-neoforge-1.21-0.4.9.jar
+mods/GEODE-v1.0.5-RP1.118.0-mc1.18-26.4.jar
+mods/Hide_Nameplates-neoforge-1.21.1-1.0.jar
+mods/immersiveoverlays-1.8.7-1.21.1-neoforge.jar
+mods/InventoryInteractions-2.4.0-1.21.1-neoforge.jar
+mods/InventoryParticles-5.1.0-1.21.1-neoforge.jar
+mods/lambdynamiclights-4.8.12-1.21.1.jar
+mods/let-them-talk-1.0.3+1.21.1+neoforge.jar
+mods/MossyLib-2.2.0-1.21.1-neoforge.jar
+mods/MouseTweaks-neoforge-mc1.21-2.26.1.jar
+mods/notenoughanimations-neoforge-1.12.8-mc1.21.1.jar
+mods/particular-1.21.1-NeoForge-1.6.2.jar
+mods/punchy-3.2c-neoforge-1.21.1.jar
+mods/smouldered-neoforge-1.21.1-0.1.1.jar
+mods/sway-2.5.0-neoforge-1.21.1.jar
+mods/talking-huds-1.0.3-1.21.1-neoforge.jar
+mods/veil-neoforge-1.21.1-4.6.0.jar
+mods/veil_bonk-1.21.1-0.3.4-neoforge.jar

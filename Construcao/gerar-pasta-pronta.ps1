@@ -131,5 +131,30 @@ if (Test-Path $Leve) {
             "  `"instalador`": $ver,`n  `"arquivos`": [`n" + ($linhasLeve -join ",`n") + "`n  ]`n}`n"
     [IO.File]::WriteAllText("$ProntoLeve\csmp-manifesto.json", $jsonLeve, (New-Object Text.UTF8Encoding($false)))
     Write-Host "Versao leve atualizada: $ProntoLeve  ($qtdLeve mods, $($linhasLeve.Count) arquivos no manifesto)"
+
+    # Modo ultra leve: a leve menos Pack-UltraLeve\remover.txt e sem resourcepacks. Pronto-UltraLeve so tem o
+    # manifesto; todo arquivo vem da pasta normal ou da leve (campo "o").
+    $Ultra = Join-Path $Raiz 'Pack-UltraLeve'
+    if (Test-Path "$Ultra\remover.txt") {
+        $ProntoUltra = Join-Path (Split-Path $Raiz -Parent) 'Pronto-UltraLeve'
+        New-Item -ItemType Directory -Force $ProntoUltra | Out-Null
+        $tirarUltra = @{}
+        Get-Content "$Ultra\remover.txt" -Encoding UTF8 | Where-Object { $_.Trim() -and -not $_.StartsWith('#') } |
+            ForEach-Object { $tirarUltra[$_.Trim()] = $true }
+        $faltando = @($tirarUltra.Keys | Where-Object { -not (Test-Path (Join-Path $Pronto $_)) })
+        if ($faltando.Count) { Write-Warning "Pack-UltraLeve\remover.txt cita arquivos que nao estao no pack: $($faltando -join ', ')" }
+        $linhasUltra = New-Object System.Collections.Generic.List[string]
+        $qtdUltra = 0
+        foreach ($l in $linhasLeve) {
+            $rel = [regex]::Match($l, '"c": "((?:[^"\\]|\\.)*)"').Groups[1].Value.Replace('\"', '"')
+            if ($tirarUltra.ContainsKey($rel) -or $rel.StartsWith('resourcepacks/')) { continue }
+            if ($rel.StartsWith('mods/') -and $rel.EndsWith('.jar')) { $qtdUltra++ }
+            if ($l.Contains('"o":')) { $linhasUltra.Add($l) } else { $linhasUltra.Add($l.Replace('{"c":', "{`"o`": `"Pronto-Leve/`", `"c`":")) }
+        }
+        $jsonUltra = "{`n  `"versao`": `"$(Get-Date -Format 'yyyy-MM-dd HH:mm')`",`n  `"minecraft`": `"1.21.1`",`n  `"neoforge`": `"21.1.267`",`n" +
+                "  `"instalador`": $ver,`n  `"arquivos`": [`n" + ($linhasUltra -join ",`n") + "`n  ]`n}`n"
+        [IO.File]::WriteAllText("$ProntoUltra\csmp-manifesto.json", $jsonUltra, (New-Object Text.UTF8Encoding($false)))
+        Write-Host "Modo ultra leve atualizado: $ProntoUltra  ($qtdUltra mods, $($linhasUltra.Count) arquivos no manifesto)"
+    }
 }
 $global:LASTEXITCODE = 0

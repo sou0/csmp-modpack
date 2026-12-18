@@ -52,6 +52,8 @@ final class Sincronia {
     static final String PREPARO = ".csmp-atualizacao";
     private static final String PACK = "Pronto-para-Minecraft/";
     private static final String PACK_LEVE = "Pronto-Leve/";
+    /** Modo ultra leve (botao no menu da versao leve): so os mods necessarios para entrar no servidor. */
+    private static final String PACK_ULTRA = "Pronto-UltraLeve/";
     private static final String MANIFESTO = "csmp-manifesto.json";
     private static final int TENTATIVAS = 4;
     /** Ticks do .NET (100 ns desde o ano 1) em 1/1/1970: o csmp-estado.txt guarda a data assim. */
@@ -210,6 +212,13 @@ final class Sincronia {
     private Manifesto escolherVersao(String escolha, Manifesto normal) throws IOException {
         if (escolha.equalsIgnoreCase("auto")) escolha = versaoDoJar();
         if (escolha.equalsIgnoreCase("normal")) return normal;
+        if (escolha.equalsIgnoreCase("ultraleve")) {
+            try {
+                return baixarManifesto(PACK_ULTRA);
+            } catch (FileNotFoundException naoExiste) {
+                escolha = "leve"; // o pack nao tem (mais) modo ultra leve: fica na leve
+            }
+        }
         Manifesto leve;
         try {
             leve = baixarManifesto(PACK_LEVE);

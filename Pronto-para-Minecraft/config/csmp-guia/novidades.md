@@ -3,6 +3,13 @@
 ## Servidor
 - O CSMP mudou de casa: o servidor agora roda numa máquina bem mais forte, em São Paulo, com o dobro de memória. O botão **Jogar** do menu já leva para o endereço novo.
 
+## Mods
+- Novos: Immersive Aircraft, Stagecoach, Exposure Polaroid, Realm RPG: Fallen Adventurers e 3D Hands. Na versão normal, também Skin Layers 3D e Jacaranda.
+- Saíram: Cinematic Belongings.
+
+## Modo ultra leve
+- Para PCs bem fracos: na versão leve, o botão **Meu PC é uma batata** no menu principal liga o modo ultra leve. O jogo fecha e, na próxima abertura, ficam só os mods necessários para jogar, com o vídeo no mínimo e distância de visão 8. O mesmo botão desfaz.
+
 ## Correções
 - Corrigido um erro do gelo que podia derrubar o servidor.
 - Ajustes no comando de fala da equipe.
