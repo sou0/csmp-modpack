@@ -1,5 +1,5 @@
 {
-  "versao": "2026-12-18 13:47",
+  "versao": "2026-12-18 20:28",
   "minecraft": "1.21.1",
   "neoforge": "21.1.267",
   "instalador": 11,
@@ -1871,6 +1871,8 @@
     {"o": "Pronto-para-Minecraft/", "c": "mods/trmtr-1.21.1-1.0.2-neoforge.jar", "t": 3119486, "h": "a489e33c331ce9d667e3a1019ef13d1b48cd5b64"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/unrestricted-1.21.1-1.0.0.jar", "t": 33524, "h": "009ab5b98c419401f332423735542838328e0b09"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/vanilla_timber-2.3.11-1.21.1-neoforge.jar", "t": 1064155, "h": "e4391f287b582cbede5e6c7745db92cf1c0140fd"},
+    {"o": "Pronto-para-Minecraft/", "c": "mods/veil_bonk-1.21.1-0.3.4-neoforge.jar", "t": 262976, "h": "d0d54d4fbd364eab35ec26d908ea5bedb7b0f622"},
+    {"o": "Pronto-para-Minecraft/", "c": "mods/veil-neoforge-1.21.1-4.6.0.jar", "t": 3408731, "h": "c5e0f33f0e49d3838331b12cbbee167474fddca8"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/villager_retaliation-neoforge-1.21.1-1.0.0-beta.13-hotfix.1.jar", "t": 9764407, "h": "2c95e657b811e1f58fa238e6da8f6e1a1025323a"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/voicechat-neoforge-1.21.1-2.6.28.jar", "t": 4936883, "h": "b2c7af178ff79546e4f4eb6aab2883189c4c99be"},
     {"o": "Pronto-para-Minecraft/", "c": "mods/wardenplus-1.21.1-neoforge-0.4.0.jar", "t": 297950, "h": "e4ea1e0220c6be5922c6de9a80654df74c493b10"},
