@@ -40,6 +40,7 @@ dependencies {
     compileOnly files('../Pack-Direto/mods/player-animation-lib-forge-2.0.4+1.21.1.jar')
     compileOnly files('../Pack-Direto/mods/entity_model_features-3.3.16-1.21-neoforge.jar')
     compileOnly files('../Pack-Direto/mods/entity_texture_features-7.2.10-1.21-neoforge.jar')
+    compileOnly files('../Pack-Direto/mods/Jade-1.21.1-NeoForge-15.10.6.jar')
 }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
