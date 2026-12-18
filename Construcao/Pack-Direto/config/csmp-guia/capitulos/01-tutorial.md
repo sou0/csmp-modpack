@@ -113,32 +113,10 @@ O **Simple Voice Chat** já vem no pack.
 
 > Configure o microfone no menu do voice chat ({tecla:key.voice_chat}) antes de entrar em cena. Com o **Let Them Talk**, a música do jogo abaixa sozinha quando alguém fala.
 
-## O Rádio do CSMP {#radio}
+## Rádio {#radio}
 
-Para falar com quem está longe, use rádio. São duas peças:
+Para falar com quem está longe, o pack tem o **Simple Radio**: rádios de mão e transmissores. Use {tecla:key.simpleradio.use_handheld} para falar no rádio de mão.
 
-@itens csmp:radio csmp:marco_pureza
-
-**[[csmp:marco_pureza]]** é a estação fixa. Coloque no chão e clique para abrir o painel de sintonia.
-
-- Escolha uma frequência de 88,0 a 108,0 MHz pelos botões ou pela roda do mouse.
-- Cada base cobre **512 blocos** em volta.
-- Ela também funciona como alto-falante: quem está perto ouve o que passa na frequência.
-
-**[[csmp:radio]]** é o rádio de mão.
-
-- Clique no ar para abrir o painel e ligar o rádio.
-- Clique numa Base de Rádio para sintonizar na frequência dela.
-- **Para falar:** segure o rádio ligado na mão e fale normalmente.
-- **Para ouvir:** basta o rádio ligado no inventário.
-
-@receita csmp:radio
-
-> A voz chega com chiado, eco e um bipe no fim de cada fala. Os dois lados precisam estar perto de uma base da mesma frequência.
-
-## Simple Radio
-
-O pack também tem o **Simple Radio**, outro sistema de rádios e transmissores. Use {tecla:key.simpleradio.use_handheld} para falar no rádio de mão dele.
 
 ## Mapa do grupo
 
