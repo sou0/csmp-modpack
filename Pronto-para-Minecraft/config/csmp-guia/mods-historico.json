@@ -1,0 +1,185 @@
+[
+  {
+    "versao": "2026-12-15 16:02",
+    "entraram": [
+      "EntityCulling",
+      "FPS Reducer",
+      "FirstPerson",
+      "Immersive Paintings",
+      "More Culling",
+      "Respawn Recap",
+      "Special Golems",
+      "TRMT: Reimagined"
+    ],
+    "sairam": [
+      "Visceral Combat",
+      "Wishlist"
+    ],
+    "atualizados": [
+      "Ars Additions",
+      "Ars Elemental",
+      "Cloth Config v15 API",
+      "Diegesis",
+      "Enhanced Equipment Display",
+      "Fancy World Animations",
+      "FancyMenu",
+      "Field Guide",
+      "Inventory Interactions",
+      "Inventory Particles",
+      "Mezz Config",
+      "Moonlight Lib",
+      "MossyLib",
+      "Particle Rain",
+      "Rustling Leaves",
+      "SWAY",
+      "Veil Bonk"
+    ]
+  },
+  {
+    "versao": "2026-12-12 18:49",
+    "entraram": [],
+    "sairam": [
+      "Vanishmod"
+    ],
+    "atualizados": []
+  },
+  {
+    "versao": "2026-12-12 18:17",
+    "entraram": [
+      "Geode",
+      "Hardcore True Darkness",
+      "Just Enough Items",
+      "Mezz Config",
+      "Ragdollified Reactions"
+    ],
+    "sairam": [
+      "Firstperson"
+    ],
+    "atualizados": [
+      "Diegesis",
+      "Drippy Loading Screen",
+      "Fwa",
+      "Hands-On Delight",
+      "Simple Voice Chat"
+    ]
+  },
+  {
+    "versao": "2026-12-12 13:29",
+    "entraram": [
+      "Wishlist"
+    ],
+    "sairam": [
+      "Hardcore True Darkness"
+    ],
+    "atualizados": []
+  },
+  {
+    "versao": "2026-12-11 11:25",
+    "entraram": [],
+    "sairam": [],
+    "atualizados": [
+      "Archaion",
+      "Diegesis",
+      "Entity Model Features",
+      "Entity Texture Features",
+      "HPSlib",
+      "Handson Delight",
+      "LambDynamicLights",
+      "MC2 - Interactive Foliage",
+      "Moonlight",
+      "NotEnoughAnimations",
+      "Punchy",
+      "Recipes & Structures [Field Guide Addon]",
+      "Sound Physics Remastered",
+      "Warden Plus",
+      "Zarith"
+    ]
+  },
+  {
+    "versao": "2026-12-11 10:42",
+    "entraram": [],
+    "sairam": [],
+    "atualizados": [
+      "The Illusioner"
+    ]
+  },
+  {
+    "versao": "2026-12-09 21:22",
+    "entraram": [],
+    "sairam": [],
+    "atualizados": [
+      "Create Controlling"
+    ]
+  },
+  {
+    "versao": "2026-12-09 20:13",
+    "entraram": [],
+    "sairam": [],
+    "atualizados": [
+      "Rustling Leaves",
+      "The Illusioner"
+    ]
+  },
+  {
+    "versao": "2026-12-07 23:43",
+    "entraram": [],
+    "sairam": [],
+    "atualizados": [
+      "Zarith"
+    ]
+  },
+  {
+    "versao": "2026-12-07 23:35",
+    "entraram": [
+      "Aeronautics Player Tilt"
+    ],
+    "sairam": [],
+    "atualizados": []
+  },
+  {
+    "versao": "2026-12-07 23:23",
+    "entraram": [],
+    "sairam": [
+      "Iris",
+      "Iris Bonk"
+    ],
+    "atualizados": []
+  },
+  {
+    "versao": "2026-12-07 21:19",
+    "entraram": [],
+    "sairam": [],
+    "atualizados": [
+      "Contraption Lights",
+      "Drippyloadingscreen",
+      "Fancymenu",
+      "Fieldguide",
+      "ForgeEndertech",
+      "Fragmentum",
+      "Hybrid API",
+      "Hybrid Aquatic",
+      "Immersive Melodies",
+      "Knight Lib",
+      "Moonlight",
+      "Recipes N Structures",
+      "The Beyond"
+    ]
+  },
+  {
+    "versao": "2026-12-07 20:55",
+    "entraram": [
+      "Hpslib"
+    ],
+    "sairam": [
+      "Aeronautics Player Tilt",
+      "Aquamirae"
+    ],
+    "atualizados": [
+      "Cinematic Belongings",
+      "Diegesis",
+      "Handson Delight",
+      "Wardenplus",
+      "Zarith"
+    ]
+  }
+]
