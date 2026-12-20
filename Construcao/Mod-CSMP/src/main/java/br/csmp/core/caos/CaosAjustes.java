@@ -26,13 +26,14 @@ import net.neoforged.neoforge.event.level.BlockGrowFeatureEvent;
 
 /**
  * Ações dos jogadores que mexem no Medidor de Caos (além das mortes de jogador e de aldeão, que ficam no ServerCaos).
- * Os valores são em centésimos de ponto (o placar só guarda inteiros; a fração fica em {@link CaosExtra}).
+ * Os valores são em centésimos de ponto (o placar só guarda inteiros; a fração fica em {@link CaosExtra}); o do
+ * sculk é em milésimos.
  *
  * Sobem o caos:
  *   matar um golem de ferro ............................ +0,5
  * Descem o caos:
  *   uma muda plantada por jogador virar árvore .......... -1
- *   quebrar um bloco de sculk ........................... -0,10
+ *   quebrar um bloco de sculk ........................... -0,001
  *   curar um aldeão-zumbi (virar aldeão de novo) ........ -2
  *   domar um animal ..................................... -0,25
  *   matar o Monstro Corrupto (do CSMP) .................. -3
@@ -42,7 +43,8 @@ import net.neoforged.neoforge.event.level.BlockGrowFeatureEvent;
 public final class CaosAjustes {
     static final int GOLEM_MORTO = 50;
     static final int ARVORE_CRESCEU = -100;
-    static final int SCULK_QUEBRADO = -10;
+    /** Em MILÉSIMOS de ponto (-1 = -0,001); os outros valores são em centésimos. */
+    static final int SCULK_QUEBRADO_MILESIMOS = -1;
     static final int ALDEAO_CURADO = -200;
     static final int ANIMAL_DOMADO = -25;
     static final int MONSTRO_CORRUPTO_MORTO = -300;
@@ -83,14 +85,14 @@ public final class CaosAjustes {
         CaosExtra.obter(nivel.getServer()).lembrarMuda(chave(nivel, evento.getPos()));
     }
 
-    /** Quebrou um bloco: muda (esquece o registro) ou sculk (-0,10). */
+    /** Quebrou um bloco: muda (esquece o registro) ou sculk (-0,001). */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void aoQuebrar(BlockEvent.BreakEvent evento) {
         if (!(evento.getLevel() instanceof ServerLevel nivel) || !(evento.getPlayer() instanceof ServerPlayer)) return;
         if (evento.getState().is(BlockTags.SAPLINGS)) {
             CaosExtra.obter(nivel.getServer()).esquecerMuda(chave(nivel, evento.getPos()));
         } else if (ehSculk(evento.getState().getBlock())) {
-            ServerCaos.ajustar(nivel.getServer(), SCULK_QUEBRADO);
+            ServerCaos.ajustarMilesimos(nivel.getServer(), SCULK_QUEBRADO_MILESIMOS);
         }
     }
 

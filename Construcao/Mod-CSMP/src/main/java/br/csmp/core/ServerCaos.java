@@ -92,15 +92,18 @@ public final class ServerCaos {
         somar(morto.server);
     }
 
-    /** Jogador matou aldeao (golpe direto ou bateu por ultimo): soma o mesmo "ganho" de uma morte de jogador. */
+    /** Caos que sobe quando um jogador mata um aldeao, em centesimos de ponto (150 = 1,5). */
+    private static final int ALDEAO_MORTO = 150;
+
+    /** Jogador matou aldeao (golpe direto ou bateu por ultimo): o caos sobe 1,5. */
     private static void aoMorrerAldeao(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event,
                                        net.minecraft.world.entity.npc.Villager aldeao) {
         if (event.isCanceled() || aldeao.getServer() == null) return;
         boolean porJogador = event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player
                 || aldeao.getKillCredit() instanceof net.minecraft.world.entity.player.Player;
         if (!porJogador) return;
-        LOG.info("[CSMP caos] aldeao morto por jogador (causa {}): contou", event.getSource().getMsgId());
-        somar(aldeao.getServer());
+        LOG.info("[CSMP caos] aldeao morto por jogador (causa {}): contou +1,5", event.getSource().getMsgId());
+        ajustar(aldeao.getServer(), ALDEAO_MORTO);
     }
 
     private static void somar(MinecraftServer server) {
@@ -122,15 +125,23 @@ public final class ServerCaos {
      * fração que sobra fica em {@link br.csmp.core.caos.CaosExtra} e entra na próxima conta. O caos fica entre 0 e 100.
      */
     public static void ajustar(MinecraftServer server, int centesimos) {
+        ajustarMilesimos(server, centesimos * 10);
+    }
+
+    /**
+     * Igual a {@link #ajustar}, mas em MILÉSIMOS de ponto (1 = 0,001). Serve para as ações que mexem muito pouco no
+     * caos, como quebrar um bloco de sculk.
+     */
+    public static void ajustarMilesimos(MinecraftServer server, int milesimos) {
         Scoreboard sb = server.getScoreboard();
         Objective caos = sb.getObjective("csmp_caos");
-        if (caos == null || centesimos == 0) return;
+        if (caos == null || milesimos == 0) return;
         var extra = br.csmp.core.caos.CaosExtra.obter(server);
         var placar = sb.getOrCreatePlayerScore(ScoreHolder.forNameOnly("#caos"), caos);
         int atual = placar.get();
-        long total = (long) extra.fracaoAtual() + centesimos;
-        int inteiros = (int) Math.floorDiv(total, 100L);
-        int resto = (int) Math.floorMod(total, 100L);
+        long total = (long) extra.fracaoAtual() + milesimos;
+        int inteiros = (int) Math.floorDiv(total, 1000L);
+        int resto = (int) Math.floorMod(total, 1000L);
         int novo = Math.max(0, Math.min(100, atual + inteiros));
         if (novo != atual + inteiros) resto = 0; // bateu no 0 ou no 100: a sobra não vale
         extra.definirFracao(resto);
