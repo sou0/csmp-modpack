@@ -16,6 +16,7 @@
     "AsasVooMixin",
     "AsasAbrirMixin",
     "VillagerItemDeClienteMixin",
+    "SonoOperadoresMixin",
     "TremorEsperaMixin",
     "TremorForcaChunksMixin",
     "TremorEngoleMixin",
