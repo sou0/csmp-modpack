@@ -18,19 +18,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
- * O modelo definitivo do Profeta (corpo e mascara de sol), enviado pelo lider como malha de triangulos. O modelo
+ * O modelo definitivo do Profeta (capuz, tronco, bracos, manto e mascara de sol, numa malha so), feito pelo lider no BBS
+ * e convertido para triangulos. O modelo
  * inteiro vira para onde a cabeca olha, para a mascara acompanhar quem chega perto.
  */
 public class ProfetaRenderer extends EntityRenderer<ProfetaEntity> {
     private final Malha[] partes;
 
     public ProfetaRenderer(EntityRendererProvider.Context contexto) {
-        this(contexto, new Malha("profeta/corpo", "profeta_corpo"), new Malha("profeta/mascara", "profeta_mascara"));
-    }
-
-    /** O Profeta Dourado: modelo inteiro numa malha so. */
-    public static ProfetaRenderer dourado(EntityRendererProvider.Context contexto) {
-        return new ProfetaRenderer(contexto, new Malha("profeta_dourado/modelo", "profeta_dourado"));
+        this(contexto, new Malha("profeta/modelo", "profeta"));
     }
 
     private ProfetaRenderer(EntityRendererProvider.Context contexto, Malha... partes) {

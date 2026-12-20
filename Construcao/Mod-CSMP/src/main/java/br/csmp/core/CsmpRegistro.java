@@ -269,19 +269,6 @@ public final class CsmpRegistro {
             ITENS.register("profeta_spawn_egg",
                     () -> new DeferredSpawnEggItem(PROFETA, 0xE8D9A8, 0x5B3A8C, new Item.Properties()));
 
-    // ---- Profeta Dourado: segundo personagem (modelo do lider), mesma conversa do Profeta ----
-    public static final DeferredHolder<EntityType<?>, EntityType<ProfetaEntity>> PROFETA_DOURADO =
-            ENTIDADES.register("profeta_dourado", () -> EntityType.Builder
-                    .of(ProfetaEntity::new, MobCategory.MISC)
-                    .sized(0.85F, 2.4F)
-                    .eyeHeight(1.9F)
-                    .clientTrackingRange(10)
-                    .build("profeta_dourado"));
-
-    public static final DeferredItem<DeferredSpawnEggItem> OVO_PROFETA_DOURADO =
-            ITENS.register("profeta_dourado_spawn_egg",
-                    () -> new DeferredSpawnEggItem(PROFETA_DOURADO, 0xC08A3B, 0x35A9BE, new Item.Properties()));
-
     public static final DeferredItem<DeferredSpawnEggItem> OVO_MONSTRO_CORRUPTO =
             ITENS.register("monstro_corrupto_spawn_egg",
                     () -> new DeferredSpawnEggItem(MONSTRO_CORRUPTO, 0x2A0A3A, 0xB01030, new Item.Properties()));

@@ -54,7 +54,6 @@ public class CsmpMod {
         event.put(CsmpRegistro.MONSTRO_CORRUPTO.get(), br.csmp.core.mob.MonstroCorrupto.criarAtributos().build());
         event.put(CsmpRegistro.ESTATUA.get(), br.csmp.core.santuario.EstatuaEntity.criarAtributos().build());
         event.put(CsmpRegistro.PROFETA.get(), br.csmp.core.npc.ProfetaEntity.criarAtributos().build());
-        event.put(CsmpRegistro.PROFETA_DOURADO.get(), br.csmp.core.npc.ProfetaEntity.criarAtributos().build());
         event.put(CsmpRegistro.SOMBRA.get(), br.csmp.core.npc.VazioNpcEntity.criarAtributos(0.0D).build());
         event.put(CsmpRegistro.CRIANCA.get(), br.csmp.core.npc.VazioNpcEntity.criarAtributos(0.22D).build());
         event.put(CsmpRegistro.SENTINELA.get(), br.csmp.core.npc.VazioNpcEntity.criarAtributos(0.0D).build());
@@ -77,7 +76,6 @@ public class CsmpMod {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(CsmpRegistro.OVO_MONSTRO_CORRUPTO.get());
             event.accept(CsmpRegistro.OVO_PROFETA.get());
-            event.accept(CsmpRegistro.OVO_PROFETA_DOURADO.get());
             event.accept(CsmpRegistro.OVO_SOMBRA.get());
         }
         if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
