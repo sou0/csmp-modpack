@@ -17,6 +17,7 @@
     "AsasAbrirMixin",
     "VillagerItemDeClienteMixin",
     "TremorEsperaMixin",
+    "TremorForcaChunksMixin",
     "TremorEngoleMixin",
     "TremorBarrigaSculkMixin",
     "TremorCrateraMixin",
