@@ -90,6 +90,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(CsmpRegistro.CARREGADOR_DE_LUZ.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.ESTATUA.get(), br.csmp.core.santuario.EstatuaRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.PROFETA.get(), br.csmp.core.npc.ProfetaRenderer::new);
+        event.registerEntityRenderer(CsmpRegistro.FRASCO_ARREMESSADO.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.SOMBRA.get(), br.csmp.core.npc.VazioNpcRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.CRIANCA.get(), br.csmp.core.npc.VazioNpcRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.SENTINELA.get(), br.csmp.core.npc.VazioNpcRenderer::new);

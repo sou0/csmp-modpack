@@ -214,13 +214,31 @@ public final class ItensArauto {
         }
 
         @Override
+        public net.minecraft.world.InteractionResultHolder<ItemStack> use(net.minecraft.world.level.Level mundo, Player quem, InteractionHand mao) {
+            ItemStack s = quem.getItemInHand(mao);
+            mundo.playSound(null, quem.getX(), quem.getY(), quem.getZ(), SoundEvents.SPLASH_POTION_THROW, SoundSource.PLAYERS,
+                    0.5F, 0.4F / (mundo.getRandom().nextFloat() * 0.4F + 0.8F));
+            if (!mundo.isClientSide()) {
+                FrascoArremessado frasco = new FrascoArremessado(mundo, quem);
+                frasco.setItem(s);
+                frasco.shootFromRotation(quem, quem.getXRot(), quem.getYRot(), -10.0F, 0.6F, 1.0F);
+                mundo.addFreshEntity(frasco);
+            }
+            quem.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(this));
+            if (!quem.getAbilities().instabuild) {
+                s.shrink(1);
+            }
+            return net.minecraft.world.InteractionResultHolder.sidedSuccess(s, mundo.isClientSide());
+        }
+
+        @Override
         public boolean isFoil(ItemStack s) {
             return true;
         }
 
         @Override
         public void appendHoverText(ItemStack s, TooltipContext c, List<Component> linhas, TooltipFlag f) {
-            linhas.add(Component.literal("Use num Arauto caído para purificá-lo.").withStyle(ChatFormatting.GOLD));
+            linhas.add(Component.literal("Arremesse num Arauto caído para purificá-lo. Cura o sculk onde cair.").withStyle(ChatFormatting.GOLD));
         }
     }
 

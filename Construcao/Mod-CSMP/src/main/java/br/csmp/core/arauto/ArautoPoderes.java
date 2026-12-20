@@ -55,9 +55,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *       Leva +25% de dano de Puros e se queima na Luz da Pureza.</li>
  *   <li>2, O Toque: mao vazia bate forte e rouba vida e fome; quebra pedra mais rapido.</li>
  *   <li>3, A Corrupcao: ecolocalizacao (no cliente), regenera em cima de sculk. Comida comum nao sustenta mais (so a
- *       experiencia); aldeoes fogem e nao negociam, golens atacam.</li>
- *   <li>4, O Receptaculo: grito sonico (tecla, atravessa armadura e escudo) e Resistencia II. Um som grave denuncia a
- *       posicao de tempos em tempos e os Puros veem a aura (no cliente).</li>
+ *       experiencia); aldeoes fogem e nao negociam, golens atacam. Um som grave denuncia a posicao a cada 25 a 45 s.</li>
+ *   <li>4, O Receptaculo: grito sonico (tecla, atravessa armadura e escudo) e Resistencia II. Os Puros veem a aura
+ *       (no cliente).</li>
  * </ul>
  */
 @EventBusSubscriber(modid = CsmpMod.ID)
@@ -68,6 +68,9 @@ public final class ArautoPoderes {
     private static final float MINERAR_PEDRA = 1.6F;
     private static final float DANO_DOS_PUROS = 1.25F;
     private static final int GRITO_RECARGA = 20 * 12;
+    /** O som que denuncia a posicao do Arauto toca a cada 25 a 45 segundos (500 a 900 ticks). */
+    private static final int SOM_MINIMO = 20 * 25;
+    private static final int SOM_SORTEIO = 20 * 20;
     private static final int GRITO_CARGA = 14;
     private static final float GRITO_DANO = 10.0F;
     private static final double GRITO_ALCANCE = 16.0D;
@@ -140,13 +143,16 @@ public final class ArautoPoderes {
         if (nivel >= 3) {
             assustarAldeoes(jogador);
         }
-        // 4: resistencia alta e o som grave que denuncia
+        // 4: resistencia alta
         if (nivel >= 4) {
             jogador.addEffect(oculto(MobEffects.DAMAGE_RESISTANCE, 60, 1));
+        }
+        // 3 em diante: o som grave que denuncia a posicao, a cada 25 a 45 segundos
+        if (nivel >= 3) {
             long agora = mundo.getGameTime();
-            long proximo = PROXIMO_SOM.computeIfAbsent(jogador.getUUID(), k -> agora + 600 + mundo.random.nextInt(600));
+            long proximo = PROXIMO_SOM.computeIfAbsent(jogador.getUUID(), k -> agora + SOM_MINIMO + mundo.random.nextInt(SOM_SORTEIO));
             if (agora >= proximo) {
-                PROXIMO_SOM.put(jogador.getUUID(), agora + 900 + mundo.random.nextInt(900));
+                PROXIMO_SOM.put(jogador.getUUID(), agora + SOM_MINIMO + mundo.random.nextInt(SOM_SORTEIO));
                 mundo.playSound(null, jogador.getX(), jogador.getY(), jogador.getZ(), SoundEvents.WARDEN_HEARTBEAT,
                         SoundSource.PLAYERS, 3.0F, 0.5F);
                 mundo.playSound(null, jogador.getX(), jogador.getY(), jogador.getZ(), SoundEvents.WARDEN_AMBIENT,

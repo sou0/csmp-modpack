@@ -422,6 +422,13 @@ public final class CsmpRegistro {
     public static final DeferredItem<br.csmp.core.arauto.ItensArauto.FrascoItem> FRASCO_DE_LUZ = ITENS.register("frasco_de_luz_liquida",
             () -> new br.csmp.core.arauto.ItensArauto.FrascoItem(new Item.Properties().stacksTo(1)
                     .rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final DeferredHolder<EntityType<?>, EntityType<br.csmp.core.arauto.FrascoArremessado>> FRASCO_ARREMESSADO =
+            ENTIDADES.register("frasco_arremessado", () -> EntityType.Builder
+                    .<br.csmp.core.arauto.FrascoArremessado>of(br.csmp.core.arauto.FrascoArremessado::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F)
+                    .clientTrackingRange(4)
+                    .updateInterval(10)
+                    .build("frasco_arremessado"));
     public static final DeferredItem<br.csmp.core.arauto.ItensArauto.LaminaItem> LAMINA_PURIFICADORA = ITENS.register("lamina_purificadora",
             () -> new br.csmp.core.arauto.ItensArauto.LaminaItem(new Item.Properties().stacksTo(1)
                     .rarity(net.minecraft.world.item.Rarity.EPIC)));
