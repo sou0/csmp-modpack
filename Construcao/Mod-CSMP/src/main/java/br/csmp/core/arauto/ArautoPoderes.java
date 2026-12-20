@@ -363,14 +363,7 @@ public final class ArautoPoderes {
 
     // ------------------------------------------------------------------ o Coracao de Warden
 
-    /** O Warden sempre deixa o coracao. */
-    @SubscribeEvent
-    public static void coracao(LivingDropsEvent evento) {
-        if (evento.getEntity() instanceof net.minecraft.world.entity.monster.warden.Warden warden && !warden.level().isClientSide()) {
-            evento.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(warden.level(), warden.getX(), warden.getY() + 0.5D,
-                    warden.getZ(), new ItemStack(br.csmp.core.CsmpRegistro.CORACAO_DE_WARDEN.get())));
-        }
-    }
+    // O coracao do Warden agora e o do Deeper and Darker (heart_of_the_deep), que o proprio mod ja solta do Warden.
 
     @SubscribeEvent
     public static void limpar(ServerTickEvent.Post evento) {

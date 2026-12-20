@@ -85,3 +85,11 @@ type = "optional"
 versionRange = "[0,)"
 ordering = "AFTER"
 side = "BOTH"
+
+# Carrega depois do Let It Walk para a nossa receita vazia do Walker Core valer.
+[[dependencies.csmp]]
+modId = "let_it_walk"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"

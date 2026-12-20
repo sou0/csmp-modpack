@@ -74,9 +74,9 @@ public final class Missao {
             limpar(p);
             return;
         }
-        if (depois > antes) {
-            iniciar(p, depois + 1);
-        }
+        // As missoes automaticas do Arauto foram desligadas a pedido do lider: subir de nivel nao inicia mais missao.
+        // (O comando /csmp arauto missao ainda inicia uma a mao.)
+        limpar(p);
     }
 
     static void iniciar(ServerPlayer p, int alvo) {
@@ -271,7 +271,7 @@ public final class Missao {
 
     private static void reliquias(ServerPlayer p, NucleoEntity nucleo, CompoundTag t) {
         if (!t.getBoolean("entregou")) {
-            int coracao = contar(p, CsmpRegistro.CORACAO_DE_WARDEN.get());
+            int coracao = contar(p, ItensArauto.coracaoDeWarden());
             int eco = contar(p, Items.ECHO_SHARD);
             int catalisador = contar(p, Items.SCULK_CATALYST);
             if (coracao < 1 || eco < 8 || catalisador < 4) {
@@ -280,7 +280,7 @@ public final class Missao {
                         + Math.max(0, 4 - catalisador) + " catalisadores.");
                 return;
             }
-            tirar(p, CsmpRegistro.CORACAO_DE_WARDEN.get(), 1);
+            tirar(p, ItensArauto.coracaoDeWarden(), 1);
             tirar(p, Items.ECHO_SHARD, 8);
             tirar(p, Items.SCULK_CATALYST, 4);
             t.putBoolean("entregou", true);

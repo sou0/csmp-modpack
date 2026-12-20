@@ -27,6 +27,13 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Os itens do Voto do Arauto: Semente Abissal, Coracao de Raiz, Ancora Solar, Frasco de Luz Liquida e Lamina Purificadora. */
 public final class ItensArauto {
+    /** Coracao do Warden = o do Deeper and Darker; se o mod faltar, cai no nosso item antigo. */
+    public static net.minecraft.world.item.Item coracaoDeWarden() {
+        net.minecraft.world.item.Item dd = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("deeperdarker", "heart_of_the_deep"));
+        return dd != net.minecraft.world.item.Items.AIR ? dd : CsmpRegistro.CORACAO_DE_WARDEN.get();
+    }
+
     private ItensArauto() {}
 
     private static boolean plantavel(BlockState b) {

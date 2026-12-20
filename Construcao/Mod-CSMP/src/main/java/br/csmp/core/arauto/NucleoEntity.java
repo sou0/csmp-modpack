@@ -146,7 +146,7 @@ public class NucleoEntity extends Entity {
             return InteractionResult.SUCCESS;
         }
         ItemStack item = p.getItemInHand(mao);
-        if (!item.is(CsmpRegistro.CORACAO_DE_WARDEN.get())) {
+        if (!item.is(ItensArauto.coracaoDeWarden())) {
             sussurro(p, "Ele tem fome de um coração que já parou de bater.");
             this.level().playSound(null, getX(), getY(), getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.BLOCKS, 1.5F, 0.6F);
             return InteractionResult.SUCCESS;
