@@ -79,7 +79,11 @@ public final class BauSculk {
                 .then(Commands.literal("ferramenta").executes(ctx -> ferramenta(ctx.getSource())))
                 .then(Commands.literal("criar").executes(ctx -> criar(ctx.getSource(), false))
                         .then(Commands.literal("caos").executes(ctx -> criar(ctx.getSource(), false)))
-                        .then(Commands.literal("pureza").executes(ctx -> criar(ctx.getSource(), true))));
+                        .then(Commands.literal("pureza").executes(ctx -> criar(ctx.getSource(), true)))
+                        .then(Commands.literal("oferenda").executes(ctx -> criarOferenda(ctx.getSource(), false))
+                                .then(Commands.literal("caos").executes(ctx -> criarOferenda(ctx.getSource(), false)))
+                                .then(Commands.literal("pureza").executes(ctx -> criarOferenda(ctx.getSource(), true)))))
+                .then(Oferendas.comando());
     }
 
     private static int ferramenta(CommandSourceStack fonte) throws CommandSyntaxException {
@@ -188,8 +192,12 @@ public final class BauSculk {
             aviso(jogador, "Coloque pelo menos um item no bau.", ChatFormatting.RED);
             return false;
         }
+        return nascer(jogador, menu.pureza(), menu);
+    }
+
+    /** O bau chega no bloco marcado: com os itens do menu (premios) ou vazio, como Bau de Oferendas (menu null). */
+    private static boolean nascer(ServerPlayer jogador, boolean pureza, BauSculkMenu menu) {
         ServerLevel nivel = jogador.serverLevel();
-        boolean pureza = menu.pureza();
         BlockPos meio = MARCADO.get(jogador.getUUID()).pos().above();
         // o do Caos brota em cima de um monte de sculk; o da Pureza pousa direto no bloco marcado
         BlockPos pos = pureza ? meio : meio.above();
@@ -203,8 +211,12 @@ public final class BauSculk {
         MARCADO.remove(jogador.getUUID());
         bau.lembrar(pos, anterior);
         if (!pureza) erguerBase(nivel, meio, bau);
-        for (int i = 0; i < BauSculkMenu.TAMANHO; i++) {
-            bau.setItem(i, menu.itens.removeItemNoUpdate(i));
+        if (menu == null) {
+            bau.virarOferenda();
+        } else {
+            for (int i = 0; i < BauSculkMenu.TAMANHO; i++) {
+                bau.setItem(i, menu.itens.removeItemNoUpdate(i));
+            }
         }
         if (pureza) {
             bau.nascerEm(nivel.getGameTime() + RitualPureza.IMPACTO);
@@ -216,6 +228,26 @@ public final class BauSculk {
             aviso(jogador, "O sculk aceitou a oferenda...", ChatFormatting.DARK_AQUA);
         }
         return true;
+    }
+
+    private static int criarOferenda(CommandSourceStack fonte, boolean pureza) throws CommandSyntaxException {
+        ServerPlayer jogador = fonte.getPlayerOrException();
+        if (!pode(jogador)) {
+            Msg.erro(fonte, "Você precisa estar em vanish.");
+            return 0;
+        }
+        String problema = conferirLugar(jogador);
+        if (problema != null) {
+            Msg.erro(fonte, problema);
+            return 0;
+        }
+        if (!nascer(jogador, pureza, null)) {
+            Msg.erro(fonte, "O baú não conseguiu nascer ali.");
+            return 0;
+        }
+        Msg.ok(fonte, "Baú de Oferendas a caminho. O que deixarem nele aparece em {/csmp bau oferendas}; "
+                + "para tirar o baú, quebre-o no criativo.", false);
+        return 1;
     }
 
     /** Segurando a ferramenta, o bloco marcado fica contornado (so o proprio administrador ve). */

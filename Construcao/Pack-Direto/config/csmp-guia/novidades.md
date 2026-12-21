@@ -3,6 +3,8 @@
 ## Jogo
 - Texturas novas para vários itens e blocos do CSMP.
 - **Carta aos Guardiões**: uma carta de bolso para escrever aos administradores de qualquer lugar. Cada envio gasta uma carta.
+- **Baú de Oferendas**: quando um aparecer, abra e deixe nele o que quiser oferecer aos Guardiões.
+- Os nomes não aparecem mais em cima dos jogadores.
 
 # 21/12/2026 | Correções e ajustes
 

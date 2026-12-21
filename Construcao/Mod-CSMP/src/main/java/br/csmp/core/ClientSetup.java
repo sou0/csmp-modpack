@@ -107,5 +107,6 @@ public final class ClientSetup {
         event.registerEntityRenderer(CsmpRegistro.ANCORA.get(), br.csmp.core.arauto.AncoraRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.TENTACULO.get(), br.csmp.core.arauto.TentaculoRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.PLATEIA.get(), br.csmp.core.arauto.PlateiaRenderer::new);
+        event.registerEntityRenderer(CsmpRegistro.ESTATUA_SCULK.get(), br.csmp.core.sculk.EstatuaRenderer::new);
     }
 }

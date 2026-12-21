@@ -100,6 +100,10 @@ public class BauSculkBlock extends BaseEntityBlock {
             BlockHitResult acerto) {
         if (jogador instanceof ServerPlayer servidor && mundo.getBlockEntity(pos) instanceof BauSculkBE bau
                 && bau.nasceu()) {
+            if (bau.oferenda()) {
+                Oferendas.abrirDeposito(servidor, pos, pureza);
+                return InteractionResult.SUCCESS;
+            }
             servidor.openMenu(new SimpleMenuProvider((id, inventario, p) -> new BauSculkMenu(id, inventario, bau, pureza),
                     Component.literal(nome(pureza))), dados -> {
                         dados.writeBoolean(false);

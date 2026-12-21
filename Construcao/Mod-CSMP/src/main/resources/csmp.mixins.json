@@ -59,7 +59,8 @@
     "FantasmaNotaMixin",
     "BrilhoArautoMixin",
     "CorBrilhoArautoMixin",
-    "NoiteMonolitoMixin"
+    "NoiteMonolitoMixin",
+    "ArmaduraArautoMixin"
   ],
   "injectors": {
     "defaultRequire": 1

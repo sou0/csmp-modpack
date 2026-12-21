@@ -89,10 +89,13 @@ public final class CsmpComandos {
                 new Uso("mago remover <jogador>", "Tira a magia"),
                 new Uso("mago ver <jogador>", "Mostra se tem magia"),
                 new Uso("mago lista", "Quem tem magia (online)"))));
-        AJUDA.put("bau", new Secao("Baús", "Baú de prêmios do Caos ou da Pureza (so em vanish)", List.of(
+        AJUDA.put("bau", new Secao("Baús", "Baús de prêmios e de oferendas (criar só em vanish)", List.of(
                 new Uso("bau ferramenta", "Pega o Selecionador Sculk; clique num bloco com ele"),
                 new Uso("bau criar", "Baú de Sculk: escolha os itens e clique em Concluir"),
-                new Uso("bau criar pureza", "Baú da Pureza: cai do céu num feixe de luz"))));
+                new Uso("bau criar pureza", "Baú da Pureza: cai do céu num feixe de luz"),
+                new Uso("bau criar oferenda [caos|pureza]", "Baú de Oferendas: os jogadores deixam itens para a staff"),
+                new Uso("bau oferendas", "Abre o que foi oferecido (o que não tirar volta para a fila)"),
+                new Uso("bau oferendas quem", "Quem deixou o quê (as 15 últimas)"))));
         AJUDA.put("cartas", new Secao("Cartas", "Mensagens dos jogadores escritas no Livro dos Guardiões", List.of(
                 new Uso("cartas lista", "As cartas mais novas"),
                 new Uso("cartas ler <numero>", "Abre uma carta"),

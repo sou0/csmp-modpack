@@ -44,6 +44,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public class BauSculkBE extends BaseContainerBlockEntity implements LidBlockEntity {
     private NonNullList<ItemStack> itens = NonNullList.withSize(BauSculkMenu.TAMANHO, ItemStack.EMPTY);
     private long nasce;
+    /** Bau de Oferendas: fica sempre vazio e nunca some sozinho (ver {@link Oferendas}). */
+    private boolean oferenda;
     /** Sem avisar os vizinhos: a plantinha em cima da grama que virou sculk continua la para quando voltar. */
     private static final int SEM_VIZINHOS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     private final Map<BlockPos, BlockState> antes = new LinkedHashMap<>();
@@ -87,6 +89,15 @@ public class BauSculkBE extends BaseContainerBlockEntity implements LidBlockEnti
         }
     }
 
+    void virarOferenda() {
+        oferenda = true;
+        setChanged();
+    }
+
+    boolean oferenda() {
+        return oferenda;
+    }
+
     void lembrar(BlockPos pos, BlockState anterior) {
         antes.putIfAbsent(pos.immutable(), anterior);
         setChanged();
@@ -124,7 +135,7 @@ public class BauSculkBE extends BaseContainerBlockEntity implements LidBlockEnti
 
     static void conferirVazio(Level mundo, BlockPos pos, BlockState estado, BauSculkBE bau) {
         // nasce == 0: colocado a mao (criativo), nunca teve oferenda, fica
-        if (bau.nasce == 0 || !bau.nasceu() || !bau.isEmpty() || !(mundo instanceof ServerLevel servidor)) return;
+        if (bau.oferenda || bau.nasce == 0 || !bau.nasceu() || !bau.isEmpty() || !(mundo instanceof ServerLevel servidor)) return;
         List<ServerPlayer> olhando = servidor.players().stream()
                 .filter(p -> p.containerMenu instanceof BauSculkMenu menu && menu.itens == bau).toList();
         // o ultimo item ainda na ponta do mouse: espera ele ser guardado
@@ -226,6 +237,7 @@ public class BauSculkBE extends BaseContainerBlockEntity implements LidBlockEnti
         super.saveAdditional(dados, registros);
         ContainerHelper.saveAllItems(dados, itens, registros);
         dados.putLong("Nasce", nasce);
+        dados.putBoolean("Oferenda", oferenda);
         ListTag lista = new ListTag();
         antes.forEach((pos, estado) -> {
             CompoundTag um = new CompoundTag();
@@ -242,6 +254,7 @@ public class BauSculkBE extends BaseContainerBlockEntity implements LidBlockEnti
         itens = NonNullList.withSize(getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(dados, itens, registros);
         nasce = dados.getLong("Nasce");
+        oferenda = dados.getBoolean("Oferenda");
         antes.clear();
         for (Tag item : dados.getList("Antes", Tag.TAG_COMPOUND)) {
             CompoundTag um = (CompoundTag) item;

@@ -456,6 +456,15 @@ public final class CsmpRegistro {
     public static final DeferredItem<br.csmp.core.arauto.FarolBloco.ItemDoFarol> ITEM_FAROL_DE_SCULK =
             ITENS.register("farol_de_sculk", () -> new br.csmp.core.arauto.FarolBloco.ItemDoFarol(FAROL_DE_SCULK.get(),
                     new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final DeferredHolder<EntityType<?>, EntityType<br.csmp.core.sculk.EstatuaEntity>> ESTATUA_SCULK =
+            ENTIDADES.register("estatua_sculk", () -> EntityType.Builder
+                    .<br.csmp.core.sculk.EstatuaEntity>of(br.csmp.core.sculk.EstatuaEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(40)
+                    .build("estatua_sculk"));
     public static final DeferredHolder<EntityType<?>, EntityType<br.csmp.core.arauto.PlateiaEntity>> PLATEIA =
             ENTIDADES.register("plateia_sculk", () -> EntityType.Builder
                     .<br.csmp.core.arauto.PlateiaEntity>of(br.csmp.core.arauto.PlateiaEntity::new, MobCategory.MISC)

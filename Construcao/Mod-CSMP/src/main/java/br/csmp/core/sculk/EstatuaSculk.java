@@ -155,6 +155,12 @@ public final class EstatuaSculk {
         return new SculkPayloads.Estatua(id, fase, r.curando ? 0 : r.etapa, r.gravada, Optional.ofNullable(r.pose));
     }
 
+    /** A etapa de quem esta virando (ou virou) estatua, mesmo fora do jogo; -1 se nao esta ou ja se curando. */
+    public static int etapa(MinecraftServer servidor, UUID id) {
+        Registro r = dados(servidor).todos.get(id);
+        return r == null || r.curando ? -1 : r.etapa;
+    }
+
     /** Estatua por inteiro (nem a cabeca mexe). */
     public static boolean preso(UUID id) {
         return PRESOS.contains(id);
