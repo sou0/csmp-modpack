@@ -278,6 +278,11 @@ final class Sincronia {
                     aviso.registro("Ignorado (fora das pastas do pack): " + caminho);
                     continue;
                 }
+                if (!cabeNoSistema(caminho)) {
+                    // ex.: Linux sem locale UTF-8 nao aceita o "§" no nome de um pacote de texturas; pula so este
+                    aviso.registro("Ignorado (o sistema nao aceita este nome de arquivo): " + caminho);
+                    continue;
+                }
                 String origem = o.has("o") ? o.get("o").getAsString() : pasta;
                 if (!origem.endsWith("/") || origem.contains("..") || origem.contains(":")) origem = pasta;
                 String link = o.has("u") ? o.get("u").getAsString() : null;
@@ -311,6 +316,17 @@ final class Sincronia {
             }
         }
         return true;
+    }
+
+    /** O nome do arquivo pode existir neste sistema (o Java recusa caracteres que a codificacao dele nao tem). */
+    private boolean cabeNoSistema(String caminho) {
+        try {
+            local(caminho);
+            jogo.resolve(PREPARO).resolve("arquivos").resolve(caminho);
+            return true;
+        } catch (java.nio.file.InvalidPathException e) {
+            return false;
+        }
     }
 
     private Path local(String caminho) {
