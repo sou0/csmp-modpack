@@ -1,3 +1,12 @@
+# 21/12/2026 | Correções e ajustes
+
+## Servidor
+- Correção de um travamento ao entrar na dimensão do Tremor no servidor novo.
+- A noite passa mesmo com um administrador acordado: administradores não contam na votação de sono.
+
+## Jogo
+- Ajustes no Medidor de Caos e nos nomes dos itens do CSMP em português.
+
 # 18/12/2026 | Servidor novo
 
 ## Servidor
