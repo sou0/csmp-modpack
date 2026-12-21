@@ -22,8 +22,11 @@ import org.joml.Vector3f;
  * A mutacao do Arauto por cima da skin: 1 os olhos, 2 maos e bracos, 3 veias pelo tronco e pernas, 4 o corpo todo
  * de sculk e osso, com sensores saindo da cabeca. As partes que brilham pulsam como um coracao.
  */
+@net.neoforged.fml.common.EventBusSubscriber(modid = CsmpMod.ID, value = net.neoforged.api.distmarker.Dist.CLIENT)
 public class ArautoCamada extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     private final String tipo;
+    /** Visibilidade original das partes do modelo enquanto a skin de baixo esta escondida (nivel 4). */
+    private static boolean[] guardado;
 
     public ArautoCamada(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> pai, PlayerSkin.Model skin) {
         super(pai);
@@ -41,6 +44,37 @@ public class ArautoCamada extends RenderLayer<AbstractClientPlayer, PlayerModel<
         return 0xFF000000 | v << 16 | v << 8 | v;
     }
 
+    private static net.minecraft.client.model.geom.ModelPart[] partes(PlayerModel<?> m) {
+        return new net.minecraft.client.model.geom.ModelPart[] {m.head, m.hat, m.body, m.jacket, m.leftArm, m.leftSleeve,
+                m.rightArm, m.rightSleeve, m.leftLeg, m.leftPants, m.rightLeg, m.rightPants};
+    }
+
+    /** No nivel 4 a skin do jogador some por inteiro (olhos, rosto, roupa): so a pele do Arauto aparece. */
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void antes(net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre evento) {
+        if (ArautoCliente.nivel(evento.getEntity()) < 4 || evento.getEntity().isInvisible()) {
+            return;
+        }
+        var ps = partes(evento.getRenderer().getModel());
+        guardado = new boolean[ps.length];
+        for (int i = 0; i < ps.length; i++) {
+            guardado[i] = ps[i].visible;
+            ps[i].visible = false;
+        }
+    }
+
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void depois(net.neoforged.neoforge.client.event.RenderPlayerEvent.Post evento) {
+        if (guardado == null) {
+            return;
+        }
+        var ps = partes(evento.getRenderer().getModel());
+        for (int i = 0; i < ps.length; i++) {
+            ps[i].visible = guardado[i];
+        }
+        guardado = null;
+    }
+
     @Override
     public void render(PoseStack pilha, MultiBufferSource buffers, int luz, AbstractClientPlayer jogador, float balanco,
                        float forcaBalanco, float parcial, float idade, float yawCabeca, float pitchCabeca) {
@@ -49,10 +83,22 @@ public class ArautoCamada extends RenderLayer<AbstractClientPlayer, PlayerModel<
             return;
         }
         PlayerModel<AbstractClientPlayer> modelo = this.getParentModel();
+        boolean[] escondido = guardado;
+        var ps = partes(modelo);
+        if (escondido != null) {
+            for (int i = 0; i < ps.length; i++) {
+                ps[i].visible = escondido[i];
+            }
+        }
         VertexConsumer cor = Tubo.pincel(buffers, RenderType.entityCutoutNoCullZOffset(textura(tipo, nivel, false)));
         modelo.renderToBuffer(pilha, cor, luz, OverlayTexture.NO_OVERLAY);
         VertexConsumer brilho = Tubo.pincel(buffers, RenderType.eyes(textura(tipo, nivel, true)));
         modelo.renderToBuffer(pilha, brilho, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pulso(idade));
+        if (escondido != null) {
+            for (var parte : ps) {
+                parte.visible = false;
+            }
+        }
         if (nivel >= 4) {
             sensores(pilha, buffers, luz, modelo, idade);
         }
