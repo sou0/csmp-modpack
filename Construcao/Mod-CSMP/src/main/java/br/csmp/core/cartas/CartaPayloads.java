@@ -20,10 +20,11 @@ public final class CartaPayloads {
         return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, nome));
     }
 
-    /** Cliente -> servidor: a carta escrita numa mesa. */
-    public record Enviar(BlockPos mesa, String texto) implements CustomPacketPayload {
+    /** Cliente -> servidor: a carta escrita. {@code mao}: -1 = no livro em {@code mesa}; 0 ou 1 = carta portatil nessa mao. */
+    public record Enviar(int mao, BlockPos mesa, String texto) implements CustomPacketPayload {
         public static final Type<Enviar> TYPE = tipo("carta_enviar");
         public static final StreamCodec<ByteBuf, Enviar> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Enviar::mao,
                 BlockPos.STREAM_CODEC, Enviar::mesa,
                 ByteBufCodecs.stringUtf8(MAXIMO * 4), Enviar::texto,
                 Enviar::new);
@@ -64,7 +65,7 @@ public final class CartaPayloads {
     public static void registrar(PayloadRegistrar registrar) {
         registrar.playToServer(Enviar.TYPE, Enviar.CODEC, (carta, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer jogador) {
-                Cartas.receber(jogador, carta.mesa(), carta.texto());
+                Cartas.receber(jogador, carta.mao(), carta.mesa(), carta.texto());
             }
         }));
         registrar.playToClient(Resposta.TYPE, Resposta.CODEC,

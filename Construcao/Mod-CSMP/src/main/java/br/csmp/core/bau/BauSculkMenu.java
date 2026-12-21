@@ -19,26 +19,28 @@ public class BauSculkMenu extends AbstractContainerMenu {
 
     final Container itens;
     private final boolean montando;
+    private final boolean pureza;
 
-    /** Cliente: recebe so o modo. */
-    public BauSculkMenu(int id, Inventory inventario, boolean montando) {
-        this(id, inventario, new SimpleContainer(TAMANHO), montando);
+    /** Cliente: recebe so o modo e de quem e o bau. */
+    public BauSculkMenu(int id, Inventory inventario, boolean montando, boolean pureza) {
+        this(id, inventario, new SimpleContainer(TAMANHO), montando, pureza);
     }
 
     /** Servidor, montando um bau novo. */
-    BauSculkMenu(int id, Inventory inventario) {
-        this(id, inventario, new SimpleContainer(TAMANHO), true);
+    BauSculkMenu(int id, Inventory inventario, boolean pureza) {
+        this(id, inventario, new SimpleContainer(TAMANHO), true, pureza);
     }
 
     /** Servidor, abrindo um bau que ja existe. */
-    BauSculkMenu(int id, Inventory inventario, Container bau) {
-        this(id, inventario, bau, false);
+    BauSculkMenu(int id, Inventory inventario, Container bau, boolean pureza) {
+        this(id, inventario, bau, false, pureza);
     }
 
-    private BauSculkMenu(int id, Inventory inventario, Container itens, boolean montando) {
+    private BauSculkMenu(int id, Inventory inventario, Container itens, boolean montando, boolean pureza) {
         super(CsmpRegistro.MENU_BAU_SCULK.get(), id);
         this.itens = itens;
         this.montando = montando;
+        this.pureza = pureza;
         itens.startOpen(inventario.player);
         for (int linha = 0; linha < 3; linha++) {
             for (int coluna = 0; coluna < 9; coluna++) {
@@ -53,6 +55,10 @@ public class BauSculkMenu extends AbstractContainerMenu {
         for (int coluna = 0; coluna < 9; coluna++) {
             addSlot(new Slot(inventario, coluna, 8 + coluna * 18, 158));
         }
+    }
+
+    public boolean pureza() {
+        return pureza;
     }
 
     public boolean montando() {

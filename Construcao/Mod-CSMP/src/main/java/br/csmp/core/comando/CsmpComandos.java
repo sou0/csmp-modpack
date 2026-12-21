@@ -40,6 +40,8 @@ public final class CsmpComandos {
                 new Uso("caos remover <quantidade>", "Tira do caos (1 a 100)"),
                 new Uso("caos definir <0-100>", "Coloca o caos num valor exato"),
                 new Uso("caos zerar", "Volta o caos para 0"),
+                new Uso("caos travar", "Para o medidor onde esta; so os comandos mexem nele"),
+                new Uso("caos destravar", "O medidor volta a subir e descer sozinho"),
                 new Uso("caos barra <mostrar|esconder>", "Esconde ou mostra a barra do medidor para todos"),
                 new Uso("caos config", "Mostra ganho por morte, queda, intervalo, clima e finale"),
                 new Uso("caos config ganho <pontos>", "Quanto cada morte que conta soma"),
@@ -87,24 +89,34 @@ public final class CsmpComandos {
                 new Uso("mago remover <jogador>", "Tira a magia"),
                 new Uso("mago ver <jogador>", "Mostra se tem magia"),
                 new Uso("mago lista", "Quem tem magia (online)"))));
-        AJUDA.put("bau", new Secao("Baú de Sculk", "Baú de prêmios que brota do sculk (so em vanish)", List.of(
+        AJUDA.put("bau", new Secao("Baús", "Baú de prêmios do Caos ou da Pureza (so em vanish)", List.of(
                 new Uso("bau ferramenta", "Pega o Selecionador Sculk; clique num bloco com ele"),
-                new Uso("bau criar", "Escolha os itens e clique em Concluir"))));
-        AJUDA.put("cartas", new Secao("Cartas", "Mensagens dos jogadores escritas na Mesa das Cartas", List.of(
+                new Uso("bau criar", "Baú de Sculk: escolha os itens e clique em Concluir"),
+                new Uso("bau criar pureza", "Baú da Pureza: cai do céu num feixe de luz"))));
+        AJUDA.put("cartas", new Secao("Cartas", "Mensagens dos jogadores escritas no Livro dos Guardiões", List.of(
                 new Uso("cartas lista", "As cartas mais novas"),
                 new Uso("cartas ler <numero>", "Abre uma carta"),
                 new Uso("cartas apagar <numero>", "Apaga uma carta"),
-                new Uso("cartas mesa", "Pega a Mesa das Cartas"))));
+                new Uso("cartas mesa", "Pega o Livro dos Guardiões (o bloco)"),
+                new Uso("cartas folha [quantidade]", "Pega cartas portateis, que queimam ao enviar"))));
         AJUDA.put("homemdegelo", new Secao("Homem de Gelo", "Jogador com poderes de gelo (Cristal de Gelo nivel III)", List.of(
                 new Uso("homemdegelo liberar <jogador>", "Transforma o jogador no Homem de Gelo"),
                 new Uso("homemdegelo remover <jogador>", "Tira os poderes e os itens dele"),
-                new Uso("homemdegelo ver <jogador>", "Mostra se ele e o Homem de Gelo"),
+                new Uso("homemdegelo ver <jogador>", "Mostra se ele e o Homem de Gelo e quanto gelo tem no corpo"),
+                new Uso("homemdegelo gelo <jogador> <0-100>", "Define o gelo no corpo (sobe sozinho, devagar, com o uso)"),
                 new Uso("homemdegelo lista", "Quem e o Homem de Gelo (online)"))));
         AJUDA.put("arauto", new Secao("Arauto", "O Voto do Arauto: niveis 1 a 4 (0 = Puro)", List.of(
                 new Uso("arauto nivel <jogadores> <0-4>", "Muda o nivel (sobe com a transformacao)"),
                 new Uso("arauto ver <jogador>", "Mostra o nivel dele"),
                 new Uso("arauto lista", "Arautos online"),
                 new Uso("arauto pacto <jogador>", "Faz a Mao surgir (de novo: agarra) sem gastar coracao"),
+                new Uso("arauto farol pegar", "Pega um Farol de Sculk (destino do teleporte do nivel 3+, tecla N)"),
+                new Uso("arauto farol lista", "Todos os farois colocados"),
+                new Uso("arauto farol nome <nome>", "Da nome ao farol mais perto de voce"),
+                new Uso("arauto farol recarga <jogador>", "Zera a espera do farol dele"),
+                new Uso("arauto arena criar <jogador>", "Ergue a arena de sculk em volta dele"),
+                new Uso("arauto arena abrir", "Abre todas as arenas agora"),
+                new Uso("arauto arena recarga <jogador>", "Zera a espera da arena dele"),
                 new Uso("arauto missao <jogador> ver", "Em que missao ele esta"),
                 new Uso("arauto missao <jogador> avancar", "Pula a etapa atual da missao"),
                 new Uso("arauto missao <jogador> cancelar", "Tira a missao (e a Vigilia)"),

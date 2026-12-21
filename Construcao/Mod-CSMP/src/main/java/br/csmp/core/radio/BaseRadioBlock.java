@@ -29,8 +29,8 @@ import org.joml.Vector3f;
 
 /**
  * Base de Radio (era o Marco da Pureza; o id continua o mesmo, entao os marcos ja colocados viraram bases). Opera numa
- * frequencia: os radios dessa frequencia funcionam ate {@link RedeDeRadio#ALCANCE} blocos dela, e quem estiver perto
- * ouve pelo alto-falante o que passa na frequencia. Clicar abre o painel de sintonia.
+ * frequencia: com o microfone aberto, a voz de quem esta perto sai em todas as outras bases da mesma frequencia, a
+ * qualquer distancia. Clicar abre o painel, com a sintonia e o microfone.
  */
 public class BaseRadioBlock extends HorizontalDirectionalBlock {
     public static final com.mojang.serialization.MapCodec<BaseRadioBlock> CODEC = simpleCodec(BaseRadioBlock::new);
@@ -94,6 +94,7 @@ public class BaseRadioBlock extends HorizontalDirectionalBlock {
     protected void onRemove(BlockState estado, Level mundo, BlockPos pos, BlockState novo, boolean movido) {
         if (!novo.is(this) && !mundo.isClientSide && mundo.getServer() != null) {
             BasesDeRadio.de(mundo.getServer()).tirar(mundo.dimension(), pos);
+            RedeDeRadio.microfone(mundo.dimension(), pos, false);
             br.csmp.core.mundo.MarcosPureza.de(mundo.getServer()).tirar(mundo.dimension(), pos);
         }
         super.onRemove(estado, mundo, pos, novo, movido);
@@ -108,8 +109,8 @@ public class BaseRadioBlock extends HorizontalDirectionalBlock {
             int freq = BasesDeRadio.de(jogador.getServer()).freqEm(mundo.dimension(), pos);
             // a base passa a existir no registro mesmo que tenha sido colocada antes do radio
             BasesDeRadio.de(jogador.getServer()).definir(mundo.dimension(), pos, freq);
-            int ouvindo = RedeDeRadio.radiosNaFrequencia(freq);
-            PacketDistributor.sendToPlayer(jogador, new RadioPayloads.AbrirBase(pos, freq, ouvindo));
+            int outras = BasesDeRadio.de(jogador.getServer()).quantasNa(freq) - 1;
+            PacketDistributor.sendToPlayer(jogador, new RadioPayloads.AbrirBase(pos, freq, outras, RedeDeRadio.microfoneAberto(mundo.dimension(), pos)));
             mundo.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.4F, 1.6F);
         }
         return InteractionResult.CONSUME;

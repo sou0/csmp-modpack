@@ -143,9 +143,14 @@ public final class ItensArauto {
 
     // ------------------------------------------------------------------ Ancora Solar
 
-    public static class AncoraItem extends Item {
-        public AncoraItem(Properties p) {
-            super(p);
+    public static class AncoraItem extends BlockItem {
+        /** Do centro do Monolito: mais perto que isto a luz se apaga no arco. */
+        private static final int PERTO_DEMAIS = 12;
+        /** A ancora so ativa a ate tantos blocos dessa borda. */
+        private static final int ALCANCE = 5;
+
+        public AncoraItem(Block bloco, Properties p) {
+            super(bloco, p);
         }
 
         @Override
@@ -161,10 +166,10 @@ public final class ItensArauto {
                 NucleoEntity.sussurro(p, "A luz queima suas mãos.");
                 return InteractionResult.FAIL;
             }
-            BlockPos pos = ctx.getClickedPos().relative(ctx.getClickedFace());
-            Monolito.Dados d = Monolito.perto(mundo, pos.getX() + 0.5D, pos.getZ() + 0.5D, 32.0D);
+            BlockPos pos = new net.minecraft.world.item.context.BlockPlaceContext(ctx).getClickedPos();
+            Monolito.Dados d = Monolito.perto(mundo, pos.getX() + 0.5D, pos.getZ() + 0.5D, PERTO_DEMAIS + ALCANCE);
             if (d == null) {
-                p.displayClientMessage(Component.literal("A âncora precisa ser cravada perto de um Monolito (32 blocos).")
+                p.displayClientMessage(Component.literal("A âncora precisa ficar a até 5 blocos do arco de um Monolito.")
                         .withStyle(ChatFormatting.GOLD), true);
                 return InteractionResult.FAIL;
             }
@@ -172,8 +177,12 @@ public final class ItensArauto {
                 p.displayClientMessage(Component.literal("Este Monolito não pode ser cercado agora.").withStyle(ChatFormatting.GOLD), true);
                 return InteractionResult.FAIL;
             }
-            if (pos.distSqr(d.centro) < 12 * 12) {
+            if (pos.distSqr(d.centro) < PERTO_DEMAIS * PERTO_DEMAIS) {
                 p.displayClientMessage(Component.literal("Perto demais do arco: a luz se apagaria.").withStyle(ChatFormatting.GOLD), true);
+                return InteractionResult.FAIL;
+            }
+            // poe o bloco (e gasta o item); se nao couber ali, nada acontece
+            if (!super.useOn(ctx).consumesAction()) {
                 return InteractionResult.FAIL;
             }
             AncoraEntity a = new AncoraEntity(CsmpRegistro.ANCORA.get(), mundo);
@@ -182,9 +191,6 @@ public final class ItensArauto {
             mundo.addFreshEntity(a);
             mundo.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 3.0F, 1.0F);
             mundo.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 1.0F, 0.6F);
-            if (!p.getAbilities().instabuild) {
-                ctx.getItemInHand().shrink(1);
-            }
             ArautoLog.evento("Cerco", p.getGameProfile().getName() + " cravou uma Âncora Solar perto do Monolito " + d.nome + ".");
             Cerco.comecar(mundo, d, a, false);
             return InteractionResult.CONSUME;
@@ -197,7 +203,7 @@ public final class ItensArauto {
 
         @Override
         public void appendHoverText(ItemStack s, TooltipContext c, List<Component> linhas, TooltipFlag f) {
-            linhas.add(Component.literal("Crave perto de um Monolito para cercá-lo.").withStyle(ChatFormatting.GOLD));
+            linhas.add(Component.literal("Coloque a até 5 blocos do arco de um Monolito para cercá-lo.").withStyle(ChatFormatting.GOLD));
         }
     }
 
@@ -236,11 +242,6 @@ public final class ItensArauto {
                 s.shrink(1);
             }
             return net.minecraft.world.InteractionResultHolder.sidedSuccess(s, mundo.isClientSide());
-        }
-
-        @Override
-        public boolean isFoil(ItemStack s) {
-            return true;
         }
 
         @Override

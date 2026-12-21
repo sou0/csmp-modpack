@@ -83,7 +83,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  * Calor (sol, fogo, lava, tochas, ar quente, Nether) dá dano conforme a fonte; gelo e frio por perto fortalecem e
  * descontam o calor. Tudo em {@link Calor}.
  * Poderes fixos: imune ao congelamento, anda sobre a água (vira gelo), aura de frio que atrasa monstros por perto,
- * cada golpe congela o alvo, fogo dói 1,5x. */
+ * cada golpe congela o alvo, fogo dói 1,5x.
+ * O gelo no corpo dele cresce com o uso dos poderes: ver {@link GeloNoCorpo}. */
 @EventBusSubscriber(modid = CsmpMod.ID)
 public final class HomemDeGelo {
     private static final String MARCA = "csmp_homem_gelo";
@@ -150,6 +151,10 @@ public final class HomemDeGelo {
                         .executes(ctx -> mudar(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador"), false))))
                 .then(Commands.literal("ver").then(Commands.argument("jogador", EntityArgument.player())
                         .executes(ctx -> ver(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador")))))
+                .then(Commands.literal("gelo").then(Commands.argument("jogador", EntityArgument.player())
+                        .then(Commands.argument("porcento", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 100))
+                                .executes(ctx -> gelo(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador"),
+                                        com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "porcento"))))))
                 .then(Commands.literal("lista").executes(ctx -> listar(ctx.getSource())));
     }
 
@@ -173,8 +178,19 @@ public final class HomemDeGelo {
 
     private static int ver(CommandSourceStack fonte, ServerPlayer jogador) {
         boolean tem = ehHomemDeGelo(jogador);
-        Msg.ok(fonte, "{" + jogador.getName().getString() + "} " + (tem ? "e o Homem de Gelo." : "não é o Homem de Gelo."), false);
+        Msg.ok(fonte, "{" + jogador.getName().getString() + "} " + (tem
+                ? "e o Homem de Gelo. Gelo no corpo: {" + String.format("%.1f", GeloNoCorpo.porcento(jogador)) + "%}." : "não é o Homem de Gelo."), false);
         return tem ? 1 : 0;
+    }
+
+    private static int gelo(CommandSourceStack fonte, ServerPlayer jogador, int porcento) {
+        if (!ehHomemDeGelo(jogador)) {
+            Msg.erro(fonte, jogador.getName().getString() + " não é o Homem de Gelo.");
+            return 0;
+        }
+        GeloNoCorpo.definir(jogador, porcento);
+        Msg.ok(fonte, "Gelo no corpo de {" + jogador.getName().getString() + "}: {" + porcento + "%}.", true);
+        return 1;
     }
 
     private static int listar(CommandSourceStack fonte) {
@@ -367,6 +383,16 @@ public final class HomemDeGelo {
     private static final Map<UUID, Calor.Leitura> LEITURA = new ConcurrentHashMap<>();
     private static final Map<UUID, Double> AR = new ConcurrentHashMap<>();
 
+    private static boolean biomaDeGelo(net.minecraft.core.Holder<Biome> bioma, BlockPos pos) {
+        return bioma.value().coldEnoughToSnow(pos) || bioma.is(NEVE_C) || bioma.is(GELO_C);
+    }
+
+    /** Só o bioma conta (neve no chão ou gelo colocado em outro bioma, não). Nele os poderes têm a força toda. */
+    static boolean noBiomaDeGelo(ServerPlayer jogador) {
+        BlockPos pos = jogador.blockPosition();
+        return biomaDeGelo(jogador.serverLevel().getBiome(pos), pos);
+    }
+
     private static Estado estadoDe(ServerPlayer jogador) {
         ServerLevel nivel = jogador.serverLevel();
         BlockPos pos = jogador.blockPosition();
@@ -376,7 +402,7 @@ public final class HomemDeGelo {
         LEITURA.put(jogador.getUUID(), leitura);
         AR.put(jogador.getUUID(), ar);
         if (nivel.dimensionType().ultraWarm()) return Estado.CALOR;
-        boolean biomaDeGelo = bioma.value().coldEnoughToSnow(pos) || bioma.is(NEVE_C) || bioma.is(GELO_C);
+        boolean biomaDeGelo = biomaDeGelo(bioma, pos);
         boolean nevando = nevando(jogador);
         if (biomaDeGelo && nevando) return Estado.NEVASCA;
         // frio do bioma, da neve, do ar abaixo de zero ou de gelo e maquinas de frio em volta
@@ -568,6 +594,7 @@ public final class HomemDeGelo {
     public static void aoClonar(PlayerEvent.Clone evento) {
         if (evento.getOriginal().getPersistentData().getBoolean(MARCA)) {
             evento.getEntity().getPersistentData().putBoolean(MARCA, true);
+            GeloNoCorpo.copiar(evento.getOriginal(), evento.getEntity());
         }
     }
 
@@ -600,7 +627,7 @@ public final class HomemDeGelo {
                 evento.setCanceled(true);
             } else if (fonte.is(DamageTypeTags.IS_FIRE)) {
                 Estado e = ULTIMO.getOrDefault(gelo.getUUID(), Estado.NORMAL);
-                evento.setAmount(evento.getAmount() * (e == Estado.CALOR ? 2.0F : 1.5F));
+                evento.setAmount(evento.getAmount() * (e == Estado.CALOR ? 2.0F : 1.5F) * GeloNoCorpo.fraquezaAoFogo(gelo));
             }
             return;
         }
@@ -610,8 +637,17 @@ public final class HomemDeGelo {
                 && !fonte.is(DamageTypes.FREEZE)) {
             boolean espada = ESPADA.equals(tipo(atacante.getItemBySlot(EquipmentSlot.MAINHAND)));
             if (espada && ULTIMO.get(atacante.getUUID()) == Estado.NEVASCA) evento.setAmount(evento.getAmount() + 3.0F);
-            alvo.setTicksFrozen(alvo.getTicksFrozen() + (espada ? 140 : 70));
-            alvo.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, espada ? 100 : 60, espada ? 2 : 1));
+            evento.setAmount(evento.getAmount() * GeloNoCorpo.forca(atacante));
+            GeloNoCorpo.usar(atacante, espada ? GeloNoCorpo.POR_ESPADA : GeloNoCorpo.POR_GOLPE);
+            if (noBiomaDeGelo(atacante)) {   // no bioma de gelo o golpe congela com tudo
+                alvo.setTicksFrozen(alvo.getTicksFrozen() + (espada ? 140 : 70));
+                alvo.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, espada ? 100 : 60, espada ? 2 : 1));
+                return;
+            }
+            // para antes do frio cheio: o golpe esfria e atrasa, mas sozinho nao da dano de congelamento
+            int teto = alvo.getTicksRequiredToFreeze() - 1;
+            if (alvo.getTicksFrozen() < teto) alvo.setTicksFrozen(Math.min(teto, alvo.getTicksFrozen() + (espada ? 60 : 30)));
+            alvo.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, espada ? 60 : 40, espada ? 1 : 0));
             return;
         }
     }

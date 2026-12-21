@@ -52,12 +52,12 @@ public class BauSculkBE extends BaseContainerBlockEntity implements LidBlockEnti
     private final ContainerOpenersCounter abertos = new ContainerOpenersCounter() {
         @Override
         protected void onOpen(Level mundo, BlockPos pos, BlockState estado) {
-            tocar(mundo, pos, SoundEvents.ENDER_CHEST_OPEN, 0.75F);
+            tocar(mundo, pos, SoundEvents.ENDER_CHEST_OPEN, BauSculkBlock.pureza(estado) ? 1.4F : 0.75F);
         }
 
         @Override
         protected void onClose(Level mundo, BlockPos pos, BlockState estado) {
-            tocar(mundo, pos, SoundEvents.ENDER_CHEST_CLOSE, 0.75F);
+            tocar(mundo, pos, SoundEvents.ENDER_CHEST_CLOSE, BauSculkBlock.pureza(estado) ? 1.4F : 0.75F);
         }
 
         @Override
@@ -106,7 +106,8 @@ public class BauSculkBE extends BaseContainerBlockEntity implements LidBlockEnti
     }
 
     static boolean doRitual(BlockState estado) {
-        return estado.is(CsmpRegistro.SCULK_DO_BAU.get()) || estado.is(CsmpRegistro.VEIA_DO_BAU.get());
+        return estado.is(CsmpRegistro.SCULK_DO_BAU.get()) || estado.is(CsmpRegistro.VEIA_DO_BAU.get())
+                || estado.is(CsmpRegistro.TERRA_DOURADA.get());
     }
 
     /** Devolve o chao em volta; so mexe no que ainda e o sculk do bau, ou na grama que virou terra embaixo dele. */
@@ -133,10 +134,17 @@ public class BauSculkBE extends BaseContainerBlockEntity implements LidBlockEnti
         double x = pos.getX() + 0.5;
         double y = pos.getY() + 0.4;
         double z = pos.getZ() + 0.5;
-        servidor.sendParticles(ParticleTypes.SCULK_SOUL, x, y, z, 30, 0.6, 0.3, 0.6, 0.06);
-        servidor.sendParticles(ParticleTypes.SCULK_CHARGE_POP, x, y, z, 80, 1.2, 0.4, 1.2, 0.02);
-        servidor.playSound(null, pos, SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 2.0F, 0.6F);
-        tocar(servidor, pos, SoundEvents.SCULK_CATALYST_BLOOM, 0.6F);
+        if (BauSculkBlock.pureza(estado)) {
+            servidor.sendParticles(ParticleTypes.END_ROD, x, y, z, 50, 0.4, 0.4, 0.4, 0.12);
+            servidor.sendParticles(ParticleTypes.WAX_ON, x, y, z, 60, 1.6, 0.4, 1.6, 0.1);
+            servidor.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.6F, 1.5F);
+            servidor.playSound(null, pos, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 2.0F, 0.8F);
+        } else {
+            servidor.sendParticles(ParticleTypes.SCULK_SOUL, x, y, z, 30, 0.6, 0.3, 0.6, 0.06);
+            servidor.sendParticles(ParticleTypes.SCULK_CHARGE_POP, x, y, z, 80, 1.2, 0.4, 1.2, 0.02);
+            servidor.playSound(null, pos, SoundEvents.SOUL_ESCAPE.value(), SoundSource.BLOCKS, 2.0F, 0.6F);
+            tocar(servidor, pos, SoundEvents.SCULK_CATALYST_BLOOM, 0.6F);
+        }
         // o proprio bau por ultimo: ao sair ele devolve o resto (BauSculkBlock.onRemove)
         servidor.setBlock(pos, bau.antes.getOrDefault(pos, Blocks.AIR.defaultBlockState()), SEM_VIZINHOS);
     }
@@ -205,12 +213,12 @@ public class BauSculkBE extends BaseContainerBlockEntity implements LidBlockEnti
 
     @Override
     protected Component getDefaultName() {
-        return Component.literal("Baú de Sculk");
+        return Component.literal(BauSculkBlock.nome(BauSculkBlock.pureza(getBlockState())));
     }
 
     @Override
     protected AbstractContainerMenu createMenu(int id, Inventory inventario) {
-        return new BauSculkMenu(id, inventario, this);
+        return new BauSculkMenu(id, inventario, this, BauSculkBlock.pureza(getBlockState()));
     }
 
     @Override

@@ -67,7 +67,14 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(CsmpRegistro.SIGILO_BE.get(), br.csmp.core.santuario.SigiloRenderer::new);
         event.registerBlockEntityRenderer(CsmpRegistro.MESA_DAS_CARTAS_BE.get(), br.csmp.core.cartas.MesaRenderer::new);
         event.registerBlockEntityRenderer(CsmpRegistro.BAU_SCULK_BE.get(), br.csmp.core.bau.BauSculkRenderer::new);
+        event.registerBlockEntityRenderer(CsmpRegistro.FAROL_DE_SCULK_BE.get(), br.csmp.core.arauto.FarolRenderer::new);
         event.registerBlockEntityRenderer(CsmpRegistro.EMISSOR_SOM_BE.get(), br.csmp.core.som.EmissorSomRenderer::new);
+    }
+
+    /** O Frasco de Luz Liquida usa o desenho da pocao arremessavel do jogo; so o liquido (camada 0) e tingido de dourado. */
+    @SubscribeEvent
+    public static void coresDosItens(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
+        event.register((pilha, camada) -> camada == 0 ? 0xFFFFDC32 : 0xFFFFFFFF, CsmpRegistro.FRASCO_DE_LUZ.get());
     }
 
     @SubscribeEvent
@@ -81,6 +88,7 @@ public final class ClientSetup {
         event.registerLayerDefinition(MonstroCorruptoModel.LAYER, MonstroCorruptoModel::createBodyLayer);
         event.registerLayerDefinition(br.csmp.core.bau.BauSculkRenderer.CAMADA,
                 br.csmp.core.bau.BauSculkRenderer::criarCamada);
+        event.registerLayerDefinition(br.csmp.core.arauto.PlateiaRenderer.CAMADA, br.csmp.core.arauto.PlateiaRenderer::criarCamada);
         event.registerLayerDefinition(br.csmp.core.santuario.EstatuaRenderer.CAMADA, br.csmp.core.santuario.EstatuaRenderer::criarCamada);
     }
 
@@ -98,5 +106,6 @@ public final class ClientSetup {
         event.registerEntityRenderer(CsmpRegistro.MAO.get(), br.csmp.core.arauto.MaoRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.ANCORA.get(), br.csmp.core.arauto.AncoraRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.TENTACULO.get(), br.csmp.core.arauto.TentaculoRenderer::new);
+        event.registerEntityRenderer(CsmpRegistro.PLATEIA.get(), br.csmp.core.arauto.PlateiaRenderer::new);
     }
 }

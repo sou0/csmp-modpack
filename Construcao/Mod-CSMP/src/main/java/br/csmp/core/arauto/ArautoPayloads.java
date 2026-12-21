@@ -63,6 +63,18 @@ public final class ArautoPayloads {
         }
     }
 
+    /** Cliente -> servidor: a tecla do farol (0) ou da arena (1). O servidor confere nivel e recarga. */
+    public record Poder(int qual) implements CustomPacketPayload {
+        public static final Type<Poder> TYPE = tipo("arauto_poder");
+        public static final StreamCodec<FriendlyByteBuf, Poder> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, Poder::qual, Poder::new);
+
+        @Override
+        public Type<Poder> type() {
+            return TYPE;
+        }
+    }
+
     /**
      * Os Monolitos de pe no mundo de quem recebe (para a noite em volta, o feixe, a cupula e a barra do cerco), quantos
      * ja cairam e se ha uma Vigilia (ceu escurecido) acontecendo.
@@ -148,6 +160,15 @@ public final class ArautoPayloads {
                 (p, ctx) -> ctx.enqueueWork(() -> MundoCliente.aurora(p.ticks())));
         registro.playToClient(Caidos.TYPE, Caidos.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> MundoCliente.caidos(p.ids())));
+        registro.playToServer(Poder.TYPE, Poder.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer jogador) {
+                if (p.qual() == 0) {
+                    FarolSculk.tecla(jogador);
+                } else {
+                    ArenaSculk.tecla(jogador);
+                }
+            }
+        }));
         registro.playToServer(Grito.TYPE, Grito.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer jogador) {
                 ArautoPoderes.grito(jogador);

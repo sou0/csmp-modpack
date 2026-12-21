@@ -16,12 +16,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
  * Escrever uma carta: um livro aberto. Ao enviar, a tinta vira runas, uma folha se solta, se dobra em carta lacrada
- * e sobe em direcao aos administradores.
+ * e sobe em direcao aos administradores. A carta portatil, depois de lacrada, queima na mao em vez de voar.
  */
 public class EscritaTela extends Screen {
     private static final Style RUNAS = Style.EMPTY.withFont(ResourceLocation.withDefaultNamespace("alt"));
@@ -31,6 +32,9 @@ public class EscritaTela extends Screen {
     private static final float DOBRA_FIM = 46.0F;
     private static final float VOO_FIM = 78.0F;
     private static final float FIM = 112.0F;
+
+    private static final int[] CORES_MAGIA = {0xFFE39A, 0xFFC94A, 0xFFF6D8, 0xC9A2FF};
+    private static final int[] CORES_BRASA = {0xFFD24A, 0xFF8A1E, 0xE8481A, 0x6A625C};
 
     private static String rascunho = "";
 
@@ -42,6 +46,8 @@ public class EscritaTela extends Screen {
     }
 
     private final BlockPos mesa;
+    /** -1 = escrita no livro (bloco); 0 ou 1 = a mao que segura a carta portatil, que queima ao enviar. */
+    private final int mao;
     private final StringBuilder texto = new StringBuilder(rascunho);
     private final List<Faisca> faiscas = new ArrayList<>();
     private Fase fase = Fase.ESCREVENDO;
@@ -50,14 +56,24 @@ public class EscritaTela extends Screen {
     private int passo;       // desde que a fase mudou
     private String erro = "";
 
-    private EscritaTela(BlockPos mesa) {
+    private EscritaTela(BlockPos mesa, int mao) {
         super(Component.literal("Carta aos administradores"));
         this.mesa = mesa;
+        this.mao = mao;
     }
 
     static void abrir(BlockPos mesa) {
-        Minecraft.getInstance().setScreen(new EscritaTela(mesa));
+        Minecraft.getInstance().setScreen(new EscritaTela(mesa, -1));
         som(SoundEvents.BOOK_PAGE_TURN, 0.9F);
+    }
+
+    static void abrirPortatil(InteractionHand mao) {
+        Minecraft.getInstance().setScreen(new EscritaTela(BlockPos.ZERO, mao == InteractionHand.MAIN_HAND ? 0 : 1));
+        som(SoundEvents.BOOK_PAGE_TURN, 1.2F);
+    }
+
+    private boolean portatil() {
+        return mao >= 0;
     }
 
     static void resposta(String motivo) {
@@ -207,7 +223,7 @@ public class EscritaTela extends Screen {
         passo = 0;
         erro = "";
         som(SoundEvents.BOOK_PUT, 1.1F);
-        PacketDistributor.sendToServer(new CartaPayloads.Enviar(mesa, texto.toString()));
+        PacketDistributor.sendToServer(new CartaPayloads.Enviar(mao, mesa, texto.toString()));
     }
 
     // ------------------------------------------------------------------ tempo
@@ -236,11 +252,19 @@ public class EscritaTela extends Screen {
 
     private void animar() {
         if (passo == (int) FOLHA_SAI) som(SoundEvents.BOOK_PAGE_TURN, 0.75F);
-        if (passo == (int) DOBRA_FIM) som(SoundEvents.ILLUSIONER_CAST_SPELL, 1.5F);
+        if (passo == (int) DOBRA_FIM) {
+            if (portatil()) {
+                som(SoundEvents.FLINTANDSTEEL_USE, 1.0F);
+                som(SoundEvents.FIRE_AMBIENT, 1.3F);
+            } else {
+                som(SoundEvents.ILLUSIONER_CAST_SPELL, 1.5F);
+            }
+        }
         if (passo == (int) VOO_FIM) {
-            som(SoundEvents.PLAYER_LEVELUP, 1.5F);
+            if (portatil()) som(SoundEvents.FIRE_EXTINGUISH, 1.6F);
+            else som(SoundEvents.PLAYER_LEVELUP, 1.5F);
             som(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F);
-            for (int i = 0; i < 70; i++) {
+            for (int i = 0; i < 70 && !portatil(); i++) {
                 double a = Math.random() * Math.PI * 2;
                 double v = 1.0 + Math.random() * 4.0;
                 faisca(width / 2.0F, livroY() + 20, (float) (Math.cos(a) * v), (float) (Math.sin(a) * v * 0.7),
@@ -254,7 +278,9 @@ public class EscritaTela extends Screen {
                         Pergaminho.linhaY(livroY(), linha) + 4, 0, 0.3F, 14);
             }
         }
-        if (passo > DOBRA_FIM && passo < VOO_FIM) {   // rastro da carta subindo
+        if (portatil()) {
+            if (passo > DOBRA_FIM && passo < VOO_FIM) brasas();
+        } else if (passo > DOBRA_FIM && passo < VOO_FIM) {   // rastro da carta subindo
             float[] p = voo(passo);
             for (int i = 0; i < 4; i++) {
                 faisca(p[0] + (float) (Math.random() - 0.5) * 40 * p[2], p[1] + 14 * p[2],
@@ -264,15 +290,68 @@ public class EscritaTela extends Screen {
     }
 
     private void faisca(float x, float y, float vx, float vy, int vida) {
+        faisca(x, y, vx, vy, vida, CORES_MAGIA);
+    }
+
+    private void faisca(float x, float y, float vx, float vy, int vida, int[] cores) {
         Faisca f = new Faisca();
         f.x = x;
         f.y = y;
         f.vx = vx;
         f.vy = vy;
         f.vida = vida;
-        int[] cores = {0xFFE39A, 0xFFC94A, 0xFFF6D8, 0xC9A2FF};
         f.cor = cores[(int) (Math.random() * cores.length)];
         faiscas.add(f);
+    }
+
+    // ------------------------------------------------------------------ a carta portatil queimando
+
+    /** Quanto da carta ja queimou no tempo t (0 a 1), de baixo para cima. */
+    private static float queimado(float t) {
+        return Mth.clamp((t - DOBRA_FIM - 4.0F) / (VOO_FIM - DOBRA_FIM - 6.0F), 0.0F, 1.0F);
+    }
+
+    /** Altura da parte que ainda nao queimou na coluna i (0 a 71): a beirada e irregular e ondula. */
+    private static int restante(int i, float t) {
+        float onda = Mth.sin(i * 0.23F + 1.3F) * 4.0F + Mth.sin(i * 0.71F + t * 0.35F) * 2.2F + Mth.sin(i * 1.9F) * 1.3F;
+        // o fogo comeca pelo canto direito
+        return (int) Mth.clamp(66.0F - queimado(t) * 84.0F - i * 0.16F + onda, 0.0F, 48.0F);
+    }
+
+    private float cartaY(float t) {
+        return livroY() + 86.0F - 10.0F * queimado(t);
+    }
+
+    private void brasas() {
+        for (int k = 0; k < 7; k++) {
+            int i = (int) (Math.random() * 72);
+            int alto = restante(i, passo);
+            if (alto <= 0 || alto >= 48) continue;
+            faisca(width / 2.0F - 36 + i, cartaY(passo) - 24 + alto, (float) (Math.random() - 0.5) * 0.9F,
+                    -0.6F - (float) Math.random() * 1.2F, 12 + (int) (Math.random() * 14), CORES_BRASA);
+        }
+    }
+
+    private void desenharQueima(GuiGraphics g, float t) {
+        PoseStack pose = g.pose();
+        pose.pushPose();
+        pose.translate(width / 2.0F, cartaY(t), 200.0F);
+        pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin((t - DOBRA_FIM) * 0.16F) * 2.5F));
+        for (int i = 0; i < 72; i++) {
+            int alto = restante(i, t);
+            if (alto <= 0) continue;
+            int x = i - 36;
+            g.blit(Pergaminho.ARTE, x, -24, 304.0F + i, 40.0F, 1, alto, Pergaminho.ARTE_L, Pergaminho.ARTE_A);
+            if (alto >= 48) continue;
+            // papel escurecendo, carvao, brasa e a ponta da chama
+            int base = -24 + alto;
+            g.fill(x, base - Math.min(7, alto), x + 1, base, 0x50321405);
+            g.fill(x, base - Math.min(3, alto), x + 1, base, 0xC01E0D05);
+            g.fill(x, base - 1, x + 1, base, 0xFFFF7A1E);
+            int chama = 2 + (int) (2.5F + 2.5F * Mth.sin(i * 0.9F + t * 1.7F));
+            g.fillGradient(x, base - chama, x + 1, base, 0x00FFD24A, 0xB0FFB52E);
+        }
+        pose.popPose();
     }
 
     /** {x, y, escala} da carta lacrada no voo, para o tempo t. */
@@ -413,7 +492,9 @@ public class EscritaTela extends Screen {
             pose.popPose();
         }
         // 3) lacrada, ela sobe
-        if (t >= DOBRA_FIM && t < VOO_FIM) {
+        if (portatil() && t >= DOBRA_FIM && t < VOO_FIM) {
+            desenharQueima(g, t);
+        } else if (t >= DOBRA_FIM && t < VOO_FIM) {
             float[] p = voo(t);
             float carimbo = Mth.clamp((t - DOBRA_FIM) / 5.0F, 0.0F, 1.0F);
             float escala = p[2] * (1.0F + (1.0F - carimbo) * 0.25F);

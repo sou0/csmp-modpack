@@ -323,7 +323,7 @@ public final class EstatuaCliente {
             int fase = Math.max(0, Math.min(15, e.fase()));
             VertexConsumer cor = buffers.getBuffer(RenderType.entityCutoutNoCullZOffset(textura("", fase)));
             this.getParentModel().renderToBuffer(pilha, cor, luz, OverlayTexture.NO_OVERLAY);
-            VertexConsumer brilho = buffers.getBuffer(RenderType.eyes(textura("brilho_", fase)));
+            VertexConsumer brilho = buffers.getBuffer(br.csmp.core.arauto.Brilho.de(textura("brilho_", fase)));
             this.getParentModel().renderToBuffer(pilha, brilho, 0xF000F0, OverlayTexture.NO_OVERLAY);
         }
 

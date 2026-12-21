@@ -14,6 +14,8 @@ final class NivelSculk extends SavedData {
     private static final String NOME = "csmp_sculk_nivel";
     private static final double SEM_VALOR = -1.0D;
     private double nivel = SEM_VALOR;
+    /** As cavernas estao tomadas (caos chegou a 100% e ainda nao caiu para 90%)? */
+    private boolean cavernas;
 
     private static final SavedData.Factory<NivelSculk> FABRICA =
             new SavedData.Factory<>(NivelSculk::new, NivelSculk::carregar, null);
@@ -21,12 +23,14 @@ final class NivelSculk extends SavedData {
     private static NivelSculk carregar(CompoundTag tag, HolderLookup.Provider registros) {
         NivelSculk dados = new NivelSculk();
         dados.nivel = tag.getDouble("Nivel");
+        dados.cavernas = tag.getBoolean("Cavernas");
         return dados;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registros) {
         tag.putDouble("Nivel", Math.max(0.0D, this.nivel));
+        tag.putBoolean("Cavernas", this.cavernas);
         return tag;
     }
 
@@ -54,6 +58,16 @@ final class NivelSculk extends SavedData {
             dados.setDirty();
         }
         return depois;
+    }
+
+    static boolean cavernas(MinecraftServer servidor) {
+        return de(servidor).cavernas;
+    }
+
+    static void cavernas(MinecraftServer servidor, boolean tomadas) {
+        NivelSculk dados = de(servidor);
+        dados.cavernas = tomadas;
+        dados.setDirty();
     }
 
     static void zerar(MinecraftServer servidor) {

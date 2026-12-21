@@ -51,6 +51,11 @@ public final class BasesDeRadio extends SavedData {
         return new ArrayList<>(bases.values());
     }
 
+    /** Quantas bases operam nesta frequencia. */
+    public int quantasNa(int freq) {
+        return (int) bases.values().stream().filter(b -> b.freq() == freq).count();
+    }
+
     public int freqEm(ResourceKey<Level> dimensao, BlockPos pos) {
         Base b = bases.get(chave(dimensao, pos));
         return b == null ? Frequencia.PADRAO : b.freq();

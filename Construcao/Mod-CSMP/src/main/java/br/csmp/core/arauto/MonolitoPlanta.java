@@ -9,6 +9,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -21,14 +22,14 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * O desenho de um Monolito, bloco a bloco. Tudo e calculado (nada de arquivo de estrutura), a partir de uma semente:
  * cada Monolito sai com o mesmo esqueleto, mas com o desgaste, o sculk, as costelas e as trilhas diferentes.
  * <pre>
- *   - um estrado redondo de ardosia em tres degraus, com um anel de runas (ardosia cinzelada) e um altar no meio,
+ *   - um estrado redondo de ardosia em degraus, com um anel de runas (ardosia cinzelada e sculk) e um altar no meio,
  *     com o catalisador de sculk no centro;
- *   - um arco ogival enorme (~21 blocos) de tijolos de ardosia, faixas polidas, base cinzelada com ardosia reforcada,
- *     coberto de sculk que escorre do alto;
- *   - costelas de osso que saem do arco e descem ate o chao, na frente e atras, como uma caixa toracica em volta do
- *     altar (uma delas quebrada);
+ *   - um arco ogival enorme moldado em camadas: duas molduras polidas saltadas e, entre elas, um canal de sculk que
+ *     corre de um pe ao outro. As bordas da curva sao acertadas com meias lajes;
+ *   - contrafortes em degraus, com pinaculos e lanternas das almas; no alto, uma agulha e dois chifres de osso em meia-lua;
+ *   - costelas de osso finas, em foice, com a base enterrada no sculk, em volta do altar (uma delas quebrada);
  *   - correntes descendo do alto do arco ate em cima do Nucleo;
- *   - postes com lanternas das almas no anel de fora;
+ *   - postes com lanternas das almas dos dois lados do caminho;
  *   - trilhas de veias de sculk saindo do Monolito pelo chao, as pistas para quem procura.
  * </pre>
  * Coordenadas locais: x atravessa o arco, z e o caminho que passa por baixo dele (z+ e para onde o admin olhava),
@@ -36,11 +37,13 @@ import net.minecraft.world.level.levelgen.Heightmap;
  */
 final class MonolitoPlanta {
     static final double NUCLEO_Y = 6.6D;
-    private static final int RAIO = 10;
+    private static final int RAIO = 11;
     private static final double VAO = 7.0D;      // os pilares ficam em x = -7 e +7
     private static final double NASCENTE = 8.0D; // altura em que o pilar vira arco
     private static final double RAIO_ARCO = 14.0D;
     private static final double TOPO = NASCENTE + Math.sqrt(RAIO_ARCO * RAIO_ARCO - VAO * VAO); // ~20,1
+    private static final int PICO = (int) TOPO;
+    private static final int ALTO = PICO + 11;   // ponta dos chifres
 
     private final ServerLevel mundo;
     private final BlockPos centro;
@@ -125,6 +128,7 @@ final class MonolitoPlanta {
         arco();
         costelas();
         correntes();
+        coroa();
         postes();
         veias();
         trilhas();
@@ -133,7 +137,7 @@ final class MonolitoPlanta {
 
     /** Abre espaco: tudo que nao e ar dentro do cilindro vira ar (arvores, grama alta, terreno). */
     private void limpar() {
-        for (int ly = 1; ly <= 24; ly++) {
+        for (int ly = 1; ly <= ALTO; ly++) {
             for (int lx = -RAIO - 1; lx <= RAIO + 1; lx++) {
                 for (int lz = -RAIO - 1; lz <= RAIO + 1; lz++) {
                     double r = Math.sqrt(lx * lx + lz * lz);
@@ -164,58 +168,78 @@ final class MonolitoPlanta {
         }
     }
 
-    private BlockState pisoDesgastado(int lx, int ly, int lz) {
-        double n = ruido(lx, ly, lz, 2.5D) + (rnd.nextDouble() - 0.5D) * 0.25D;
-        if (n < 0.33D) {
-            return Blocks.CRACKED_DEEPSLATE_TILES.defaultBlockState();
-        } else if (n < 0.7D) {
-            return Blocks.DEEPSLATE_TILES.defaultBlockState();
+    // atalhos dos blocos que se repetem
+    private static final BlockState POLIDA = Blocks.POLISHED_DEEPSLATE.defaultBlockState();
+    private static final BlockState CINZELADA = Blocks.CHISELED_DEEPSLATE.defaultBlockState();
+    private static final BlockState TIJOLO = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
+    private static final BlockState LADRILHO = Blocks.DEEPSLATE_TILES.defaultBlockState();
+    private static final BlockState SCULK = Blocks.SCULK.defaultBlockState();
+    private static final BlockState MURETA = Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState();
+    private static final BlockState LANTERNA = Blocks.SOUL_LANTERN.defaultBlockState();
+    private static final BlockState LAJE_POLIDA = Blocks.POLISHED_DEEPSLATE_SLAB.defaultBlockState();
+
+    private void porSeLivre(int lx, int ly, int lz, BlockState b) {
+        if (!tem(lx, ly, lz)) {
+            por(lx, ly, lz, b);
         }
-        return Blocks.POLISHED_DEEPSLATE.defaultBlockState();
     }
 
-    /** Quanto sculk ha aqui: muito perto do altar e no pe do arco, pouco longe. */
+    private BlockState pisoDesgastado(int lx, int ly, int lz) {
+        double n = ruido(lx, ly, lz, 2.5D) + (rnd.nextDouble() - 0.5D) * 0.2D;
+        if (n < 0.27D) {
+            return Blocks.CRACKED_DEEPSLATE_TILES.defaultBlockState();
+        }
+        return n < 0.75D ? LADRILHO : POLIDA;
+    }
+
+    private BlockState tijolo(int lx, int ly, int lz) {
+        double n = ruido(lx, ly, lz, 2.2D);
+        if (n < 0.24D) {
+            return Blocks.CRACKED_DEEPSLATE_BRICKS.defaultBlockState();
+        }
+        return n > 0.8D ? LADRILHO : TIJOLO;
+    }
+
     private boolean sculk(int lx, int ly, int lz, double base) {
-        return ruido(lx + 100, ly, lz, 3.0D) * 0.7D + base > 0.78D;
+        return ruido(lx + 100, ly, lz, 3.0D) * 0.7D + base > 0.75D;
     }
 
     private void estrado() {
-        for (int lx = -RAIO; lx <= RAIO; lx++) {
-            for (int lz = -RAIO; lz <= RAIO; lz++) {
+        for (int lx = -RAIO - 1; lx <= RAIO + 1; lx++) {
+            for (int lz = -RAIO - 1; lz <= RAIO + 1; lz++) {
                 double r = Math.sqrt(lx * lx + lz * lz);
                 double ang = Math.atan2(lz, lx);
-                // degrau 0: o chao inteiro, com borda polida e o anel de runas
+                // degrau 0: o chao, com meia laje na beirada, o anel de runas e oito raios polidos
                 if (r <= RAIO + 0.5D) {
                     BlockState b;
-                    if (r > RAIO - 0.5D) {
-                        b = Blocks.POLISHED_DEEPSLATE.defaultBlockState();
-                    } else if (r > 8.0D && r <= 9.0D) {
-                        int setor = (int) Math.floor((ang + Math.PI) / (Math.PI * 2) * 32);
-                        b = (setor % 2 == 0) ? Blocks.CHISELED_DEEPSLATE.defaultBlockState()
-                                : Blocks.POLISHED_DEEPSLATE.defaultBlockState();
+                    if (r > 10.5D) {
+                        b = LAJE_POLIDA;
+                    } else if (r > 9.5D) {
+                        b = POLIDA;
+                    } else if (r > 7.5D && r <= 8.5D) {
+                        b = (int) Math.floor((ang + Math.PI) / (Math.PI * 2) * 48) % 4 == 0 ? SCULK : CINZELADA;
+                    } else if (r > 5.0D && Math.abs(Math.sin(ang * 4)) * r < 0.75D) {
+                        b = POLIDA;
                     } else {
                         b = pisoDesgastado(lx, 0, lz);
                     }
-                    if (r <= 8.0D && sculk(lx, 0, lz, (1.0D - r / 9.0D) * 0.55D)) {
-                        b = Blocks.SCULK.defaultBlockState();
+                    if (r <= 7.5D && sculk(lx, 0, lz, (1.0D - r / 9.0D) * 0.5D)) {
+                        b = SCULK;
                     }
                     por(lx, 0, lz, b);
                 }
                 // degrau 1
                 if (r <= 6.5D) {
-                    BlockState b = r > 5.5D
-                            ? Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM)
-                            : (r > 4.6D && r <= 5.5D ? Blocks.DEEPSLATE_BRICKS.defaultBlockState() : pisoDesgastado(lx, 1, lz));
-                    if (r <= 5.5D && sculk(lx, 1, lz, (1.0D - r / 7.0D) * 0.6D)) {
-                        b = Blocks.SCULK.defaultBlockState();
+                    BlockState b = r > 5.5D ? Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState()
+                            : (r > 4.5D ? POLIDA : pisoDesgastado(lx, 1, lz));
+                    if (r <= 4.5D && sculk(lx, 1, lz, (1.0D - r / 7.0D) * 0.55D)) {
+                        b = SCULK;
                     }
                     por(lx, 1, lz, b);
                 }
                 // degrau 2: o altar
                 if (r <= 3.5D) {
-                    BlockState b = r > 2.5D
-                            ? Blocks.POLISHED_DEEPSLATE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM)
-                            : (r > 1.5D ? Blocks.CHISELED_DEEPSLATE.defaultBlockState() : Blocks.SCULK.defaultBlockState());
+                    BlockState b = r > 2.5D ? LAJE_POLIDA : (r > 1.5D ? CINZELADA : SCULK);
                     if (lx == 0 && lz == 0) {
                         b = Blocks.SCULK_CATALYST.defaultBlockState();
                     }
@@ -225,142 +249,187 @@ final class MonolitoPlanta {
         }
     }
 
-    /** Distancia de (x, y) ate a linha central do arco, e quanto do arco ja subiu (0 no pe, 1 no topo). */
-    private static double[] distanciaArco(double x, double y) {
-        double ax = Math.abs(x);
-        double melhor;
-        double s;
-        // pilar reto
-        double dy = y < 1 ? 1 - y : (y > NASCENTE ? y - NASCENTE : 0);
-        melhor = Math.sqrt((ax - VAO) * (ax - VAO) + dy * dy);
-        s = Mth.clamp((y - 1) / (TOPO - 1), 0, 1);
-        // arco: centro no pe do outro lado
-        double cx = -VAO; // para o lado x>0 (ax), o centro fica em -VAO
-        double vx = ax - cx, vy = y - NASCENTE;
-        double ang = Math.atan2(vy, vx);
-        double angTopo = Math.atan2(TOPO - NASCENTE, VAO - cx - VAO);
-        if (ang >= 0 && ang <= angTopo) {
-            double d = Math.abs(Math.sqrt(vx * vx + vy * vy) - RAIO_ARCO);
-            if (d < melhor) {
-                melhor = d;
-            }
-        } else if (ang > angTopo) {
-            double tx = 0, ty = TOPO;
-            double d = Math.sqrt((ax - tx) * (ax - tx) + (y - ty) * (y - ty));
-            melhor = Math.min(melhor, d);
-        }
-        return new double[] {melhor, s};
+    // ------------------------------------------------------------------ o arco
+
+    private interface Material {
+        BlockState em(int lx, int ly, int lz);
     }
 
-    private void arco() {
-        double topoFaixa = TOPO;
-        for (int lx = -12; lx <= 12; lx++) {
-            for (int ly = 1; ly <= (int) TOPO + 3; ly++) {
-                double[] da = distanciaArco(lx, ly);
-                double d = da[0], s = da[1];
-                double espessura = Mth.lerp(s, 1.75D, 1.05D) + (ruido(lx, ly, 0, 4) - 0.5D) * 0.35D;
-                double profundidade = Mth.lerp(s, 1.6D, 1.0D);
-                boolean pe = ly <= 2;
-                if (pe) {
-                    espessura += 1.0D;
-                    profundidade += 1.0D;
-                }
-                if (d > espessura) {
-                    continue;
-                }
-                int pz = (int) Math.floor(profundidade + 0.5D);
-                for (int lz = -pz; lz <= pz; lz++) {
-                    BlockState b;
-                    boolean casca = d > espessura - 1.0D || Math.abs(lz) == pz;
-                    double n = ruido(lx, ly, lz, 2.0D);
-                    if (pe) {
-                        b = (Math.abs(lz) == pz && (Math.abs(lx) == 9 || Math.abs(lx) == 5))
-                                ? Blocks.REINFORCED_DEEPSLATE.defaultBlockState()
-                                : Blocks.CHISELED_DEEPSLATE.defaultBlockState();
-                        if (ly == 2 && d > espessura - 1.0D && Math.abs(lz) < pz) {
-                            b = Blocks.POLISHED_DEEPSLATE.defaultBlockState();
-                        }
-                    } else if (ly % 4 == 3 && Math.abs(lx) >= 5) {
-                        b = Blocks.POLISHED_DEEPSLATE.defaultBlockState(); // faixas no pilar
-                    } else if (Math.abs(ly - NASCENTE) < 0.6D && Math.abs(lx) >= 5) {
-                        b = Blocks.CHISELED_DEEPSLATE.defaultBlockState();
-                    } else if (n < 0.3D) {
-                        b = Blocks.CRACKED_DEEPSLATE_BRICKS.defaultBlockState();
-                    } else if (n > 0.82D) {
-                        b = Blocks.DEEPSLATE_TILES.defaultBlockState();
-                    } else {
-                        b = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
-                    }
-                    // pedra-chave no topo
-                    if (ly >= (int) topoFaixa - 1 && Math.abs(lx) <= 1) {
-                        b = (lx == 0 && lz == 0) ? Blocks.SCULK_CATALYST.defaultBlockState()
-                                : Blocks.CHISELED_DEEPSLATE.defaultBlockState();
-                    }
-                    // o sculk: sobe do pe e escorre do topo
-                    if (casca && b.getBlock() != Blocks.SCULK_CATALYST && b.getBlock() != Blocks.REINFORCED_DEEPSLATE) {
-                        double escorre = Math.max(0, 1.0D - Math.abs(lx) / 6.0D) * (ly / TOPO) * 0.55D;
-                        double sobe = Math.max(0, 1.0D - ly / 9.0D) * 0.45D;
-                        double faixa = ruido(lx * 3.0D, ly * 0.35D, lz, 1.5D) > 0.72D ? 0.25D : 0.0D;
-                        if (ruido(lx, ly + 50, lz, 2.2D) * 0.6D + escorre + sobe + faixa > 0.74D) {
-                            b = Blocks.SCULK.defaultBlockState();
-                        }
-                    }
-                    por(lx, ly, lz, b);
-                }
-            }
-        }
+    /** Distancia de (x, y) ate a linha do arco: positiva para fora dele, negativa para dentro do vao. */
+    private static double distanciaArco(double x, double y) {
+        double ax = Math.abs(x);
+        return y <= NASCENTE ? ax - VAO : Math.hypot(ax + VAO, y - NASCENTE) - RAIO_ARCO;
+    }
+
+    /** A versao em meia laje de um bloco, para a borda da curva nao ficar em degraus inteiros. */
+    private static BlockState meia(BlockState b, boolean embaixo) {
+        Block laje = b.is(Blocks.DEEPSLATE_BRICKS) || b.is(Blocks.CRACKED_DEEPSLATE_BRICKS) ? Blocks.DEEPSLATE_BRICK_SLAB
+                : b.is(Blocks.POLISHED_DEEPSLATE) || b.is(Blocks.CHISELED_DEEPSLATE) ? Blocks.POLISHED_DEEPSLATE_SLAB
+                : Blocks.DEEPSLATE_TILE_SLAB;
+        return laje.defaultBlockState().setValue(SlabBlock.TYPE, embaixo ? SlabType.BOTTOM : SlabType.TOP);
     }
 
     /**
-     * Costelas de osso: nascem do chao em volta do estrado e sobem curvando para dentro, como as costelas de um bicho
-     * enorme enterrado, com as pontas viradas para o Nucleo. Ficam fora do caminho (frente e tras) e dos pilares.
+     * Uma fatia do arco em {@code lz}: tudo entre as distancias {@code de} e {@code ate} da linha central (no pe; as
+     * folgas {@code deTopo} e {@code ateTopo} sao somadas aos poucos ate o topo, para ele afinar).
      */
-    private void costelas() {
-        double[] angulos = {32, 58, 122, 148, 212, 238, 302, 328};
-        int quebrada = rnd.nextInt(angulos.length);
-        for (int i = 0; i < angulos.length; i++) {
-            double a = Math.toRadians(angulos[i] + (rnd.nextDouble() - 0.5D) * 6.0D);
-            double cx = Math.cos(a), cz = Math.sin(a);
-            double alto = 11.0D + rnd.nextDouble() * 2.5D;
-            double x0 = cx * 10.2D, z0 = cz * 10.2D;
-            double x1 = cx * 12.0D, z1 = cz * 12.0D;
-            double x2 = cx * 6.8D, z2 = cz * 6.8D;
-            curva(x0, 0.5D, z0, x1, alto * 0.75D, z1, x2, alto, z2, i == quebrada);
+    private void camada(int lz, double de, double deTopo, double ate, double ateTopo, Material material) {
+        for (int lx = -13; lx <= 13; lx++) {
+            for (int ly = 1; ly <= PICO + 3; ly++) {
+                double k = (ly - 1) / TOPO;
+                double a = de + deTopo * k, b = ate + ateTopo * k;
+                double d1 = distanciaArco(lx, ly - 0.25D), d2 = distanciaArco(lx, ly + 0.25D);
+                boolean embaixo = d1 >= a && d1 <= b, emCima = d2 >= a && d2 <= b;
+                if (!embaixo && !emCima) {
+                    continue;
+                }
+                BlockState m = material.em(lx, ly, lz);
+                por(lx, ly, lz, embaixo && emCima || ly <= NASCENTE ? m : meia(m, embaixo));
+            }
         }
     }
 
-    private static double xDoArco(double y) {
-        if (y <= NASCENTE) {
-            return VAO;
+    private void arco() {
+        Material canal = (x, y, z) -> ruido(x, y + 40, z, 2.4D) < 0.3D ? LADRILHO : SCULK;
+        Material moldura = (x, y, z) -> y <= NASCENTE && y % 4 == 0 ? CINZELADA : POLIDA;
+        for (int lz = -1; lz <= 1; lz++) {
+            camada(lz, -1.45D, 0.35D, 1.75D, -0.35D, lz == 0 ? this::tijolo : canal);
         }
-        double vy = y - NASCENTE;
-        return Math.sqrt(Math.max(0, RAIO_ARCO * RAIO_ARCO - vy * vy)) - VAO;
+        for (int lz = -2; lz <= 2; lz += 4) {
+            camada(lz, 0.75D, -0.1D, 1.95D, -0.35D, moldura);
+            camada(lz, -1.6D, 0.4D, -0.65D, 0.1D, moldura);
+        }
+        for (int lado = -1; lado <= 1; lado += 2) {
+            pe(lado);
+            contraforte(lado);
+        }
+    }
+
+    /** A base alargada do pilar. */
+    private void pe(int lado) {
+        for (int i = -3; i <= 3; i++) {
+            for (int lz = -3; lz <= 3; lz++) {
+                int ai = Math.abs(i), az = Math.abs(lz);
+                int lx = lado * 7 + i;
+                por(lx, 1, lz, ai == 3 && az == 3 ? Blocks.REINFORCED_DEEPSLATE.defaultBlockState() : POLIDA);
+                if (ai <= 2 && !(az == 3 && ai == 2)) {
+                    por(lx, 2, lz, CINZELADA);
+                }
+                if (ai == 2 && az == 2) {
+                    por(lx, 3, lz, POLIDA);
+                }
+            }
+        }
+    }
+
+    /** Sobe por fora do pilar e recua em degraus; na ponta, um pinaculo com lanterna. */
+    private void contraforte(int lado) {
+        for (int ly = 1; ly <= 12; ly++) {
+            int ate = ly <= 5 ? 11 : ly <= 10 ? 10 : 9;
+            for (int x = 9; x <= ate; x++) {
+                for (int lz = -1; lz <= 1; lz++) {
+                    porSeLivre(lado * x, ly, lz, ly % 5 == 0 ? POLIDA : tijolo(lado * x, ly, lz));
+                }
+            }
+        }
+        for (int lz = -1; lz <= 1; lz++) {
+            por(lado * 11, 6, lz, LAJE_POLIDA);
+            porSeLivre(lado * 10, 11, lz, LAJE_POLIDA);
+        }
+        pilha(lado * 11, 6, 0, CINZELADA, MURETA, MURETA, LANTERNA);
+    }
+
+    private void pilha(int lx, int ly, int lz, BlockState... blocosDaPilha) {
+        for (BlockState b : blocosDaPilha) {
+            por(lx, ly++, lz, b);
+        }
+    }
+
+    /** A pedra-chave, a agulha e os dois chifres em meia-lua, que abrem para fora e fecham em cima. */
+    private void coroa() {
+        for (int ly = PICO - 1; ly <= PICO + 2; ly++) {
+            for (int lx = -1; lx <= 1; lx++) {
+                for (int lz = -2; lz <= 2; lz++) {
+                    if (ly == PICO + 2 && (lx != 0 || Math.abs(lz) > 1)) {
+                        continue;
+                    }
+                    por(lx, ly, lz, lx == 0 && Math.abs(lz) == 2 && ly == PICO ? Blocks.SCULK_CATALYST.defaultBlockState()
+                            : lx == 0 || ly == PICO + 1 ? CINZELADA : POLIDA);
+                }
+            }
+        }
+        pilha(0, PICO + 3, 0, CINZELADA, MURETA, MURETA, LANTERNA);
+        for (int lado = -1; lado <= 1; lado += 2) {
+            for (int k = 0; k <= 120; k++) {
+                double t = k / 120.0D;
+                double a = Math.toRadians(-112 + 168 * t);
+                double x = lado * (5.2D + 6.0D * Math.cos(a)), y = PICO + 4.6D + 6.0D * Math.sin(a);
+                double dentro = -lado * 0.7D * Math.cos(a);
+                BlockState osso = osso(Math.sin(a), Math.cos(a), 0);
+                chifre(x, y, 0, osso);
+                if (t < 0.62D) {
+                    chifre(x + dentro, y, 0, osso);
+                }
+                if (t < 0.38D) {
+                    chifre(x, y, 1, osso);
+                    chifre(x, y, -1, osso);
+                }
+            }
+        }
+    }
+
+    private void chifre(double x, double y, int lz, BlockState osso) {
+        porSeLivre((int) Math.floor(x + 0.5D), (int) Math.floor(y + 0.5D), lz, osso);
+    }
+
+    private BlockState osso(double dx, double dy, double dz) {
+        return Blocks.BONE_BLOCK.defaultBlockState().setValue(RotatedPillarBlock.AXIS, eixo(dx, dy, dz));
+    }
+
+    // ------------------------------------------------------------------ costelas, correntes e postes
+
+    /**
+     * Costelas de osso em foice: nascem do sculk em volta do estrado, abrem e voltam para dentro, com as pontas viradas
+     * para o Nucleo. Ficam fora do caminho (frente e tras) e dos pilares.
+     */
+    private void costelas() {
+        double[] angulos = {36, 62, 118, 144, 216, 242, 298, 324};
+        int quebrada = rnd.nextInt(angulos.length);
+        for (int i = 0; i < angulos.length; i++) {
+            double a = Math.toRadians(angulos[i] + (rnd.nextDouble() - 0.5D) * 4.0D);
+            double cx = Math.cos(a), cz = Math.sin(a);
+            boolean maior = Math.abs(cz) > 0.75D; // as quatro perto do caminho sao mais altas
+            double alto = (maior ? 13.5D : 11.0D) + rnd.nextDouble();
+            double ponta = maior ? 4.6D : 6.2D;
+            curva(cx * 9.6D, 0.6D, cz * 9.6D, cx * 14.2D, alto * 0.62D, cz * 14.2D, cx * ponta, alto, cz * ponta, i == quebrada);
+            int bx = (int) Math.round(cx * 9.6D), bz = (int) Math.round(cz * 9.6D);
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (Math.abs(dx) + Math.abs(dz) <= 1) {
+                        porSeLivre(bx + dx, 1, bz + dz, rnd.nextFloat() < 0.6F ? SCULK : LAJE_POLIDA);
+                    }
+                }
+            }
+        }
     }
 
     private void curva(double x0, double y0, double z0, double x1, double y1, double z1, double x2, double y2, double z2,
                        boolean quebrada) {
         int passos = 90;
-        double fim = quebrada ? 0.55D : 1.0D;
+        double fim = quebrada ? 0.5D : 1.0D;
         for (int k = 0; k <= passos; k++) {
             double t = k / (double) passos * fim;
             double a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
             double x = a * x0 + b * x1 + c * x2, y = a * y0 + b * y1 + c * y2, z = a * z0 + b * z1 + c * z2;
-            double tx = 2 * (1 - t) * (x1 - x0) + 2 * t * (x2 - x1);
-            double ty = 2 * (1 - t) * (y1 - y0) + 2 * t * (y2 - y1);
-            double tz = 2 * (1 - t) * (z1 - z0) + 2 * t * (z2 - z1);
-            BlockState osso = Blocks.BONE_BLOCK.defaultBlockState().setValue(RotatedPillarBlock.AXIS, eixo(tx, ty, tz));
-            double grossura = Mth.lerp(t / fim, 1.0D, 0.4D);
-            for (int ox = -1; ox <= 1; ox++) {
-                for (int oy = -1; oy <= 1; oy++) {
-                    for (int oz = -1; oz <= 1; oz++) {
-                        double px = x + ox * 0.5D, py = y + oy * 0.5D, pz = z + oz * 0.5D;
-                        if (ox * ox + oy * oy + oz * oz <= (grossura > 0.75D ? 1 : 0)) {
-                            int bx = (int) Math.floor(px + 0.5D), by = (int) Math.floor(py + 0.5D), bz = (int) Math.floor(pz + 0.5D);
-                            if (by >= 1 && !tem(bx, by, bz)) {
-                                por(bx, by, bz, osso);
-                            }
-                        }
-                    }
+            BlockState osso = osso(2 * (1 - t) * (x1 - x0) + 2 * t * (x2 - x1), 2 * (1 - t) * (y1 - y0) + 2 * t * (y2 - y1),
+                    2 * (1 - t) * (z1 - z0) + 2 * t * (z2 - z1));
+            boolean grossa = t / fim < 0.16D; // so a base tem mais de um bloco
+            for (Direction d : Direction.values()) {
+                double f = grossa ? 0.5D : 0.0D;
+                int bx = (int) Math.floor(x + d.getStepX() * f + 0.5D), by = (int) Math.floor(y + d.getStepY() * f + 0.5D);
+                int bz = (int) Math.floor(z + d.getStepZ() * f + 0.5D);
+                if (by >= 1) {
+                    porSeLivre(bx, by, bz, osso);
                 }
             }
         }
@@ -368,46 +437,27 @@ final class MonolitoPlanta {
             // o pedaco que caiu, deitado no chao
             int bx = (int) Math.round(x0 * 0.8D), bz = (int) Math.round(z0 * 0.8D);
             for (int i = 0; i < 3; i++) {
-                if (!tem(bx + i, 1, bz)) {
-                    por(bx + i, 1, bz, Blocks.BONE_BLOCK.defaultBlockState().setValue(RotatedPillarBlock.AXIS, eixo(1, 0, 0)));
-                }
+                porSeLivre(bx + i, 1, bz, osso(1, 0, 0));
             }
         }
     }
 
     /** Correntes do alto do arco ate em cima do Nucleo. */
     private void correntes() {
-        int topo = (int) TOPO - 2;
-        for (int ly = topo; ly >= (int) NUCLEO_Y + 2; ly--) {
-            if (!tem(0, ly, 0)) {
-                por(0, ly, 0, Blocks.CHAIN.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y));
-            }
-        }
-        for (int lado = -1; lado <= 1; lado += 2) {
-            for (int ly = topo - 2; ly >= (int) NUCLEO_Y + 4; ly--) {
-                if (!tem(lado * 2, ly, 0)) {
-                    por(lado * 2, ly, 0, Blocks.CHAIN.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y));
-                }
+        BlockState corrente = Blocks.CHAIN.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y);
+        for (int lx = -2; lx <= 2; lx += 2) {
+            for (int ly = (int) NUCLEO_Y + (lx == 0 ? 2 : 5); ly < PICO - 1; ly++) {
+                porSeLivre(lx, ly, 0, corrente);
             }
         }
     }
 
-    /** Postes com lanternas das almas no anel de fora, longe dos pilares e do caminho. */
+    /** Quatro postes com lanternas das almas, dos dois lados do caminho. */
     private void postes() {
-        for (int k = 0; k < 8; k++) {
-            double ang = Math.PI / 8 + k * Math.PI / 4;
-            int lx = (int) Math.round(Math.cos(ang) * 9.4D);
-            int lz = (int) Math.round(Math.sin(ang) * 9.4D);
-            if (tem(lx, 1, lz)) {
-                continue;
+        for (int lx = -3; lx <= 3; lx += 6) {
+            for (int lz = -9; lz <= 9; lz += 18) {
+                pilha(lx, 1, lz, CINZELADA, MURETA, MURETA, LANTERNA);
             }
-            boolean caido = rnd.nextInt(5) == 0;
-            por(lx, 1, lz, Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState());
-            if (caido) {
-                continue; // um poste sem lanterna, quebrado
-            }
-            por(lx, 2, lz, Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState());
-            por(lx, 3, lz, Blocks.SOUL_LANTERN.defaultBlockState());
         }
     }
 
@@ -422,7 +472,7 @@ final class MonolitoPlanta {
         for (BlockPos s : sculks) {
             for (Direction d : Direction.values()) {
                 BlockPos v = s.relative(d);
-                if (rnd.nextFloat() > 0.45F) {
+                if (rnd.nextFloat() > 0.3F) {
                     continue;
                 }
                 BlockState ali = blocos.get(v);
@@ -434,7 +484,7 @@ final class MonolitoPlanta {
                 boolean algum = false;
                 for (Direction f : Direction.values()) {
                     BlockState vizinho = blocos.get(v.relative(f));
-                    if (vizinho != null && !vizinho.isAir() && vizinho.isSolid()) {
+                    if (vizinho != null && vizinho.isFaceSturdy(mundo, v.relative(f), f.getOpposite())) {
                         veia = veia.setValue(MultifaceBlock.getFaceProperty(f), true);
                         algum = true;
                     }

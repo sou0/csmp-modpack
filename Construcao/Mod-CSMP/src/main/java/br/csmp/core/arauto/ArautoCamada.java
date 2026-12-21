@@ -19,7 +19,7 @@ import net.minecraft.util.Mth;
 import org.joml.Vector3f;
 
 /**
- * A mutacao do Arauto por cima da skin: 1 os olhos, 2 maos e bracos, 3 veias pelo tronco e pernas, 4 o corpo todo
+ * A mutacao do Arauto por cima da skin: 1 os olhos (no lugar em que a skin de cada um os tem, {@link OlhosDoArauto}), 2 maos e bracos, 3 veias pelo tronco e pernas, 4 o corpo todo
  * de sculk e osso, com sensores saindo da cabeca. As partes que brilham pulsam como um coracao.
  */
 @net.neoforged.fml.common.EventBusSubscriber(modid = CsmpMod.ID, value = net.neoforged.api.distmarker.Dist.CLIENT)
@@ -92,8 +92,19 @@ public class ArautoCamada extends RenderLayer<AbstractClientPlayer, PlayerModel<
         }
         VertexConsumer cor = Tubo.pincel(buffers, RenderType.entityCutoutNoCullZOffset(textura(tipo, nivel, false)));
         modelo.renderToBuffer(pilha, cor, luz, OverlayTexture.NO_OVERLAY);
-        VertexConsumer brilho = Tubo.pincel(buffers, RenderType.eyes(textura(tipo, nivel, true)));
+        VertexConsumer brilho = Tubo.pincel(buffers, Brilho.de(textura(tipo, nivel, true)));
         modelo.renderToBuffer(pilha, brilho, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pulso(idade));
+        if (nivel < 4) {
+            OlhosDoArauto.Par olhos = OlhosDoArauto.de(jogador);
+            if (olhos != null) {
+                VertexConsumer c = Tubo.pincel(buffers, RenderType.entityCutoutNoCullZOffset(olhos.cor()));
+                modelo.head.render(pilha, c, luz, OverlayTexture.NO_OVERLAY);
+                modelo.hat.render(pilha, c, luz, OverlayTexture.NO_OVERLAY);
+                VertexConsumer b = Tubo.pincel(buffers, Brilho.de(olhos.brilho()));
+                modelo.head.render(pilha, b, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pulso(idade));
+                modelo.hat.render(pilha, b, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pulso(idade));
+            }
+        }
         if (escondido != null) {
             for (var parte : ps) {
                 parte.visible = false;

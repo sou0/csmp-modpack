@@ -5,7 +5,6 @@ import de.maxhenkel.voicechat.api.VoicechatConnection;
 import de.maxhenkel.voicechat.api.VoicechatServerApi;
 import de.maxhenkel.voicechat.api.audiochannel.AudioChannel;
 import de.maxhenkel.voicechat.api.audiochannel.LocationalAudioChannel;
-import de.maxhenkel.voicechat.api.audiochannel.StaticAudioChannel;
 import de.maxhenkel.voicechat.api.events.MicrophonePacketEvent;
 import de.maxhenkel.voicechat.api.opus.OpusDecoder;
 import de.maxhenkel.voicechat.api.opus.OpusEncoder;
@@ -26,8 +25,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -37,20 +34,20 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * A rede de radio por cima do Simple Voice Chat.
  * <ul>
- *   <li>Transmite quem segura um radio ligado na mao, a ate {@link #ALCANCE} blocos (no plano) de uma base da mesma
- *       frequencia.</li>
- *   <li>Recebe quem tem um radio ligado em qualquer lugar do inventario, tambem perto de uma base da frequencia. Quem
- *       esta perto de quem fala ja ouve a voz normal e nao recebe de novo.</li>
+ *   <li>Transmite quem fala a ate {@link #PERTO_DO_MICROFONE} blocos de uma base com o microfone aberto. O microfone
+ *       e aberto no painel da base e fecha sozinho quando nao ha ninguem perto dela (nem depois de reiniciar).</li>
  *   <li>Cada base da frequencia toca o que passa no alto-falante (som de posicao, ate 14 blocos).</li>
  * </ul>
  * A voz passa por um efeito de radio: faixa estreita (300 a 3000 Hz), saturacao leve, chiado e eco. Ao abrir o
  * microfone sai um chiado curto e, ao soltar, o eco termina e toca o bipe de fim de transmissao.
  * <p>
- * O inventario so e lido no tick do servidor (num retrato); a linha de voz so le o retrato.
+ * As posicoes so sao lidas no tick do servidor (num retrato); a linha de voz so le o retrato.
  */
 @EventBusSubscriber(modid = CsmpMod.ID)
 public final class RedeDeRadio {
-    public static final int ALCANCE = 512;
+    private static final double PERTO_DO_MICROFONE = 6.0D;
+    /** Sem ninguem a esta distancia, o microfone fecha sozinho. */
+    private static final double ABANDONADA = 16.0D;
     private static final double PERTO_DE_QUEM_FALA = 20.0D;
     private static final float ALCANCE_DO_ALTO_FALANTE = 14.0F;
     private static final String CATEGORIA = "csmp_radio";
@@ -58,7 +55,7 @@ public final class RedeDeRadio {
     private static final long SILENCIO_MS = 160L;     // sem pacote ha tanto tempo: a transmissao acabou
     private static final int ECO = 7680;              // 160 ms
 
-    private record Ouvinte(UUID id, ResourceKey<Level> dim, double x, double y, double z, Set<Integer> recebe, int transmite) {
+    private record Ouvinte(UUID id, ResourceKey<Level> dim, double x, double y, double z, int transmite) {
     }
 
     private record Antena(ResourceKey<Level> dim, BlockPos pos, int freq, boolean ouvida) {
@@ -96,7 +93,20 @@ public final class RedeDeRadio {
 
     private static final Map<UUID, Transmissao> TRANSMISSOES = new ConcurrentHashMap<>();
 
+    /** Bases com o microfone aberto agora (dimensao + posicao). So na memoria: ao reiniciar, todas voltam fechadas. */
+    private static final Set<String> MICROFONES = ConcurrentHashMap.newKeySet();
+
     private RedeDeRadio() {}
+
+    /** Abre ou fecha o microfone de uma base. Devolve true se mudou. */
+    public static boolean microfone(ResourceKey<Level> dim, BlockPos pos, boolean aberto) {
+        String chave = BasesDeRadio.chave(dim, pos);
+        return aberto ? MICROFONES.add(chave) : MICROFONES.remove(chave);
+    }
+
+    public static boolean microfoneAberto(ResourceKey<Level> dim, BlockPos pos) {
+        return MICROFONES.contains(BasesDeRadio.chave(dim, pos));
+    }
 
     // ------------------------------------------------------------------ retrato (tick do servidor)
 
@@ -108,33 +118,7 @@ public final class RedeDeRadio {
             fecharSilenciosas();
             return;
         }
-        Map<UUID, Ouvinte> jogadores = new HashMap<>();
-        for (ServerPlayer j : s.getPlayerList().getPlayers()) {
-            if (j.isSpectator()) {
-                continue;
-            }
-            Set<Integer> recebe = new HashSet<>();
-            var inv = j.getInventory();
-            for (int i = 0; i < inv.getContainerSize(); i++) {
-                ItemStack item = inv.getItem(i);
-                if (item.getItem() instanceof RadioItem && RadioItem.ligado(item)) {
-                    recebe.add(RadioItem.freq(item));
-                }
-            }
-            if (recebe.isEmpty()) {
-                continue;
-            }
-            int transmite = -1;
-            for (InteractionHand mao : InteractionHand.values()) {
-                ItemStack item = j.getItemInHand(mao);
-                if (item.getItem() instanceof RadioItem && RadioItem.ligado(item)) {
-                    transmite = RadioItem.freq(item);
-                    break;
-                }
-            }
-            jogadores.put(j.getUUID(), new Ouvinte(j.getUUID(), j.level().dimension(), j.getX(), j.getEyeY(), j.getZ(),
-                    Set.copyOf(recebe), transmite));
-        }
+        Map<UUID, Ouvinte> jogadores = MICROFONES.isEmpty() ? Map.of() : quemTransmite(s);
         List<Antena> bases = new ArrayList<>();
         if (!jogadores.isEmpty()) {
             for (BasesDeRadio.Base b : BasesDeRadio.de(s).todas()) {
@@ -156,28 +140,33 @@ public final class RedeDeRadio {
         fecharSilenciosas();
     }
 
-    /** Quantos jogadores estao com um radio ligado nessa frequencia agora. */
-    public static int radiosNaFrequencia(int freq) {
-        int n = 0;
-        for (Ouvinte o : retrato.jogadores().values()) {
-            if (o.recebe().contains(freq)) {
-                n++;
+    /** Quem esta ao lado de uma base com o microfone aberto; de quebra, fecha o das bases abandonadas. */
+    private static Map<UUID, Ouvinte> quemTransmite(MinecraftServer s) {
+        Map<UUID, Ouvinte> jogadores = new HashMap<>();
+        for (BasesDeRadio.Base b : BasesDeRadio.de(s).todas()) {
+            if (!microfoneAberto(b.dimensao(), b.pos())) {
+                continue;
             }
-        }
-        return n;
-    }
-
-    private static boolean temBase(Retrato r, ResourceKey<Level> dim, double x, double z, int freq) {
-        for (Antena a : r.bases()) {
-            if (a.freq() == freq && a.dim() == dim) {
-                double dx = a.pos().getX() + 0.5D - x;
-                double dz = a.pos().getZ() + 0.5D - z;
-                if (dx * dx + dz * dz <= (double) ALCANCE * ALCANCE) {
-                    return true;
+            ServerLevel nivel = s.getLevel(b.dimensao());
+            boolean alguem = false;
+            if (nivel != null) {
+                for (ServerPlayer j : nivel.players()) {
+                    double longe = j.distanceToSqr(b.pos().getCenter());
+                    if (j.isSpectator() || longe > ABANDONADA * ABANDONADA) {
+                        continue;
+                    }
+                    alguem = true;
+                    if (longe <= PERTO_DO_MICROFONE * PERTO_DO_MICROFONE) {
+                        jogadores.putIfAbsent(j.getUUID(), new Ouvinte(j.getUUID(), j.level().dimension(), j.getX(), j.getEyeY(),
+                                j.getZ(), b.freq()));
+                    }
                 }
             }
+            if (!alguem) {
+                microfone(b.dimensao(), b.pos(), false);
+            }
         }
-        return false;
+        return jogadores;
     }
 
     @SubscribeEvent
@@ -186,6 +175,7 @@ public final class RedeDeRadio {
             fechar(t);
         }
         TRANSMISSOES.clear();
+        MICROFONES.clear();
         retrato = new Retrato(Map.of(), List.of());
         servidor = null;
         categoriaRegistrada = false;
@@ -222,7 +212,7 @@ public final class RedeDeRadio {
         Retrato r = retrato;
         UUID id = origem.getPlayer().getUuid();
         Ouvinte quem = r.jogadores().get(id);
-        if (quem == null || quem.transmite() < 0 || !temBase(r, quem.dim(), quem.x(), quem.z(), quem.transmite())) {
+        if (quem == null || quem.transmite() < 0) {
             return;
         }
         byte[] opus = evento.getPacket().getOpusEncodedData();
@@ -267,35 +257,6 @@ public final class RedeDeRadio {
     private static void enviar(VoicechatServerApi voz, MinecraftServer s, Retrato r, Transmissao t, Ouvinte quem, byte[] opus) {
         int freq = t.freq;
         t.destinos.clear();
-        // radios de mao
-        for (Ouvinte o : r.jogadores().values()) {
-            if (o.id().equals(t.id) || !o.recebe().contains(freq) || !temBase(r, o.dim(), o.x(), o.z(), freq)) {
-                continue;
-            }
-            if (o.dim() == quem.dim()) {
-                double dx = o.x() - quem.x(), dy = o.y() - quem.y(), dz = o.z() - quem.z();
-                if (dx * dx + dy * dy + dz * dz < PERTO_DE_QUEM_FALA * PERTO_DE_QUEM_FALA) {
-                    continue;
-                }
-            }
-            String chave = "j:" + o.id();
-            t.destinos.add(chave);
-            AudioChannel canal = t.canais.get(chave);
-            if (canal == null || canal.isClosed()) {
-                VoicechatConnection conexao = voz.getConnectionOf(o.id());
-                ServerLevel nivel = s.getLevel(o.dim());
-                if (conexao == null || !conexao.isConnected() || nivel == null) {
-                    continue;
-                }
-                canal = voz.createStaticAudioChannel(idDoCanal(t.id, chave), voz.fromServerLevel(nivel), conexao);
-                if (canal == null) {
-                    continue;
-                }
-                canal.setCategory(CATEGORIA);
-                t.canais.put(chave, canal);
-            }
-            canal.send(opus);
-        }
         // alto-falantes das bases
         int bases = 0;
         for (Antena a : r.bases()) {
@@ -344,7 +305,7 @@ public final class RedeDeRadio {
             voz.registerVolumeCategory(voz.volumeCategoryBuilder()
                     .setId(CATEGORIA)
                     .setName("Rádio")
-                    .setDescription("Rádios e alto-falantes das Bases de Rádio")
+                    .setDescription("Alto-falantes das Bases de Rádio")
                     .build());
         } catch (Throwable ignorado) {
             // versao antiga do voice chat: toca sem categoria propria

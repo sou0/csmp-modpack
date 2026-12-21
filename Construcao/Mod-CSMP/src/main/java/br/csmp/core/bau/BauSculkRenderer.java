@@ -28,6 +28,16 @@ public class BauSculkRenderer implements BlockEntityRenderer<BauSculkBE> {
     private static final ResourceLocation BRILHO =
             ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "textures/entity/bau_sculk_brilho.png");
 
+    private static final ResourceLocation TEXTURA_PUREZA =
+            ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "textures/entity/bau_pureza.png");
+    private static final ResourceLocation BRILHO_PUREZA =
+            ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "textures/entity/bau_pureza_brilho.png");
+    private static final ResourceLocation HALO =
+            ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "textures/misc/anel_pureza.png");
+    /** O da Pureza cai do ceu nestes ticks antes de pousar, desta altura. */
+    private static final float QUEDA = 14.0F;
+    private static final float ALTURA = 34.0F;
+
     private final ModelPart base;
     private final ModelPart tampa;
     private final ModelPart antenaE;
@@ -61,6 +71,12 @@ public class BauSculkRenderer implements BlockEntityRenderer<BauSculkBE> {
     public void render(BauSculkBE bau, float parcial, PoseStack pose, MultiBufferSource buffers, int luz,
             int sobreposto) {
         float idade = bau.idade(parcial);
+        if (BauSculkBlock.pureza(bau.getBlockState())) {
+            renderPureza(bau, idade, parcial, pose, buffers, luz, sobreposto);
+            return;
+        }
+        antenaE.visible = true;
+        antenaD.visible = true;
         if (idade < 0.0F) return;   // o ritual ainda esta juntando as almas
 
         float tempo = (bau.getLevel() == null ? 0 : bau.getLevel().getGameTime() % 24000) + parcial
@@ -100,6 +116,72 @@ public class BauSculkRenderer implements BlockEntityRenderer<BauSculkBE> {
         desenhar(pose, buffers.getBuffer(RenderType.eyes(BRILHO)), 15728880, sobreposto,
                 0xFF000000 | forca << 16 | forca << 8 | forca);
         pose.popPose();
+    }
+
+    /** O da Pureza: despenca pelo feixe, amassa no impacto, quica uma vez e abre a tampa num salto. Leva um halo. */
+    private void renderPureza(BauSculkBE bau, float idade, float parcial, PoseStack pose, MultiBufferSource buffers,
+            int luz, int sobreposto) {
+        if (idade < -QUEDA) return;   // o feixe ainda esta descendo
+        float tempo = (bau.getLevel() == null ? 0 : bau.getLevel().getGameTime() % 24000) + parcial
+                + (bau.getBlockPos().asLong() & 31);
+        float y = 0.0F;
+        float amassa = 0.0F;
+        if (idade < 0.0F) {
+            float caiu = 1.0F + idade / QUEDA;
+            y = ALTURA * (1.0F - caiu * caiu);
+            amassa = -0.25F * caiu;   // esticado pela velocidade
+            luz = 15728880;
+        } else if (idade < 24.0F) {
+            amassa = 0.45F * (float) Math.exp(-idade * 0.28F) * Mth.cos(idade * 0.75F);
+            y = idade > 3.0F && idade < 11.0F ? 0.28F * Mth.sin((idade - 3.0F) / 8.0F * Mth.PI) : 0.0F;
+        }
+        pose.pushPose();
+        pose.translate(0.5F, y, 0.5F);
+        pose.scale(1.0F + amassa * 0.5F, 1.0F - amassa, 1.0F + amassa * 0.5F);
+        pose.mulPose(Axis.YP.rotationDegrees(-bau.getBlockState().getValue(BauSculkBlock.FACING).toYRot()
+                + (idade < 0.0F ? idade * 26.0F : 0.0F)));
+        pose.translate(-0.5F, 0.0F, -0.5F);
+        float aberta = bau.getOpenNess(parcial);
+        aberta = 1.0F - (1.0F - aberta) * (1.0F - aberta) * (1.0F - aberta);
+        if (idade > 14.0F && idade < 38.0F) {
+            aberta = Math.max(aberta, Mth.sin((idade - 14.0F) / 24.0F * Mth.PI) * 0.8F);
+        }
+        tampa.xRot = -aberta * Mth.HALF_PI;
+        antenaE.visible = false;
+        antenaD.visible = false;
+        desenhar(pose, buffers.getBuffer(RenderType.entityCutout(TEXTURA_PUREZA)), luz, sobreposto, -1);
+        float pulso = 0.6F + 0.4F * Mth.sin(tempo * 0.07F);
+        int forca = (int) (255 * (idade < 20.0F ? 1.0F : pulso));
+        desenhar(pose, buffers.getBuffer(RenderType.eyes(BRILHO_PUREZA)), 15728880, sobreposto,
+                0xFF000000 | forca << 16 | forca << 8 | forca);
+        pose.popPose();
+
+        float surge = Mth.clamp((idade - 20.0F) / 20.0F, 0.0F, 1.0F);
+        if (surge > 0.0F) {
+            pose.pushPose();
+            pose.translate(0.5F, 1.28F + 0.05F * Mth.sin(tempo * 0.06F) + aberta * 0.35F, 0.5F);
+            pose.mulPose(Axis.YP.rotation(tempo * 0.03F));
+            halo(pose.last(), buffers.getBuffer(RenderType.eyes(HALO)), 0.42F * surge, sobreposto);
+            pose.popPose();
+        }
+    }
+
+    private static void halo(PoseStack.Pose pose, VertexConsumer vc, float r, int sobreposto) {
+        float[][] c = {{-r, -r, 0, 0}, {-r, r, 0, 1}, {r, r, 1, 1}, {r, -r, 1, 0}};
+        for (int volta = 0; volta < 2; volta++) {   // as duas faces
+            for (int i = 0; i < 4; i++) {
+                float[] v = c[volta == 0 ? i : 3 - i];
+                vc.addVertex(pose, v[0], 0.0F, v[1]).setColor(255, 255, 255, 255).setUv(v[2], v[3])
+                        .setOverlay(sobreposto).setLight(15728880).setNormal(pose, 0.0F, 1.0F, 0.0F);
+            }
+        }
+    }
+
+    /** Enquanto cai, o bau esta bem acima do proprio bloco: sem isto ele so apareceria com o chao na tela. */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox(BauSculkBE bau) {
+        var caixa = new net.minecraft.world.phys.AABB(bau.getBlockPos()).inflate(0.5D);
+        return BauSculkBlock.pureza(bau.getBlockState()) && bau.idade(0.0F) < 2.0F ? caixa.expandTowards(0, ALTURA, 0) : caixa;
     }
 
     private void desenhar(PoseStack pose, VertexConsumer consumidor, int luz, int sobreposto, int cor) {

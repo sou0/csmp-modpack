@@ -38,12 +38,24 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class BauSculkBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-    public static final MapCodec<BauSculkBlock> CODEC = simpleCodec(BauSculkBlock::new);
+    public static final MapCodec<BauSculkBlock> CODEC = simpleCodec(p -> new BauSculkBlock(p, false));
     private static final VoxelShape FORMA = Block.box(1, 0, 1, 15, 14, 15);
 
-    public BauSculkBlock(Properties propriedades) {
+    /** O bau da Pureza: o mesmo bau, mas chega do ceu num feixe de luz (ver {@link RitualPureza}). */
+    private final boolean pureza;
+
+    public BauSculkBlock(Properties propriedades, boolean pureza) {
         super(propriedades);
+        this.pureza = pureza;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+    }
+
+    static boolean pureza(BlockState estado) {
+        return estado.getBlock() instanceof BauSculkBlock bau && bau.pureza;
+    }
+
+    static String nome(boolean pureza) {
+        return pureza ? "Baú da Pureza" : "Baú de Sculk";
     }
 
     @Override
@@ -88,8 +100,11 @@ public class BauSculkBlock extends BaseEntityBlock {
             BlockHitResult acerto) {
         if (jogador instanceof ServerPlayer servidor && mundo.getBlockEntity(pos) instanceof BauSculkBE bau
                 && bau.nasceu()) {
-            servidor.openMenu(new SimpleMenuProvider((id, inventario, p) -> new BauSculkMenu(id, inventario, bau),
-                    Component.literal("Baú de Sculk")), dados -> dados.writeBoolean(false));
+            servidor.openMenu(new SimpleMenuProvider((id, inventario, p) -> new BauSculkMenu(id, inventario, bau, pureza),
+                    Component.literal(nome(pureza))), dados -> {
+                        dados.writeBoolean(false);
+                        dados.writeBoolean(pureza);
+                    });
         }
         return InteractionResult.sidedSuccess(mundo.isClientSide);
     }
@@ -112,6 +127,18 @@ public class BauSculkBlock extends BaseEntityBlock {
 
     @Override
     public void animateTick(BlockState estado, Level mundo, BlockPos pos, RandomSource sorte) {
+        if (pureza) {
+            if (sorte.nextInt(3) == 0) {
+                mundo.addParticle(sorte.nextInt(3) == 0 ? ParticleTypes.END_ROD : ParticleTypes.WAX_ON,
+                        pos.getX() + sorte.nextDouble(), pos.getY() + 0.7 + sorte.nextDouble() * 0.5,
+                        pos.getZ() + sorte.nextDouble(), 0, 0.02, 0);
+            }
+            if (sorte.nextInt(60) == 0) {
+                mundo.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                        SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.5F, 0.7F + sorte.nextFloat() * 0.4F, false);
+            }
+            return;
+        }
         if (sorte.nextInt(3) == 0) {
             mundo.addParticle(ParticleTypes.SCULK_CHARGE_POP, pos.getX() + sorte.nextDouble(),
                     pos.getY() + 0.7 + sorte.nextDouble() * 0.5, pos.getZ() + sorte.nextDouble(), 0, 0.02, 0);

@@ -31,6 +31,8 @@ public final class ClientCaos {
     }
 
     public static void set(int valor) {
+        // so a subida anima (e nao a primeira leitura, ao entrar no servidor)
+        if (caos >= 0 && valor > caos) ClientCaosSubindo.subiu(caos, valor);
         caos = valor;
     }
 
@@ -126,6 +128,7 @@ public final class ClientCaos {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         caos = -1;
+        ClientCaosSubindo.parar();
         escondidas = false;
         escondidasNevoa = false;
         refazerTela = 0;

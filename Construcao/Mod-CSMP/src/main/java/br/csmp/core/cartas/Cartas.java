@@ -31,8 +31,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -101,7 +104,10 @@ public final class Cartas extends SavedData {
 
     // ------------------------------------------------------------------ chegada
 
-    static void receber(ServerPlayer jogador, BlockPos mesa, String bruto) {
+    static void receber(ServerPlayer jogador, int mao, BlockPos mesa, String bruto) {
+        boolean portatil = mao == 0 || mao == 1;
+        ItemStack folha = portatil
+                ? jogador.getItemInHand(mao == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND) : ItemStack.EMPTY;
         ServerLevel nivel = jogador.serverLevel();
         // sem codigos de cor nem linhas vazias sobrando
         String texto = bruto.replace("§", "").replace("\r", "").strip();
@@ -112,9 +118,11 @@ public final class Cartas extends SavedData {
             motivo = "A folha esta em branco.";
         } else if (texto.length() > CartaPayloads.MAXIMO) {
             motivo = "A carta esta longa demais.";
-        } else if (!nivel.isLoaded(mesa) || !nivel.getBlockState(mesa).is(CsmpRegistro.MESA_DAS_CARTAS.get())
-                || jogador.distanceToSqr(mesa.getCenter()) > 64.0) {
-            motivo = "Você se afastou da mesa.";
+        } else if (portatil && (!folha.is(CsmpRegistro.CARTA_PORTATIL.get()) || !jogador.isAlive() || jogador.isSpectator())) {
+            motivo = "A carta não está mais na sua mão.";
+        } else if (!portatil && (!nivel.isLoaded(mesa) || !nivel.getBlockState(mesa).is(CsmpRegistro.MESA_DAS_CARTAS.get())
+                || jogador.distanceToSqr(mesa.getCenter()) > 64.0)) {
+            motivo = "Você se afastou do livro.";
         } else if (antes != null && agora - antes < ESPERA_MS) {
             motivo = "Espere " + ((ESPERA_MS - (agora - antes)) / 1000 + 1) + " s para enviar outra.";
         }
@@ -133,14 +141,39 @@ public final class Cartas extends SavedData {
         guardadas.setDirty();
         com.mojang.logging.LogUtils.getLogger().info("Carta #{} de {}: {}", carta.numero, carta.autor, texto.replace('\n', ' '));
 
-        // a folha sai da mesa
+        if (portatil) {
+            folha.consume(1, jogador);
+            queimar(nivel, jogador);
+        } else {
+            soltarDoLivro(nivel, mesa);
+        }
+        avisarOperadores(jogador.server, carta);
+    }
+
+    /** A carta portatil pega fogo na mao de quem enviou: chama curta, brasas e cinza subindo. */
+    private static void queimar(ServerLevel nivel, ServerPlayer jogador) {
+        Vec3 frente = Vec3.directionFromRotation(0, jogador.getYRot());
+        double x = jogador.getX() + frente.x * 0.6;
+        double y = jogador.getY() + jogador.getBbHeight() * 0.7;
+        double z = jogador.getZ() + frente.z * 0.6;
+        nivel.sendParticles(ParticleTypes.SMALL_FLAME, x, y, z, 18, 0.12, 0.16, 0.12, 0.01);
+        nivel.sendParticles(ParticleTypes.WHITE_ASH, x, y + 0.3, z, 24, 0.2, 0.3, 0.2, 0.02);
+        nivel.sendParticles(ParticleTypes.SMOKE, x, y + 0.2, z, 10, 0.1, 0.2, 0.1, 0.02);
+        nivel.playSound(null, x, y, z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.5F, 1.5F);
+        nivel.playSound(null, x, y, z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.25F, 1.8F);
+    }
+
+    /** A folha sai do livro. */
+    private static void soltarDoLivro(ServerLevel nivel, BlockPos mesa) {
         double x = mesa.getX() + 0.5;
         double z = mesa.getZ() + 0.5;
         nivel.sendParticles(ParticleTypes.ENCHANT, x, mesa.getY() + 2.2, z, 60, 0.3, 0.5, 0.3, 0.8);
         nivel.sendParticles(ParticleTypes.END_ROD, x, mesa.getY() + 1.4, z, 24, 0.12, 0.35, 0.12, 0.05);
         nivel.playSound(null, mesa, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, 1.3F);
+    }
 
-        for (ServerPlayer op : jogador.server.getPlayerList().getPlayers()) {
+    private static void avisarOperadores(MinecraftServer servidor, Carta carta) {
+        for (ServerPlayer op : servidor.getPlayerList().getPlayers()) {
             if (!op.hasPermissions(2)) continue;
             op.sendSystemMessage(aviso(carta));
             op.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -181,7 +214,11 @@ public final class Cartas extends SavedData {
                         .executes(ctx -> ler(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "numero")))))
                 .then(Commands.literal("apagar").then(Commands.argument("numero", IntegerArgumentType.integer(1))
                         .executes(ctx -> apagar(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "numero")))))
-                .then(Commands.literal("mesa").executes(ctx -> mesa(ctx.getSource())));
+                .then(Commands.literal("mesa").executes(ctx -> dar(ctx.getSource(), CsmpRegistro.ITEM_MESA_DAS_CARTAS.get(), 1)))
+                .then(Commands.literal("folha").executes(ctx -> dar(ctx.getSource(), CsmpRegistro.CARTA_PORTATIL.get(), 1))
+                        .then(Commands.argument("quantidade", IntegerArgumentType.integer(1, 16))
+                                .executes(ctx -> dar(ctx.getSource(), CsmpRegistro.CARTA_PORTATIL.get(),
+                                        IntegerArgumentType.getInteger(ctx, "quantidade")))));
     }
 
     private static int listar(CommandSourceStack fonte) {
@@ -230,11 +267,12 @@ public final class Cartas extends SavedData {
         return 1;
     }
 
-    private static int mesa(CommandSourceStack fonte) throws CommandSyntaxException {
+    private static int dar(CommandSourceStack fonte, Item item, int quantidade) throws CommandSyntaxException {
         ServerPlayer jogador = fonte.getPlayerOrException();
-        ItemStack pilha = new ItemStack(CsmpRegistro.ITEM_MESA_DAS_CARTAS.get());
+        ItemStack pilha = new ItemStack(item, quantidade);
+        Component nome = pilha.getHoverName();
         if (!jogador.getInventory().add(pilha)) jogador.drop(pilha, false);
-        Msg.ok(fonte, "Você recebeu a {Mesa das Cartas}.", false);
+        Msg.ok(fonte, "Você recebeu {" + quantidade + "x " + nome.getString() + "}.", false);
         return 1;
     }
 }

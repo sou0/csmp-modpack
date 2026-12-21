@@ -21,13 +21,13 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** A Mesa das Cartas: um livro flutua sobre ela; quem usa escreve aos administradores. */
+/** O Livro dos Guardioes (id antigo: mesa_das_cartas): uma pilha de livros, com um aberto flutuando sobre ela; quem usa escreve aos administradores. */
 public class MesaDasCartasBlock extends BaseEntityBlock {
     public static final MapCodec<MesaDasCartasBlock> CODEC = simpleCodec(MesaDasCartasBlock::new);
     private static final VoxelShape FORMA = Shapes.or(
-            Block.box(1, 0, 1, 15, 2, 15),
-            Block.box(5, 2, 5, 11, 9, 11),
-            Block.box(0, 9, 0, 16, 12, 16));
+            Block.box(0, 0, 1, 16, 3, 15),
+            Block.box(1, 3, 2, 15, 8, 14),
+            Block.box(0.5, 8, 1.5, 15.5, 12, 14.5));
 
     public MesaDasCartasBlock(Properties propriedades) {
         super(propriedades);

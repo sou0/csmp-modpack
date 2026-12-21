@@ -36,12 +36,17 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid = CsmpMod.ID)
 public final class Congelado {
     private static final ResourceLocation PRESO = ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "congelado");
-    /** Depois de descongelar, uns ticks sem poder congelar de novo (para ninguem ficar preso para sempre). */
-    private static final int FOLGA = 40;
+    /**
+     * Depois de descongelar, um tempo sem poder congelar de novo: 8 segundos (da para fugir ou revidar), ou so 2 se o
+     * gelo foi feito num bioma de gelo.
+     */
+    private static final int FOLGA = 160;
+    private static final int FOLGA_BIOMA_DE_GELO = 40;
 
-    private record Gelo(ServerLevel nivel, UUID alvo, long fim) {}
+    private record Gelo(ServerLevel nivel, UUID alvo, long fim, boolean forte) {}
 
     private static final Map<UUID, Gelo> PRESOS = new HashMap<>();
+    /** Quem acabou de descongelar -> tick em que pode congelar de novo. */
     private static final Map<UUID, Long> SOLTOS = new HashMap<>();
 
     private Congelado() {}
@@ -50,21 +55,21 @@ public final class Congelado {
         return PRESOS.containsKey(alvo.getUUID());
     }
 
-    /** Prende o alvo no gelo por {@code ticks}. Se ja estiver preso, so estica o tempo. */
-    public static void congelar(ServerLevel nivel, LivingEntity alvo, int ticks) {
+    /** Prende o alvo no gelo por {@code ticks}. {@code forte}: feito num bioma de gelo. Se ja estiver preso, so estica o tempo. */
+    public static void congelar(ServerLevel nivel, LivingEntity alvo, int ticks, boolean forte) {
         long agora = nivel.getGameTime();
         Gelo atual = PRESOS.get(alvo.getUUID());
         if (atual != null) {
             if (atual.fim() < agora + ticks) {
-                PRESOS.put(alvo.getUUID(), new Gelo(nivel, alvo.getUUID(), agora + ticks));
+                PRESOS.put(alvo.getUUID(), new Gelo(nivel, alvo.getUUID(), agora + ticks, forte));
                 avisar(alvo, ticks);
             }
             return;
         }
         Long solto = SOLTOS.get(alvo.getUUID());
-        if (solto != null && agora < solto + FOLGA) return;
+        if (solto != null && agora < solto) return;
 
-        PRESOS.put(alvo.getUUID(), new Gelo(nivel, alvo.getUUID(), agora + ticks));
+        PRESOS.put(alvo.getUUID(), new Gelo(nivel, alvo.getUUID(), agora + ticks, forte));
         prender(alvo, true);
         if (alvo instanceof Mob mob) mob.getNavigation().stop();
         alvo.setDeltaMovement(0, Math.min(0, alvo.getDeltaMovement().y), 0);
@@ -100,9 +105,10 @@ public final class Congelado {
     }
 
     private static void soltar(Gelo g, LivingEntity alvo, boolean quebrou) {
-        SOLTOS.put(g.alvo(), g.nivel().getGameTime());
+        SOLTOS.put(g.alvo(), g.nivel().getGameTime() + (g.forte() ? FOLGA_BIOMA_DE_GELO : FOLGA));
         if (alvo == null) return;
         prender(alvo, false);
+        if (!g.forte()) alvo.setTicksFrozen(0);   // sai sem frio acumulado: nao continua levando dano de congelamento
         avisar(alvo, 0);
         if (quebrou) {
             g.nivel().playSound(null, alvo.getX(), alvo.getY(), alvo.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -119,7 +125,10 @@ public final class Congelado {
     @SubscribeEvent
     public static void aoTick(ServerTickEvent.Post evento) {
         if (PRESOS.isEmpty()) {
-            if (!SOLTOS.isEmpty() && evento.getServer().getTickCount() % 200 == 0) SOLTOS.clear();
+            if (!SOLTOS.isEmpty() && evento.getServer().getTickCount() % 200 == 0) {
+                long agora = evento.getServer().overworld().getGameTime();
+                SOLTOS.values().removeIf(fim -> agora >= fim);
+            }
             return;
         }
         for (Iterator<Gelo> it = PRESOS.values().iterator(); it.hasNext(); ) {

@@ -106,7 +106,16 @@ public final class ServerCaos {
         ajustar(aldeao.getServer(), ALDEAO_MORTO);
     }
 
+    /** Medidor travado por um operador (/csmp caos travar): so os comandos mexem nele. Fica no placar, vale depois de reiniciar. */
+    public static boolean travado(MinecraftServer server) {
+        Scoreboard sb = server.getScoreboard();
+        Objective cfg = sb.getObjective("csmp_cfg");
+        ReadOnlyScoreInfo info = cfg == null ? null : sb.getPlayerScoreInfo(ScoreHolder.forNameOnly("#travado"), cfg);
+        return info != null && info.value() == 1;
+    }
+
     private static void somar(MinecraftServer server) {
+        if (travado(server)) return;
         Scoreboard sb = server.getScoreboard();
         Objective caos = sb.getObjective("csmp_caos");
         Objective cfg = sb.getObjective("csmp_cfg");
@@ -135,7 +144,7 @@ public final class ServerCaos {
     public static void ajustarMilesimos(MinecraftServer server, int milesimos) {
         Scoreboard sb = server.getScoreboard();
         Objective caos = sb.getObjective("csmp_caos");
-        if (caos == null || milesimos == 0) return;
+        if (caos == null || milesimos == 0 || travado(server)) return;
         var extra = br.csmp.core.caos.CaosExtra.obter(server);
         var placar = sb.getOrCreatePlayerScore(ScoreHolder.forNameOnly("#caos"), caos);
         int atual = placar.get();

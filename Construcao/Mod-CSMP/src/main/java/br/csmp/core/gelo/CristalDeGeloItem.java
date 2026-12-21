@@ -31,6 +31,14 @@ public class CristalDeGeloItem extends Item {
     /** Ticks juntando o frio antes de o sopro sair. */
     public static final int CARGA = 7;
     private static final double ALCANCE = 11.0;
+    // O sopro junta frio no alvo a cada meio segundo (o jogo tira 20 nesse tempo) e prende em 140.
+    /** Fora dos biomas de gelo: 4 golpes para prender, por 1,5 s. */
+    private static final int FRIO_FRACO = 50;
+    private static final int PRESO_FRACO = 30;
+    /** Nos biomas de gelo: 2 golpes, por 3 s (5 s na nevasca). */
+    private static final int FRIO_FORTE = 80;
+    private static final int PRESO_FORTE = 60;
+    private static final int PRESO_NEVASCA = 100;
     /** Cosseno do meio angulo do cone que congela a agua (25 graus). */
     private static final double ABERTURA = 0.906;
 
@@ -137,7 +145,9 @@ public class CristalDeGeloItem extends Item {
     }
 
     private static void golpear(ServerLevel nivel, ServerPlayer jogador, Vec3 olhar, boolean nevasca) {
-        float dano = nevasca ? 6.0F : HomemDeGelo.danoDoSopro(jogador);
+        boolean forte = HomemDeGelo.noBiomaDeGelo(jogador);
+        float dano = (nevasca ? 6.0F : HomemDeGelo.danoDoSopro(jogador)) * GeloNoCorpo.forca(jogador);
+        GeloNoCorpo.usar(jogador, GeloNoCorpo.POR_SOPRO);
         Vec3 olhos = jogador.getEyePosition();
         for (LivingEntity alvo : nivel.getEntitiesOfClass(LivingEntity.class, jogador.getBoundingBox().inflate(ALCANCE))) {
             if (alvo == jogador || !alvo.isAlive()) continue;
@@ -153,12 +163,14 @@ public class CristalDeGeloItem extends Item {
             alvo.hurt(jogador.damageSources().source(net.minecraft.world.damagesource.DamageTypes.FREEZE, jogador), dano);
             // o frio junta mesmo quando o golpe cai na invencibilidade de meio segundo depois do anterior
             if (!alvo.isAlive() || !alvo.canFreeze() || (alvo instanceof ServerPlayer outro && HomemDeGelo.ehHomemDeGelo(outro))) continue;
-            alvo.setTicksFrozen(Math.min(alvo.getTicksFrozen() + 80, alvo.getTicksRequiredToFreeze() + 200));
-            alvo.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, nevasca ? 3 : 2));
+            int cheio = alvo.getTicksRequiredToFreeze();
+            alvo.setTicksFrozen(forte ? Math.min(alvo.getTicksFrozen() + FRIO_FORTE, cheio + 200)
+                    : Math.max(alvo.getTicksFrozen(), Math.min(alvo.getTicksFrozen() + FRIO_FRACO, cheio)));
+            alvo.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, forte ? 60 : 40, nevasca ? 3 : forte ? 2 : 0));
             Congelado.particulas(nivel, ParticleTypes.SNOWFLAKE, alvo, 14, 0.03);
             // depois de levar o sopro por um tempo (frio cheio) fica preso num bloco de gelo
             if (alvo.isFullyFrozen()) {
-                Congelado.congelar(nivel, alvo, nevasca ? 100 : 60);
+                Congelado.congelar(nivel, alvo, nevasca ? PRESO_NEVASCA : forte ? PRESO_FORTE : PRESO_FRACO, forte);
             }
         }
     }

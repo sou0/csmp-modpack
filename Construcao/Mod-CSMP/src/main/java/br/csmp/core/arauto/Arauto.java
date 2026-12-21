@@ -203,6 +203,8 @@ public final class Arauto {
                                     return n;
                                 })))
                 .then(Missao.comando())
+                .then(FarolSculk.comando())
+                .then(ArenaSculk.comando())
                 .then(Commands.literal("pacto")
                         .then(Commands.argument("jogador", EntityArgument.player())
                                 .executes(ctx -> pactoForcado(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador")))))

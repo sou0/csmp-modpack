@@ -77,18 +77,20 @@ public final class BauSculk {
     public static LiteralArgumentBuilder<CommandSourceStack> comando() {
         return Commands.literal("bau")
                 .then(Commands.literal("ferramenta").executes(ctx -> ferramenta(ctx.getSource())))
-                .then(Commands.literal("criar").executes(ctx -> criar(ctx.getSource())));
+                .then(Commands.literal("criar").executes(ctx -> criar(ctx.getSource(), false))
+                        .then(Commands.literal("caos").executes(ctx -> criar(ctx.getSource(), false)))
+                        .then(Commands.literal("pureza").executes(ctx -> criar(ctx.getSource(), true))));
     }
 
     private static int ferramenta(CommandSourceStack fonte) throws CommandSyntaxException {
         ServerPlayer jogador = fonte.getPlayerOrException();
         ItemStack pilha = new ItemStack(CsmpRegistro.SELECIONADOR_SCULK.get());
         if (!jogador.getInventory().add(pilha)) jogador.drop(pilha, false);
-        Msg.ok(fonte, "Clique num bloco com o {Selecionador Sculk} e depois use {/csmp bau criar}.", false);
+        Msg.ok(fonte, "Clique num bloco com o {Selecionador Sculk} e depois use {/csmp bau criar} (ou {/csmp bau criar pureza}).", false);
         return 1;
     }
 
-    private static int criar(CommandSourceStack fonte) throws CommandSyntaxException {
+    private static int criar(CommandSourceStack fonte, boolean pureza) throws CommandSyntaxException {
         ServerPlayer jogador = fonte.getPlayerOrException();
         if (!pode(jogador)) {
             Msg.erro(fonte, "Você precisa estar em vanish.");
@@ -99,8 +101,11 @@ public final class BauSculk {
             Msg.erro(fonte, problema);
             return 0;
         }
-        jogador.openMenu(new SimpleMenuProvider((id, inventario, p) -> new BauSculkMenu(id, inventario),
-                Component.literal("Novo Baú de Sculk")), dados -> dados.writeBoolean(true));
+        jogador.openMenu(new SimpleMenuProvider((id, inventario, p) -> new BauSculkMenu(id, inventario, pureza),
+                Component.literal("Novo " + BauSculkBlock.nome(pureza))), dados -> {
+                    dados.writeBoolean(true);
+                    dados.writeBoolean(pureza);
+                });
         return 1;
     }
 
@@ -184,9 +189,11 @@ public final class BauSculk {
             return false;
         }
         ServerLevel nivel = jogador.serverLevel();
+        boolean pureza = menu.pureza();
         BlockPos meio = MARCADO.get(jogador.getUUID()).pos().above();
-        BlockPos pos = meio.above();
-        var estado = CsmpRegistro.BAU_SCULK.get().defaultBlockState()
+        // o do Caos brota em cima de um monte de sculk; o da Pureza pousa direto no bloco marcado
+        BlockPos pos = pureza ? meio : meio.above();
+        var estado = (pureza ? CsmpRegistro.BAU_PUREZA : CsmpRegistro.BAU_SCULK).get().defaultBlockState()
                 .setValue(BauSculkBlock.FACING, jogador.getDirection().getOpposite());
         var anterior = nivel.getBlockState(pos);
         nivel.setBlockAndUpdate(pos, estado);
@@ -195,13 +202,19 @@ public final class BauSculk {
         }
         MARCADO.remove(jogador.getUUID());
         bau.lembrar(pos, anterior);
-        erguerBase(nivel, meio, bau);
+        if (!pureza) erguerBase(nivel, meio, bau);
         for (int i = 0; i < BauSculkMenu.TAMANHO; i++) {
             bau.setItem(i, menu.itens.removeItemNoUpdate(i));
         }
-        bau.nascerEm(nivel.getGameTime() + RitualDoBau.NASCIMENTO);
-        RitualDoBau.comecar(nivel, pos);
-        aviso(jogador, "O sculk aceitou a oferenda...", ChatFormatting.DARK_AQUA);
+        if (pureza) {
+            bau.nascerEm(nivel.getGameTime() + RitualPureza.IMPACTO);
+            RitualPureza.comecar(nivel, pos);
+            aviso(jogador, "A Pureza ouviu. Olhe para o céu...", ChatFormatting.GOLD);
+        } else {
+            bau.nascerEm(nivel.getGameTime() + RitualDoBau.NASCIMENTO);
+            RitualDoBau.comecar(nivel, pos);
+            aviso(jogador, "O sculk aceitou a oferenda...", ChatFormatting.DARK_AQUA);
+        }
         return true;
     }
 

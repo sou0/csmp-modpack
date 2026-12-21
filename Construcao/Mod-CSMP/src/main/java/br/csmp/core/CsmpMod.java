@@ -85,14 +85,15 @@ public class CsmpMod {
             event.accept(CsmpRegistro.ITEM_MINERIO_SCULK.get());
             event.accept(CsmpRegistro.CORACAO_DE_WARDEN.get());
             event.accept(CsmpRegistro.ANCORA_SOLAR.get());
+            event.accept(CsmpRegistro.ITEM_FAROL_DE_SCULK.get());
             event.accept(CsmpRegistro.SEMENTE_ABISSAL.get());
             event.accept(CsmpRegistro.ITEM_CORACAO_DE_RAIZ.get());
             event.accept(CsmpRegistro.FRASCO_DE_LUZ.get());
             event.accept(CsmpRegistro.LAMINA_PURIFICADORA.get());
             event.accept(CsmpRegistro.FRAGMENTO_SCULK.get());
             event.accept(CsmpRegistro.ITEM_MARCO_PUREZA.get());
-            event.accept(CsmpRegistro.RADIO.get());
             event.accept(CsmpRegistro.ITEM_MESA_DAS_CARTAS.get());
+            event.accept(CsmpRegistro.CARTA_PORTATIL.get());
         }
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(CsmpRegistro.PECA_RACHADA.get());

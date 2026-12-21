@@ -64,6 +64,10 @@ public final class TeleporteSculk {
     private static final String MARCA = "csmp_casulo";
     private static final ResourceLocation TRAVA = ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "casulo_trava");
 
+    private static final net.minecraft.server.level.TicketType<net.minecraft.world.level.ChunkPos> TICKET =
+            net.minecraft.server.level.TicketType.create("csmp_casulo",
+                    java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong), 200);
+
     // linha do tempo da viagem, em ticks
     private static final int FECHA_INICIO = 2;
     private static final int FECHA_DURACAO = 18;
@@ -146,6 +150,17 @@ public final class TeleporteSculk {
                     + Math.round(destino.x) + " " + Math.round(destino.y) + " " + Math.round(destino.z) + "}.", true);
         }
         return n;
+    }
+
+    /** Leva um jogador no casulo sem passar pelo comando (o farol dos Arautos). false: ele ja estava viajando. */
+    public static boolean levar(ServerPlayer jogador, ServerLevel nivel, Vec3 destino) {
+        if (viajando(jogador)) {
+            return false;
+        }
+        var chunk = new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(destino));
+        nivel.getChunkSource().addRegionTicket(TICKET, chunk, 3, chunk);   // o casulo de la precisa do lugar carregado
+        VIAGENS.add(new Viagem(jogador, nivel, destino));
+        return true;
     }
 
     public static boolean viajando(ServerPlayer jogador) {

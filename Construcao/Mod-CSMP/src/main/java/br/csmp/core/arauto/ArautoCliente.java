@@ -44,6 +44,10 @@ import org.lwjgl.glfw.GLFW;
 public final class ArautoCliente {
     public static final KeyMapping GRITO = new KeyMapping("key.csmp.grito", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R,
             "key.categories.csmp");
+    public static final KeyMapping FAROL = new KeyMapping("key.csmp.farol", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N,
+            "key.categories.csmp");
+    public static final KeyMapping ARENA = new KeyMapping("key.csmp.arena", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y,
+            "key.categories.csmp");
     private static final ResourceLocation CAMADA = ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "arauto");
     private static final ResourceLocation ANIMACAO = ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "arauto_pacto");
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("csmp");
@@ -104,6 +108,8 @@ public final class ArautoCliente {
     @SubscribeEvent
     public static void teclas(RegisterKeyMappingsEvent evento) {
         evento.register(GRITO);
+        evento.register(FAROL);
+        evento.register(ARENA);
     }
 
     @SubscribeEvent
@@ -121,6 +127,16 @@ public final class ArautoCliente {
         while (GRITO.consumeClick()) {
             if (meu >= 4 && mc.screen == null) {
                 PacketDistributor.sendToServer(new ArautoPayloads.Grito());
+            }
+        }
+        while (FAROL.consumeClick()) {
+            if (meu >= 3 && mc.screen == null) {
+                PacketDistributor.sendToServer(new ArautoPayloads.Poder(0));
+            }
+        }
+        while (ARENA.consumeClick()) {
+            if (meu >= 4 && mc.screen == null) {
+                PacketDistributor.sendToServer(new ArautoPayloads.Poder(1));
             }
         }
         long agora = mc.level.getGameTime();
@@ -286,12 +302,13 @@ public final class ArautoCliente {
         var modelo = desenho.getModel();
         String tipo = p.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM ? "fino" : "largo";
         var cor = Tubo.pincel(buffers, RenderType.entityCutoutNoCullZOffset(ArautoCamada.textura(tipo, n, false)));
-        var brilho = Tubo.pincel(buffers, RenderType.eyes(ArautoCamada.textura(tipo, n, true)));
+        var brilho = Tubo.pincel(buffers, Brilho.de(ArautoCamada.textura(tipo, n, true)));
         var braco = direito ? modelo.rightArm : modelo.leftArm;
         var manga = direito ? modelo.rightSleeve : modelo.leftSleeve;
         braco.render(pilha, cor, luz, OverlayTexture.NO_OVERLAY);
         manga.render(pilha, cor, luz, OverlayTexture.NO_OVERLAY);
         int b = ArautoCamada.pulso(p.tickCount + mc.getTimer().getGameTimeDeltaPartialTick(false));
         braco.render(pilha, brilho, 0xF000F0, OverlayTexture.NO_OVERLAY, b);
+        manga.render(pilha, brilho, 0xF000F0, OverlayTexture.NO_OVERLAY, b);
     }
 }

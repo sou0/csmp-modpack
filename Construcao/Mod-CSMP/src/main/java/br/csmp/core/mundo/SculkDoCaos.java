@@ -97,6 +97,7 @@ public final class SculkDoCaos {
     private SculkDoCaos() {}
 
     public static void registrar(IEventBus modBus) {
+        CavernasDoCaos.preparar();
         ANEXOS.register(modBus);
     }
 
@@ -451,7 +452,9 @@ public final class SculkDoCaos {
         int aqui = chunk == null || fonte.getLevel() != mundo ? 0 : chunk.getData(REGISTRO).blocosSculk;
         int nivel = (int) NivelSculk.ler(fonte.getServer(), alvo(caos));
         Msg.ok(fonte, "Sculk do caos com {" + caos + "%} de caos: ate {" + alvo(caos) + "} blocos por chunk."
-                + " Neste chunk: {" + aqui + "}. Nivel geral do mundo: {" + nivel + "}.", false);
+                + " Neste chunk: {" + aqui + "}. Nivel geral do mundo: {" + nivel + "}."
+                + " Cavernas: {" + (NivelSculk.cavernas(fonte.getServer()) ? "tomadas" : "livres") + "} (neste chunk, {"
+                + (chunk == null || fonte.getLevel() != mundo ? 0 : CavernasDoCaos.quantos(chunk)) + "} blocos).", false);
         return 1;
     }
 
@@ -472,6 +475,7 @@ public final class SculkDoCaos {
                     processar(mundo, cx, cz, p.getY(), caos, nivel, chance, mundo.getRandom());
                 }
             }
+            if (NivelSculk.cavernas(fonte.getServer())) CavernasDoCaos.tomar(mundo, 4, 600);
         }
         Msg.ok(fonte, "Sculk do caos adiantado {" + vezes + "} passadas ("
                 + (alvo == 0 ? "abaixo de 21% de caos ele so recua)." : "ate {" + alvo + "} blocos por chunk)."), true);
@@ -490,9 +494,14 @@ public final class SculkDoCaos {
                 while (recuar(mundo, chunk, reg)) {
                     desfeitos++;
                 }
+                if (CavernasDoCaos.quantos(chunk) > 0) {
+                    desfeitos += CavernasDoCaos.recuar(mundo, chunk, Integer.MAX_VALUE);
+                }
             }
         }
         NivelSculk.zerar(fonte.getServer());
+        NivelSculk.cavernas(fonte.getServer(), false);
+        CavernasDoCaos.esquecerVistos();
         ESPERA.clear();
         int n = desfeitos;
         Msg.ok(fonte, "Sculk do caos desfeito: {" + n + "} blocos num raio de 8 chunks. O nivel geral voltou a {0}"

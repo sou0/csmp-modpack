@@ -55,8 +55,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *       Leva +25% de dano de Puros e se queima na Luz da Pureza.</li>
  *   <li>2, O Toque: mao vazia bate forte e rouba vida e fome; quebra pedra mais rapido.</li>
  *   <li>3, A Corrupcao: ecolocalizacao (no cliente), regenera em cima de sculk. Comida comum nao sustenta mais (so a
- *       experiencia); aldeoes fogem e nao negociam, golens atacam. Um som grave denuncia a posicao a cada 25 a 45 s.</li>
- *   <li>4, O Receptaculo: grito sonico (tecla, atravessa armadura e escudo) e Resistencia II. Os Puros veem a aura
+ *       experiencia); viaja ate um farol de sculk da staff ({@link FarolSculk}); aldeoes fogem e nao negociam, golens atacam. Um som grave denuncia a posicao a cada 25 a 45 s.</li>
+ *   <li>4, O Receptaculo: grito sonico (tecla, atravessa armadura e escudo), arena de sculk ({@link ArenaSculk}) e Resistencia II. Os Puros veem a aura
  *       (no cliente).</li>
  * </ul>
  */

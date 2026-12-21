@@ -9,42 +9,30 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Painel de sintonia, o mesmo para a Base de Radio e para o radio de mao: visor de cristal liquido com a frequencia,
- * botoes de ajuste fino (0,1) e grosso (1,0), a roda do mouse tambem sintoniza. No radio ha ainda o botao de ligar.
+ * Painel da Base de Radio: visor de cristal liquido com a frequencia, botoes de ajuste fino (0,1) e grosso (1,0), a
+ * roda do mouse tambem sintoniza, e o botao que abre e fecha o microfone da base.
  */
 public class TelaRadio extends Screen {
     private static final int LARGURA = 236;
     private static final int ALTURA = 150;
 
     private final BlockPos base;
-    private final InteractionHand mao;
-    private final int ouvindo;
+    private final int outras;
     private int freq;
-    private boolean ligado;
+    private boolean microfone;
     private int esquerda;
     private int topo;
-    private Button botaoLigar;
     private int tremor;
 
-    private TelaRadio(BlockPos base, InteractionHand mao, int freq, boolean ligado, int ouvindo) {
-        super(Component.literal(base != null ? "Base de Rádio" : "Rádio"));
+    TelaRadio(BlockPos base, int freq, int outras, boolean microfone) {
+        super(Component.literal("Base de Rádio"));
         this.base = base;
-        this.mao = mao;
         this.freq = Frequencia.limitar(freq);
-        this.ligado = ligado;
-        this.ouvindo = ouvindo;
-    }
-
-    public static TelaRadio daBase(BlockPos pos, int freq, int ouvindo) {
-        return new TelaRadio(pos, null, freq, true, ouvindo);
-    }
-
-    public static TelaRadio doRadio(InteractionHand mao, int freq, boolean ligado) {
-        return new TelaRadio(null, mao, freq, ligado, -1);
+        this.outras = Math.max(0, outras);
+        this.microfone = microfone;
     }
 
     @Override
@@ -58,21 +46,17 @@ public class TelaRadio extends Screen {
         addRenderableWidget(Button.builder(Component.literal("0,1  ›"), b -> mudar(1)).bounds(x + 108, y, 48, 20).build());
         addRenderableWidget(Button.builder(Component.literal("1,0  »"), b -> mudar(10)).bounds(x + 160, y, 48, 20).build());
         int y2 = this.topo + 114;
-        if (this.base == null) {
-            this.botaoLigar = addRenderableWidget(Button.builder(textoLigar(), b -> {
-                this.ligado = !this.ligado;
-                b.setMessage(textoLigar());
-                clique(this.ligado ? 1.5F : 0.9F);
-                enviar();
-            }).bounds(x, y2, 100, 20).build());
-            addRenderableWidget(Button.builder(Component.literal("Pronto"), b -> onClose()).bounds(x + 108, y2, 100, 20).build());
-        } else {
-            addRenderableWidget(Button.builder(Component.literal("Pronto"), b -> onClose()).bounds(x + 54, y2, 100, 20).build());
-        }
+        addRenderableWidget(Button.builder(textoMicrofone(), b -> {
+            this.microfone = !this.microfone;
+            b.setMessage(textoMicrofone());
+            clique(this.microfone ? 1.5F : 0.9F);
+            enviar();
+        }).bounds(x, y2, 124, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Pronto"), b -> onClose()).bounds(x + 132, y2, 76, 20).build());
     }
 
-    private Component textoLigar() {
-        return Component.literal(this.ligado ? "⏻  Desligar" : "⏻  Ligar");
+    private Component textoMicrofone() {
+        return Component.literal(this.microfone ? "Fechar microfone" : "Abrir microfone");
     }
 
     private void mudar(int passo) {
@@ -87,11 +71,7 @@ public class TelaRadio extends Screen {
     }
 
     private void enviar() {
-        if (this.base != null) {
-            PacketDistributor.sendToServer(new RadioPayloads.SintonizarBase(this.base, this.freq));
-        } else {
-            PacketDistributor.sendToServer(new RadioPayloads.AjustarRadio(this.mao == InteractionHand.MAIN_HAND ? 0 : 1, this.freq, this.ligado));
-        }
+        PacketDistributor.sendToServer(new RadioPayloads.SintonizarBase(this.base, this.freq, this.microfone));
     }
 
     @Override
@@ -135,8 +115,7 @@ public class TelaRadio extends Screen {
         // visor
         int vx0 = x0 + 14, vy0 = y0 + 26, vx1 = x1 - 14, vy1 = y0 + 76;
         g.fill(vx0 - 2, vy0 - 2, vx1 + 2, vy1 + 2, 0xFF0A0C0E);
-        boolean aceso = this.base != null || this.ligado;
-        g.fillGradient(vx0, vy0, vx1, vy1, aceso ? 0xFF1C3A22 : 0xFF161A17, aceso ? 0xFF0F2414 : 0xFF0E110F);
+        g.fillGradient(vx0, vy0, vx1, vy1, 0xFF1C3A22, 0xFF0F2414);
         // linhas de varredura do cristal liquido
         for (int y = vy0 + 1; y < vy1; y += 2) {
             g.fill(vx0, y, vx1, y + 1, 0x18000000);
@@ -145,10 +124,10 @@ public class TelaRadio extends Screen {
         int ex0 = vx0 + 10, ex1 = vx1 - 10, ey = vy1 - 10;
         for (int f = Frequencia.MINIMA; f <= Frequencia.MAXIMA; f += 10) {
             int px = ex0 + (ex1 - ex0) * (f - Frequencia.MINIMA) / (Frequencia.MAXIMA - Frequencia.MINIMA);
-            g.fill(px, ey - (f % 50 == 0 ? 4 : 2), px + 1, ey, aceso ? 0xFF5FD37A : 0xFF2F3A31);
+            g.fill(px, ey - (f % 50 == 0 ? 4 : 2), px + 1, ey, 0xFF5FD37A);
         }
         int pont = ex0 + (ex1 - ex0) * (this.freq - Frequencia.MINIMA) / (Frequencia.MAXIMA - Frequencia.MINIMA);
-        g.fill(pont, ey - 7, pont + 1, ey + 2, aceso ? 0xFFFF5A4A : 0xFF4A2A28);
+        g.fill(pont, ey - 7, pont + 1, ey + 2, 0xFFFF5A4A);
     }
 
     @Override
@@ -156,8 +135,7 @@ public class TelaRadio extends Screen {
         super.render(g, mx, my, parcial);
         int x0 = this.esquerda, y0 = this.topo;
         g.drawString(this.font, this.title.copy().withStyle(s -> s.withBold(true)), x0 + 14, y0 + 11, 0xFFE6E9ED, true);
-        boolean aceso = this.base != null || this.ligado;
-        int verde = aceso ? 0xFF8CFFA6 : 0xFF2E3A30;
+        int verde = 0xFF8CFFA6;
         // a frequencia, grande
         String numero = (this.freq / 10) + "," + (this.freq % 10);
         g.pose().pushPose();
@@ -166,19 +144,14 @@ public class TelaRadio extends Screen {
         float desloca = this.tremor > 0 ? Mth.sin(this.tremor * 2.0F) * 0.6F : 0.0F;
         g.pose().translate(x0 + LARGURA / 2.0F - largura * escala / 2.0F - 10 + desloca, y0 + 33, 0);
         g.pose().scale(escala, escala, 1);
-        if (aceso) {
-            g.drawString(this.font, numero, 1, 1, 0x4032C850, false);
-        }
+        g.drawString(this.font, numero, 1, 1, 0x4032C850, false);
         g.drawString(this.font, numero, 0, 0, verde, false);
         g.pose().popPose();
         g.drawString(this.font, "MHz", x0 + LARGURA / 2 + (int) (largura * escala / 2) - 4, y0 + 46, verde, false);
         // estado
-        String info;
-        if (this.base != null) {
-            info = "Alcance " + RedeDeRadio.ALCANCE + " blocos · " + this.ouvindo + (this.ouvindo == 1 ? " rádio ligado" : " rádios ligados");
-        } else {
-            info = this.ligado ? "● LIGADO · segure e fale para transmitir" : "○ DESLIGADO";
-        }
-        g.drawCenteredString(this.font, info, x0 + LARGURA / 2, y0 + 136, this.base != null || this.ligado ? 0xFFB8C2CC : 0xFF7A828C);
+        String info = this.microfone ? "● NO AR · fale perto da base"
+                : this.outras == 0 ? "Nenhuma outra base nesta frequência"
+                : this.outras == 1 ? "1 outra base nesta frequência" : this.outras + " outras bases nesta frequência";
+        g.drawCenteredString(this.font, info, x0 + LARGURA / 2, y0 + 137, this.microfone ? 0xFFFF6A5A : 0xFFB8C2CC);
     }
 }

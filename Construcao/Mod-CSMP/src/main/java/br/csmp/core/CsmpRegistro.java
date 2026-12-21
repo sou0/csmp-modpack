@@ -205,7 +205,7 @@ public final class CsmpRegistro {
     /** Removedor de entidades: so administrador (permissao 2) usa; tira do mundo a entidade clicada (nao jogadores). */
     public static final DeferredItem<Item> REMOVEDOR = ITENS.registerItem("removedor",
             propriedades -> new Item(propriedades.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
-    /** Radio de mao: fala e ouve pelas Bases de Radio da mesma frequencia. */
+    /** Radio de mao: saiu de uso (sem receita). Continua registrado so para nao sumir dos baus de quem ja tinha. */
     public static final DeferredItem<br.csmp.core.radio.RadioItem> RADIO = ITENS.registerItem("radio",
             propriedades -> new br.csmp.core.radio.RadioItem(propriedades.stacksTo(1)));
     public static final DeferredItem<Item> AMULETO = ITENS.registerItem("amuleto",
@@ -333,20 +333,30 @@ public final class CsmpRegistro {
                     .noOcclusion()
                     .lightLevel(estado -> 7)
                     .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
-                    .noLootTable()));
+                    .noLootTable(), false));
+    public static final DeferredBlock<br.csmp.core.bau.BauSculkBlock> BAU_PUREZA = BLOCOS.register("bau_pureza",
+            () -> new br.csmp.core.bau.BauSculkBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.GOLD)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.AMETHYST)
+                    .noOcclusion()
+                    .lightLevel(estado -> 12)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                    .noLootTable(), true));
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>,
             net.minecraft.world.level.block.entity.BlockEntityType<br.csmp.core.bau.BauSculkBE>> BAU_SCULK_BE =
             BLOCOS_ENTIDADE.register("bau_sculk", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
-                    .of(br.csmp.core.bau.BauSculkBE::new, BAU_SCULK.get()).build(null));
+                    .of(br.csmp.core.bau.BauSculkBE::new, BAU_SCULK.get(), BAU_PUREZA.get()).build(null));
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>,
             net.minecraft.world.inventory.MenuType<br.csmp.core.bau.BauSculkMenu>> MENU_BAU_SCULK =
             MENUS.register("bau_sculk", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(
-                    (id, inventario, dados) -> new br.csmp.core.bau.BauSculkMenu(id, inventario, dados.readBoolean())));
+                    (id, inventario, dados) -> new br.csmp.core.bau.BauSculkMenu(id, inventario, dados.readBoolean(),
+                            dados.readBoolean())));
     public static final DeferredItem<br.csmp.core.bau.SelecionadorSculkItem> SELECIONADOR_SCULK =
             ITENS.register("selecionador_sculk", () -> new br.csmp.core.bau.SelecionadorSculkItem(
                     new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 
-    // ---- Mesa das Cartas: mensagens dos jogadores aos operadores ----
+    // ---- Livro dos Guardioes (id antigo: mesa_das_cartas) e a carta portatil: mensagens dos jogadores aos operadores ----
     public static final DeferredBlock<br.csmp.core.cartas.MesaDasCartasBlock> MESA_DAS_CARTAS =
             BLOCOS.register("mesa_das_cartas", () -> new br.csmp.core.cartas.MesaDasCartasBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_PURPLE)
@@ -355,6 +365,8 @@ public final class CsmpRegistro {
                     .noOcclusion()
                     .lightLevel(estado -> 9)));
     public static final DeferredItem<BlockItem> ITEM_MESA_DAS_CARTAS = ITENS.registerSimpleBlockItem(MESA_DAS_CARTAS);
+    public static final DeferredItem<br.csmp.core.cartas.CartaPortatilItem> CARTA_PORTATIL = ITENS.registerItem("carta_portatil",
+            propriedades -> new br.csmp.core.cartas.CartaPortatilItem(propriedades.stacksTo(16)));
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>,
             net.minecraft.world.level.block.entity.BlockEntityType<br.csmp.core.cartas.MesaDasCartasBE>> MESA_DAS_CARTAS_BE =
             BLOCOS_ENTIDADE.register("mesa_das_cartas", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
@@ -416,9 +428,44 @@ public final class CsmpRegistro {
     public static final DeferredItem<br.csmp.core.arauto.ItensArauto.SementeItem> SEMENTE_ABISSAL = ITENS.register("semente_abissal",
             () -> new br.csmp.core.arauto.ItensArauto.SementeItem(new Item.Properties().stacksTo(1)
                     .rarity(net.minecraft.world.item.Rarity.RARE)));
+    public static final DeferredBlock<br.csmp.core.arauto.AncoraBloco> BLOCO_ANCORA_SOLAR =
+            BLOCOS.register("ancora_solar", () -> new br.csmp.core.arauto.AncoraBloco(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.GOLD)
+                    .strength(-1.0F, 3600000.0F)
+                    .lightLevel(s -> 15)
+                    .noOcclusion()
+                    .noLootTable()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                    .sound(SoundType.METAL)));
     public static final DeferredItem<br.csmp.core.arauto.ItensArauto.AncoraItem> ANCORA_SOLAR = ITENS.register("ancora_solar",
-            () -> new br.csmp.core.arauto.ItensArauto.AncoraItem(new Item.Properties().stacksTo(4)
+            () -> new br.csmp.core.arauto.ItensArauto.AncoraItem(BLOCO_ANCORA_SOLAR.get(), new Item.Properties().stacksTo(4)
                     .rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
+    public static final DeferredBlock<br.csmp.core.arauto.FarolBloco> FAROL_DE_SCULK =
+            BLOCOS.register("farol_de_sculk", () -> new br.csmp.core.arauto.FarolBloco(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_CYAN)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.SCULK_CATALYST)
+                    .lightLevel(s -> 10)
+                    .noOcclusion()
+                    .noLootTable()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>,
+            net.minecraft.world.level.block.entity.BlockEntityType<br.csmp.core.arauto.FarolBloco.BE>> FAROL_DE_SCULK_BE =
+            BLOCOS_ENTIDADE.register("farol_de_sculk", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                    .of(br.csmp.core.arauto.FarolBloco.BE::new, FAROL_DE_SCULK.get()).build(null));
+    public static final DeferredItem<br.csmp.core.arauto.FarolBloco.ItemDoFarol> ITEM_FAROL_DE_SCULK =
+            ITENS.register("farol_de_sculk", () -> new br.csmp.core.arauto.FarolBloco.ItemDoFarol(FAROL_DE_SCULK.get(),
+                    new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final DeferredHolder<EntityType<?>, EntityType<br.csmp.core.arauto.PlateiaEntity>> PLATEIA =
+            ENTIDADES.register("plateia_sculk", () -> EntityType.Builder
+                    .<br.csmp.core.arauto.PlateiaEntity>of(br.csmp.core.arauto.PlateiaEntity::new, MobCategory.MISC)
+                    .sized(0.7F, 1.5F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .clientTrackingRange(4)
+                    .updateInterval(20)
+                    .build("plateia_sculk"));
     public static final DeferredItem<br.csmp.core.arauto.ItensArauto.FrascoItem> FRASCO_DE_LUZ = ITENS.register("frasco_de_luz_liquida",
             () -> new br.csmp.core.arauto.ItensArauto.FrascoItem(new Item.Properties().stacksTo(1)
                     .rarity(net.minecraft.world.item.Rarity.EPIC)));

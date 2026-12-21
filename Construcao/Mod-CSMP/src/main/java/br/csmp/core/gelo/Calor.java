@@ -153,7 +153,8 @@ final class Calor {
         else doAr = biomaQuente && nivel.isDay() && !nether ? 1.5 : 0.0;
         double doNether = nether ? 3.0 : 0.0;
 
-        double total = l.forte() + l.medio() + l.fraco() + doNether;
+        // quanto mais gelo no corpo, mais o fogo e a lava por perto o derretem
+        double total = (l.forte() + l.medio()) * GeloNoCorpo.fraquezaAoFogo(jogador) + l.fraco() + doNether;
         if (chapeu) total *= 0.5;
         total += doSol + doAr;
         if (jogador.isInWaterRainOrBubble()) total *= 0.4;

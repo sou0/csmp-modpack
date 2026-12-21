@@ -19,6 +19,7 @@ import net.minecraft.world.scores.Scoreboard;
  * /csmp caos: o Medidor de Caos inteiro num lugar so.
  *  ver | adicionar &lt;n&gt; | remover &lt;n&gt; | definir &lt;0-100&gt; | zerar
  *  barra mostrar|esconder (some com a barra do medidor para todos; o caos continua valendo)
+ *  travar | destravar (o medidor fica parado: mortes, acoes e a queda por hora nao mexem; os comandos continuam mexendo)
  *  config [ganho &lt;n&gt; | queda &lt;n&gt; | intervalo &lt;segundos&gt; | clima ligar|desligar]
  *  falar &lt;jogadores&gt; &lt;mensagem&gt; | finale ligar|desligar|ver | sculk ver|recuar|avancar &lt;vezes&gt;
  * Os valores ficam no mesmo placar do datapack csmp_caos (#caos em csmp_caos; #ganho, #queda, #segundos e #clima em
@@ -41,6 +42,8 @@ public final class CaosComandos {
                 .then(Commands.literal("definir").then(Commands.argument("valor", IntegerArgumentType.integer(0, 100))
                         .executes(ctx -> mudar(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "valor"), true))))
                 .then(Commands.literal("zerar").executes(ctx -> mudar(ctx.getSource(), 0, true)))
+                .then(Commands.literal("travar").executes(ctx -> travar(ctx.getSource(), true)))
+                .then(Commands.literal("destravar").executes(ctx -> travar(ctx.getSource(), false)))
                 .then(Commands.literal("barra")
                         .then(Commands.literal("mostrar").executes(ctx -> barra(ctx.getSource(), true)))
                         .then(Commands.literal("esconder").executes(ctx -> barra(ctx.getSource(), false))))
@@ -78,7 +81,8 @@ public final class CaosComandos {
 
     private static int ver(CommandSourceStack fonte) {
         int caos = ServerCaos.ler(fonte.getServer());
-        Msg.ok(fonte, "Medidor de Caos: {" + caos + "%} (" + nivel(caos) + "). Detalhes: /csmp caos config", false);
+        Msg.ok(fonte, "Medidor de Caos: {" + caos + "%} (" + nivel(caos) + ")"
+                + (ServerCaos.travado(fonte.getServer()) ? ", {travado}" : "") + ". Detalhes: /csmp caos config", false);
         return caos;
     }
 
@@ -107,6 +111,8 @@ public final class CaosComandos {
         boolean clima = valor(s, CFG, "#clima", 1) == 1;
         fonte.sendSuccess(() -> Msg.linha("{Medidor de Caos}"), false);
         fonte.sendSuccess(() -> item("Agora", "{" + caos + "%} (" + nivel(caos) + ")"), false);
+        boolean travado = ServerCaos.travado(s);
+        fonte.sendSuccess(() -> item("Travado", "{" + (travado ? "sim" : "nao") + "}"), false);
         fonte.sendSuccess(() -> item("Por morte", "+{" + ganho + "%}"), false);
         fonte.sendSuccess(() -> item("Queda", "-{" + queda + "%} a cada {" + tempo(segundos) + "}"), false);
         boolean barra = valor(s, CFG, "#barra", 1) != 0;
@@ -127,6 +133,16 @@ public final class CaosComandos {
         fonte.getServer().getScoreboard().getOrCreatePlayerScore(ScoreHolder.forNameOnly(chave), obj).set(valor);
         Msg.ok(fonte, mensagem, true);
         return valor;
+    }
+
+    private static int travar(CommandSourceStack fonte, boolean travar) {
+        Objective obj = objetivo(fonte, CFG);
+        if (obj == null) return 0;
+        fonte.getServer().getScoreboard().getOrCreatePlayerScore(ScoreHolder.forNameOnly("#travado"), obj).set(travar ? 1 : 0);
+        int caos = ServerCaos.ler(fonte.getServer());
+        Msg.ok(fonte, travar ? "Medidor de Caos {travado} em {" + caos + "%}. Mortes, acoes e a queda por tempo nao mexem nele; /csmp caos destravar solta."
+                : "Medidor de Caos {destravado} em {" + caos + "%}.", true);
+        return 1;
     }
 
     private static int barra(CommandSourceStack fonte, boolean mostrar) {

@@ -1,3 +1,9 @@
+# 21/12/2026 | Texturas novas e carta de bolso
+
+## Jogo
+- Texturas novas para vários itens e blocos do CSMP.
+- **Carta aos Guardiões**: uma carta de bolso para escrever aos administradores de qualquer lugar. Cada envio gasta uma carta.
+
 # 21/12/2026 | Correções e ajustes
 
 ## Servidor
