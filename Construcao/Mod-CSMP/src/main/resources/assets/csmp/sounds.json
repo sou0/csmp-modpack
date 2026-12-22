@@ -197,5 +197,6 @@
         "stream": true
       }
     ]
-  }
+  },
+  "paz.musica": {"sounds": [{"name": "csmp:musica/paz", "stream": true}]}
 }

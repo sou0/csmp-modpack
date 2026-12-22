@@ -60,11 +60,13 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void efeitosDeDimensao(net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent event) {
         event.register(br.csmp.core.vazio.Vazio.ID, new br.csmp.core.vazio.VazioEfeitos());
+        event.register(br.csmp.core.paz.Paz.ID, new br.csmp.core.paz.PazEfeitos());
     }
 
     @SubscribeEvent
     public static void blocosComDesenho(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(CsmpRegistro.SIGILO_BE.get(), br.csmp.core.santuario.SigiloRenderer::new);
+        event.registerBlockEntityRenderer(CsmpRegistro.PORTA_PROFETA_BE.get(), br.csmp.core.paz.PortaProfetaRenderer::new);
         event.registerBlockEntityRenderer(CsmpRegistro.MESA_DAS_CARTAS_BE.get(), br.csmp.core.cartas.MesaRenderer::new);
         event.registerBlockEntityRenderer(CsmpRegistro.BAU_SCULK_BE.get(), br.csmp.core.bau.BauSculkRenderer::new);
         event.registerBlockEntityRenderer(CsmpRegistro.FAROL_DE_SCULK_BE.get(), br.csmp.core.arauto.FarolRenderer::new);

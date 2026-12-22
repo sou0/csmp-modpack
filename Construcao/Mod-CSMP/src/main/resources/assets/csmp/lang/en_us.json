@@ -89,5 +89,7 @@
   "item.csmp.frasco_de_luz_liquida": "Frasco de Luz Líquida",
   "item.csmp.lamina_purificadora": "Lâmina Purificadora",
   "entity.csmp.ancora_solar": "Âncora Solar",
-  "entity.csmp.tentaculo_sculk": "Tentáculo de Sculk"
+  "entity.csmp.tentaculo_sculk": "Tentáculo de Sculk",
+  "block.csmp.porta_profeta": "Prophet's Door",
+  "block.csmp.porta_profeta_vao": "Prophet's Door"
 }

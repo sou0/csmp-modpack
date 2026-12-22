@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "aberta=false": {
+      "model": "csmp:block/porta_profeta"
+    },
+    "aberta=true": {
+      "model": "csmp:block/porta_profeta"
+    }
+  }
+}

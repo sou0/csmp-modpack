@@ -145,6 +145,26 @@ public final class CsmpRegistro {
             BLOCOS_ENTIDADE.register("sigilo", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                     .of(br.csmp.core.santuario.SigiloBE::new, SIGILO.get()).build(null));
 
+    /** Porta do Profeta (Dimensao da Paz): o bloco do meio guarda o estado; as outras casas sao o vao. */
+    public static final DeferredBlock<br.csmp.core.paz.PortaProfetaBlock> PORTA_PROFETA = BLOCOS.register("porta_profeta",
+            () -> new br.csmp.core.paz.PortaProfetaBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion()
+                    .noLootTable()));
+    public static final DeferredBlock<br.csmp.core.paz.VaoPortaBlock> PORTA_PROFETA_VAO = BLOCOS.register("porta_profeta_vao",
+            () -> new br.csmp.core.paz.VaoPortaBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion()
+                    .noLootTable()));
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>,
+            net.minecraft.world.level.block.entity.BlockEntityType<br.csmp.core.paz.PortaProfetaBlock.BE>> PORTA_PROFETA_BE =
+            BLOCOS_ENTIDADE.register("porta_profeta", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                    .of(br.csmp.core.paz.PortaProfetaBlock.BE::new, PORTA_PROFETA.get()).build(null));
+
     /** Base de Radio (o id continua "marco_pureza": os marcos ja colocados no mundo viraram bases). */
     public static final DeferredBlock<br.csmp.core.radio.BaseRadioBlock> MARCO_PUREZA = BLOCOS.register("marco_pureza",
             () -> new br.csmp.core.radio.BaseRadioBlock(BlockBehaviour.Properties.of()

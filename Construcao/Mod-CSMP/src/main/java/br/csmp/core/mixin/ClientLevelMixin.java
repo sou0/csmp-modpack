@@ -63,5 +63,9 @@ public abstract class ClientLevelMixin {
         if (Vazio.eh(nivel)) {
             retorno.setReturnValue(AtmosferaVazio.corCeu(nivel.getGameTime(), parcial));
         }
+        else if (br.csmp.core.paz.Paz.eh(nivel)) {
+            // a Paz: sempre um azul claro de ceu limpo, sem o escuro da chuva ou do Caos
+            retorno.setReturnValue(new Vec3(0.56D, 0.78D, 1.0D));
+        }
     }
 }

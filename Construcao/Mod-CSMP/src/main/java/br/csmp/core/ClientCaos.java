@@ -91,7 +91,9 @@ public final class ClientCaos {
         }
         // no Vazio tambem: o Create Sky pintava o ceu de azul por cima do ceu do Vazio e tirava a nevoa vermelha
         boolean noVazio = mc.level != null && br.csmp.core.vazio.Vazio.eh(mc.level) && !nuvensNoVazio();
-        escondidas = escondidasNevoa || noVazio;
+        // na Paz as nuvens 3D cortavam a ilha no meio: la ficam so as nuvens do jogo, abaixo da ilha
+        boolean naPaz = mc.level != null && br.csmp.core.paz.Paz.eh(mc.level);
+        escondidas = escondidasNevoa || noVazio || naPaz;
         if (!ModList.get().isLoaded("createsky")) return;
         // dentro da nevoa da floresta as nuvens 3D somem de vez (nao entram na nevoa e cortavam as arvores)
         if (escondidas) {

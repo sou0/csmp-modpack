@@ -33,6 +33,7 @@ public final class CsmpSons {
     public static final DeferredHolder<SoundEvent, SoundEvent> CAOS_FASE4 = som("caos.fase4");
     /** Fase 5, o finale: so toca quando um administrador liga com /csmp finale ligar. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CAOS_FASE5 = som("caos.fase5");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PAZ_MUSICA = som("paz.musica");
 
     private CsmpSons() {}
 

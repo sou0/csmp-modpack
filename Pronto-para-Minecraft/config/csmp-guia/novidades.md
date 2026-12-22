@@ -1,3 +1,11 @@
+# 22/12/2026 | Correções
+
+## Atualizador
+- Quem joga no Linux não fica mais com o pack pela metade: um arquivo com nome que o sistema não aceita agora é pulado, em vez de parar a atualização.
+
+## Jogo
+- Ajustes e correções no mod do CSMP.
+
 # 21/12/2026 | Texturas novas e carta de bolso
 
 ## Jogo

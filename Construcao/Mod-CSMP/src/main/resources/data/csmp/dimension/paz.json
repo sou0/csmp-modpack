@@ -1,0 +1,15 @@
+{
+  "type": "csmp:paz",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "csmp:paz",
+      "features": false,
+      "lakes": false,
+      "layers": [
+        { "block": "minecraft:air", "height": 1 }
+      ],
+      "structure_overrides": []
+    }
+  }
+}

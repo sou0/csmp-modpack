@@ -135,6 +135,15 @@ public final class CsmpComandos {
                 new Uso("monolito ancora <nome>", "Crava uma Ancora Solar onde voce esta (comeca o cerco)"),
                 new Uso("monolito reerguer <nome>", "Levanta de novo um Monolito derrotado"),
                 new Uso("monolito progresso", "Quantos Monolitos ja cairam (de 8)"))));
+        AJUDA.put("paz", new Secao("Dimensão da Paz", "A casa do Profeta: o saguão, a porta dele e a Biblioteca", List.of(
+                new Uso("paz ir [jogadores]", "Leva para o saguão, de frente para a porta do Profeta"),
+                new Uso("paz voltar [jogadores]", "Devolve para onde a pessoa estava antes de ir"),
+                new Uso("paz confiar <jogadores>", "O Profeta confia: a porta dele abre para essas pessoas"),
+                new Uso("paz desconfiar <jogadores>", "Tira a confiança do Profeta"),
+                new Uso("paz confianca", "Em quem o Profeta confia"),
+                new Uso("paz clima [sombria|clara|0-100]", "Muda a luz e a névoa do lugar na hora"),
+                new Uso("paz profeta", "Põe o Profeta de volta atrás da porta (um só)"),
+                new Uso("paz reconstruir", "Constrói o lugar de novo"))));
         AJUDA.put("permissao", new Secao("Permissao", "Cajados e command blocks", List.of(
                 new Uso("permissao cajado liberar <jogador> [cajado]", "Libera um cajado do Staff Mod"),
                 new Uso("permissao cajado bloquear <jogador>", "Bloqueia os cajados"),
@@ -169,6 +178,7 @@ public final class CsmpComandos {
                 .then(br.csmp.core.cartas.Cartas.comando())
                 .then(br.csmp.core.arauto.Arauto.comando())
                 .then(br.csmp.core.arauto.Monolito.comando())
+                .then(br.csmp.core.paz.ServerPaz.comando())
                 .then(Commands.literal("permissao")
                         .then(StaffRestricao.comando())
                         .then(CommandBlockRestricao.comando())));
