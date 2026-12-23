@@ -25,8 +25,7 @@ public abstract class TremorBlocoSculkMixin {
         }
         if (estado.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)
                 || !estado.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty()) {
-            long h = pos.asLong() * 0x9E3779B97F4A7C15L >>> 56;
-            return h < 9 ? Blocks.SCULK_CATALYST.defaultBlockState() : Blocks.SCULK.defaultBlockState();
+            return br.csmp.core.sculk.SculkVivoBlock.em(pos);
         }
         // capim, flores e o que mais estiver em cima vira veia de sculk
         return Blocks.SCULK_VEIN.defaultBlockState().setValue(SculkVeinBlock.getFaceProperty(Direction.DOWN), true);

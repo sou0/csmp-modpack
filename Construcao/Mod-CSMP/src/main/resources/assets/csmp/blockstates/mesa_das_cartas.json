@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "csmp:block/mesa_das_cartas"
+    },
+    "facing=east": {
+      "model": "csmp:block/mesa_das_cartas",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "csmp:block/mesa_das_cartas",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "csmp:block/mesa_das_cartas",
+      "y": 270
     }
   }
 }

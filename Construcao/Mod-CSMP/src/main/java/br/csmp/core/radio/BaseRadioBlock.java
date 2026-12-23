@@ -2,7 +2,7 @@ package br.csmp.core.radio;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -25,20 +25,19 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.joml.Vector3f;
 
 /**
- * Base de Radio (era o Marco da Pureza; o id continua o mesmo, entao os marcos ja colocados viraram bases). Opera numa
- * frequencia: com o microfone aberto, a voz de quem esta perto sai em todas as outras bases da mesma frequencia, a
- * qualquer distancia. Clicar abre o painel, com a sintonia e o microfone.
+ * Voz da Pureza: um cristal de luz num anel de ouro (o id continua marco_pureza, o mesmo dos blocos ja colocados). Cada
+ * um fica num canto: com o cristal aberto, a voz de quem esta perto sai em todos os outros do mesmo canto, a qualquer
+ * distancia. Clicar abre a tela, com o canto e o botao de falar.
  */
 public class BaseRadioBlock extends HorizontalDirectionalBlock {
     public static final com.mojang.serialization.MapCodec<BaseRadioBlock> CODEC = simpleCodec(BaseRadioBlock::new);
 
-    private static final VoxelShape NORTE = Shapes.or(Block.box(1, 0, 3, 15, 9, 13), Block.box(11.5, 9, 9, 13.5, 16, 11));
-    private static final VoxelShape SUL = Shapes.or(Block.box(1, 0, 3, 15, 9, 13), Block.box(2.5, 9, 5, 4.5, 16, 7));
-    private static final VoxelShape LESTE = Shapes.or(Block.box(3, 0, 1, 13, 9, 15), Block.box(5, 9, 11.5, 7, 16, 13.5));
-    private static final VoxelShape OESTE = Shapes.or(Block.box(3, 0, 1, 13, 9, 15), Block.box(9, 9, 2.5, 11, 16, 4.5));
+    private static final VoxelShape PEDESTAL = Shapes.or(Block.box(2, 0, 2, 14, 3, 14), Block.box(5, 3, 5, 11, 7, 11),
+            Block.box(3, 7, 3, 13, 9, 13));
+    private static final VoxelShape ANEL_X = Shapes.or(PEDESTAL, Block.box(2, 9, 6, 14, 21, 10));
+    private static final VoxelShape ANEL_Z = Shapes.or(PEDESTAL, Block.box(6, 9, 2, 10, 21, 14));
 
     public BaseRadioBlock(Properties propriedades) {
         super(propriedades);
@@ -72,12 +71,7 @@ public class BaseRadioBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected VoxelShape getShape(BlockState estado, BlockGetter mundo, BlockPos pos, CollisionContext contexto) {
-        return switch (estado.getValue(FACING)) {
-            case SOUTH -> SUL;
-            case EAST -> LESTE;
-            case WEST -> OESTE;
-            default -> NORTE;
-        };
+        return estado.getValue(FACING).getAxis() == Direction.Axis.Z ? ANEL_X : ANEL_Z;
     }
 
     @Override
@@ -111,30 +105,18 @@ public class BaseRadioBlock extends HorizontalDirectionalBlock {
             BasesDeRadio.de(jogador.getServer()).definir(mundo.dimension(), pos, freq);
             int outras = BasesDeRadio.de(jogador.getServer()).quantasNa(freq) - 1;
             PacketDistributor.sendToPlayer(jogador, new RadioPayloads.AbrirBase(pos, freq, outras, RedeDeRadio.microfoneAberto(mundo.dimension(), pos)));
-            mundo.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.4F, 1.6F);
+            mundo.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.2F);
         }
         return InteractionResult.CONSUME;
     }
 
     @Override
     public void animateTick(BlockState estado, Level mundo, BlockPos pos, RandomSource sorte) {
-        // a luz da ponta da antena pisca
-        if (mundo.getGameTime() % 40L < 3L) {
-            Direction frente = estado.getValue(FACING);
-            Vector3f antena = ponta(frente);
-            mundo.addParticle(new DustParticleOptions(new Vector3f(1.0F, 0.15F, 0.1F), 0.6F),
-                    pos.getX() + antena.x(), pos.getY() + antena.y(), pos.getZ() + antena.z(), 0, 0, 0);
+        // luz subindo do cristal
+        if (sorte.nextInt(3) == 0) {
+            mundo.addParticle(sorte.nextInt(3) == 0 ? ParticleTypes.END_ROD : ParticleTypes.WAX_ON,
+                    pos.getX() + 0.5D + (sorte.nextDouble() - 0.5D) * 0.5D, pos.getY() + 0.75D + sorte.nextDouble() * 0.4D,
+                    pos.getZ() + 0.5D + (sorte.nextDouble() - 0.5D) * 0.5D, 0.0D, 0.012D, 0.0D);
         }
-    }
-
-    /** A ponta da antena (no modelo virado para o norte fica em x 12,5, z 10). */
-    private static Vector3f ponta(Direction frente) {
-        float x = 12.5F / 16F, z = 10F / 16F, y = 1.62F;
-        return switch (frente) {
-            case SOUTH -> new Vector3f(1 - x, y, 1 - z);
-            case EAST -> new Vector3f(1 - z, y, x);
-            case WEST -> new Vector3f(z, y, 1 - x);
-            default -> new Vector3f(x, y, z);
-        };
     }
 }

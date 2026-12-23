@@ -1,3 +1,13 @@
+# 22/12/2026 | Quadro na tela e ajustes
+
+## Jogo
+- **Quadro na tela**: quem carrega certos itens do CSMP vê um quadro à esquerda que lembra para que cada um serve. {tecla:key.csmp.quadro} mostra ou esconde.
+- A **Base de Rádio** virou **Voz da Pureza**: visual novo, mesma função.
+- Ajustes de textura, animação e correções no mod do CSMP.
+
+## Guia do CSMP
+- As trocas de mods anteriores a 18/12 voltaram a aparecer nesta aba.
+
 # 22/12/2026 | Correções
 
 ## Atualizador

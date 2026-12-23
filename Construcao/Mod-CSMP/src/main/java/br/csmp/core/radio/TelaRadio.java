@@ -12,66 +12,90 @@ import net.minecraft.util.Mth;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Painel da Base de Radio: visor de cristal liquido com a frequencia, botoes de ajuste fino (0,1) e grosso (1,0), a
- * roda do mouse tambem sintoniza, e o botao que abre e fecha o microfone da base.
+ * A tela da Voz da Pureza: pedra clara e ouro, o canto escolhido no meio de um anel de luz (a roda do mouse tambem
+ * muda) e o botao que deixa a voz passar.
  */
 public class TelaRadio extends Screen {
-    private static final int LARGURA = 236;
-    private static final int ALTURA = 150;
+    private static final int LARGURA = 220;
+    private static final int ALTURA = 190;
+    private static final int RAIO = 38;
+
+    private static final int OURO = 0xFFD9A441;
+    private static final int OURO_CLARO = 0xFFFFE9A8;
+    private static final int OURO_ESCURO = 0xFF8A5E1E;
+    private static final int TINTA = 0xFF5B431C;
 
     private final BlockPos base;
     private final int outras;
     private int freq;
-    private boolean microfone;
+    private boolean aberta;
     private int esquerda;
     private int topo;
-    private int tremor;
+    private int tempo;
+    private float brilho;
 
-    TelaRadio(BlockPos base, int freq, int outras, boolean microfone) {
-        super(Component.literal("Base de Rádio"));
+    TelaRadio(BlockPos base, int freq, int outras, boolean aberta) {
+        super(Component.literal("Voz da Pureza"));
         this.base = base;
         this.freq = Frequencia.limitar(freq);
         this.outras = Math.max(0, outras);
-        this.microfone = microfone;
+        this.aberta = aberta;
+    }
+
+    /** Botao de pedra clara com friso de ouro. */
+    private final class Botao extends Button {
+        Botao(int x, int y, int w, int h, Component texto, OnPress acao) {
+            super(x, y, w, h, texto, acao, DEFAULT_NARRATION);
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mx, int my, float parcial) {
+            boolean em = isHoveredOrFocused();
+            int x0 = getX(), y0 = getY(), x1 = x0 + getWidth(), y1 = y0 + getHeight();
+            g.fill(x0, y0, x1, y1, em ? OURO_CLARO : OURO);
+            g.fillGradient(x0 + 1, y0 + 1, x1 - 1, y1 - 1, em ? 0xFFFFFFFF : 0xFFFBF7EA, em ? 0xFFFFEFC0 : 0xFFE3D9BF);
+            int w = font.width(getMessage());
+            g.drawString(font, getMessage(), x0 + (getWidth() - w) / 2, y0 + (getHeight() - 8) / 2, TINTA, false);
+        }
     }
 
     @Override
     protected void init() {
         this.esquerda = (this.width - LARGURA) / 2;
         this.topo = (this.height - ALTURA) / 2;
-        int y = this.topo + 86;
-        int x = this.esquerda + 14;
-        addRenderableWidget(Button.builder(Component.literal("«  1,0"), b -> mudar(-10)).bounds(x, y, 48, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("‹  0,1"), b -> mudar(-1)).bounds(x + 52, y, 48, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("0,1  ›"), b -> mudar(1)).bounds(x + 108, y, 48, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("1,0  »"), b -> mudar(10)).bounds(x + 160, y, 48, 20).build());
-        int y2 = this.topo + 114;
-        addRenderableWidget(Button.builder(textoMicrofone(), b -> {
-            this.microfone = !this.microfone;
-            b.setMessage(textoMicrofone());
-            clique(this.microfone ? 1.5F : 0.9F);
+        int y = this.topo + 62;
+        int x = this.esquerda;
+        addRenderableWidget(new Botao(x + 12, y, 24, 20, Component.literal("-10"), b -> mudar(-10)));
+        addRenderableWidget(new Botao(x + 39, y, 20, 20, Component.literal("-1"), b -> mudar(-1)));
+        addRenderableWidget(new Botao(x + LARGURA - 59, y, 20, 20, Component.literal("+1"), b -> mudar(1)));
+        addRenderableWidget(new Botao(x + LARGURA - 36, y, 24, 20, Component.literal("+10"), b -> mudar(10)));
+        int y2 = this.topo + 144;
+        addRenderableWidget(new Botao(x + 16, y2, 118, 20, textoVoz(), b -> {
+            this.aberta = !this.aberta;
+            b.setMessage(textoVoz());
+            som(this.aberta ? 1.4F : 0.8F);
             enviar();
-        }).bounds(x, y2, 124, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Pronto"), b -> onClose()).bounds(x + 132, y2, 76, 20).build());
+        }));
+        addRenderableWidget(new Botao(x + 140, y2, 64, 20, Component.literal("Pronto"), b -> onClose()));
     }
 
-    private Component textoMicrofone() {
-        return Component.literal(this.microfone ? "Fechar microfone" : "Abrir microfone");
+    private Component textoVoz() {
+        return Component.literal(this.aberta ? "Calar o cristal" : "Falar pelo cristal");
     }
 
     private void mudar(int passo) {
         this.freq = Frequencia.somar(this.freq, passo);
-        this.tremor = 4;
-        clique(0.8F + (this.freq - Frequencia.MINIMA) / 250.0F);
+        this.brilho = 1.0F;
+        som(0.7F + Frequencia.canto(this.freq) / 220.0F);
         enviar();
     }
 
-    private void clique(float tom) {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_HAT.value(), tom, 0.35F));
+    private void som(float tom) {
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, tom, 0.8F));
     }
 
     private void enviar() {
-        PacketDistributor.sendToServer(new RadioPayloads.SintonizarBase(this.base, this.freq, this.microfone));
+        PacketDistributor.sendToServer(new RadioPayloads.SintonizarBase(this.base, this.freq, this.aberta));
     }
 
     @Override
@@ -85,9 +109,8 @@ public class TelaRadio extends Screen {
 
     @Override
     public void tick() {
-        if (this.tremor > 0) {
-            this.tremor--;
-        }
+        this.tempo++;
+        this.brilho = Math.max(this.aberta ? 0.45F + 0.25F * Mth.sin(this.tempo * 0.2F) : 0.0F, this.brilho - 0.1F);
     }
 
     @Override
@@ -99,59 +122,67 @@ public class TelaRadio extends Screen {
     public void renderBackground(GuiGraphics g, int mx, int my, float parcial) {
         super.renderBackground(g, mx, my, parcial);
         int x0 = this.esquerda, y0 = this.topo, x1 = x0 + LARGURA, y1 = y0 + ALTURA;
-        // gabinete: metal escuro com borda e parafusos
-        g.fill(x0 - 2, y0 - 2, x1 + 2, y1 + 2, 0xFF0B0D10);
-        g.fillGradient(x0, y0, x1, y1, 0xFF3A4048, 0xFF23272D);
-        g.fill(x0, y0, x1, y0 + 1, 0xFF5A626C);
-        g.fill(x0, y1 - 1, x1, y1, 0xFF15181C);
-        for (int[] p : new int[][] {{x0 + 4, y0 + 4}, {x1 - 7, y0 + 4}, {x0 + 4, y1 - 7}, {x1 - 7, y1 - 7}}) {
-            g.fill(p[0], p[1], p[0] + 3, p[1] + 3, 0xFF8A929C);
-            g.fill(p[0] + 1, p[1] + 1, p[0] + 2, p[1] + 2, 0xFF2A2E33);
+        g.fill(x0 - 3, y0 - 3, x1 + 3, y1 + 3, OURO_ESCURO);
+        g.fill(x0 - 2, y0 - 2, x1 + 2, y1 + 2, OURO);
+        g.fillGradient(x0, y0, x1, y1, 0xFFF9F5E8, 0xFFDDD2B6);
+        g.fill(x0 + 5, y0 + 5, x1 - 5, y0 + 6, OURO);
+        g.fill(x0 + 5, y1 - 6, x1 - 5, y1 - 5, OURO);
+        g.fill(x0 + 5, y0 + 5, x0 + 6, y1 - 5, OURO);
+        g.fill(x1 - 6, y0 + 5, x1 - 5, y1 - 5, OURO);
+        // losangos nos cantos
+        for (int[] p : new int[][] {{x0 + 5, y0 + 5}, {x1 - 6, y0 + 5}, {x0 + 5, y1 - 6}, {x1 - 6, y1 - 6}}) {
+            losango(g, p[0], p[1], 5, OURO_ESCURO);
+            losango(g, p[0], p[1], 3, OURO_CLARO);
         }
-        // grade do alto-falante a direita do titulo
-        for (int i = 0; i < 9; i++) {
-            g.fill(x1 - 64 + i * 6, y0 + 10, x1 - 61 + i * 6, y0 + 20, 0xFF16191D);
+        int cx = x0 + LARGURA / 2, cy = y0 + 72;
+        disco(g, cx, cy, RAIO + 3, OURO_ESCURO);
+        disco(g, cx, cy, RAIO + 2, OURO);
+        disco(g, cx, cy, RAIO - 1, 0xFF2B2012);
+        for (int i = 5; i > 0; i--) {
+            disco(g, cx, cy, (RAIO - 2) * i / 5, ((int) (14 + 34 * this.brilho) << 24) | 0xFFD070);
         }
-        // visor
-        int vx0 = x0 + 14, vy0 = y0 + 26, vx1 = x1 - 14, vy1 = y0 + 76;
-        g.fill(vx0 - 2, vy0 - 2, vx1 + 2, vy1 + 2, 0xFF0A0C0E);
-        g.fillGradient(vx0, vy0, vx1, vy1, 0xFF1C3A22, 0xFF0F2414);
-        // linhas de varredura do cristal liquido
-        for (int y = vy0 + 1; y < vy1; y += 2) {
-            g.fill(vx0, y, vx1, y + 1, 0x18000000);
+        // as doze contas do anel; as acesas dizem em que parte dos cantos se esta
+        int acesas = Frequencia.canto(this.freq) * 12 / (Frequencia.CANTOS + 1);
+        for (int i = 0; i < 12; i++) {
+            double a = Math.PI * 2.0D * i / 12 - Math.PI / 2;
+            losango(g, cx + (int) Math.round(Math.cos(a) * (RAIO - 6)), cy + (int) Math.round(Math.sin(a) * (RAIO - 6)), 2,
+                    i <= acesas ? OURO_CLARO : 0xFF6B4E22);
         }
-        // escala da faixa com o ponteiro
-        int ex0 = vx0 + 10, ex1 = vx1 - 10, ey = vy1 - 10;
-        for (int f = Frequencia.MINIMA; f <= Frequencia.MAXIMA; f += 10) {
-            int px = ex0 + (ex1 - ex0) * (f - Frequencia.MINIMA) / (Frequencia.MAXIMA - Frequencia.MINIMA);
-            g.fill(px, ey - (f % 50 == 0 ? 4 : 2), px + 1, ey, 0xFF5FD37A);
+    }
+
+    private static void losango(GuiGraphics g, int x, int y, int r, int cor) {
+        for (int i = -r; i <= r; i++) {
+            int w = r - Math.abs(i);
+            g.fill(x - w, y + i, x + w + 1, y + i + 1, cor);
         }
-        int pont = ex0 + (ex1 - ex0) * (this.freq - Frequencia.MINIMA) / (Frequencia.MAXIMA - Frequencia.MINIMA);
-        g.fill(pont, ey - 7, pont + 1, ey + 2, 0xFFFF5A4A);
+    }
+
+    private static void disco(GuiGraphics g, int x, int y, int r, int cor) {
+        for (int i = -r; i <= r; i++) {
+            int w = (int) Math.sqrt(r * r + r - i * i);
+            g.fill(x - w, y + i, x + w + 1, y + i + 1, cor);
+        }
+    }
+
+    private void centro(GuiGraphics g, String texto, int y, int cor) {
+        g.drawString(this.font, texto, this.esquerda + (LARGURA - this.font.width(texto)) / 2, y, cor, false);
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float parcial) {
         super.render(g, mx, my, parcial);
-        int x0 = this.esquerda, y0 = this.topo;
-        g.drawString(this.font, this.title.copy().withStyle(s -> s.withBold(true)), x0 + 14, y0 + 11, 0xFFE6E9ED, true);
-        int verde = 0xFF8CFFA6;
-        // a frequencia, grande
-        String numero = (this.freq / 10) + "," + (this.freq % 10);
+        int cx = this.esquerda + LARGURA / 2;
+        centro(g, this.title.getString(), this.topo + 14, OURO_ESCURO);
+        centro(g, "Canto", this.topo + 50, 0xFFE8C577);
+        String numero = Integer.toString(Frequencia.canto(this.freq));
         g.pose().pushPose();
-        float escala = 2.6F;
-        int largura = this.font.width(numero);
-        float desloca = this.tremor > 0 ? Mth.sin(this.tremor * 2.0F) * 0.6F : 0.0F;
-        g.pose().translate(x0 + LARGURA / 2.0F - largura * escala / 2.0F - 10 + desloca, y0 + 33, 0);
-        g.pose().scale(escala, escala, 1);
-        g.drawString(this.font, numero, 1, 1, 0x4032C850, false);
-        g.drawString(this.font, numero, 0, 0, verde, false);
+        g.pose().translate(cx - this.font.width(numero) * 1.25F, this.topo + 63, 0);
+        g.pose().scale(2.5F, 2.5F, 1);
+        g.drawString(this.font, numero, 0, 0, 0xFFFFF4D2, false);
         g.pose().popPose();
-        g.drawString(this.font, "MHz", x0 + LARGURA / 2 + (int) (largura * escala / 2) - 4, y0 + 46, verde, false);
-        // estado
-        String info = this.microfone ? "● NO AR · fale perto da base"
-                : this.outras == 0 ? "Nenhuma outra base nesta frequência"
-                : this.outras == 1 ? "1 outra base nesta frequência" : this.outras + " outras bases nesta frequência";
-        g.drawCenteredString(this.font, info, x0 + LARGURA / 2, y0 + 137, this.microfone ? 0xFFFF6A5A : 0xFFB8C2CC);
+        centro(g, this.aberta ? "Sua voz passa pela luz. Fale perto dela." : "Quem estiver no mesmo canto ouve você.",
+                this.topo + 119, TINTA);
+        centro(g, this.outras == 0 ? "Nenhum outro cristal neste canto" : this.outras == 1 ? "1 outro cristal neste canto"
+                : this.outras + " outros cristais neste canto", this.topo + 131, 0xFF8C7443);
     }
 }

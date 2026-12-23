@@ -14,12 +14,6 @@
         "type": "minecraft:white_ash"
       },
       "probability": 0.0035
-    },
-    "music": {
-      "sound": "csmp:paz.musica",
-      "min_delay": 400,
-      "max_delay": 1800,
-      "replace_current_music": true
     }
   },
   "features": [],

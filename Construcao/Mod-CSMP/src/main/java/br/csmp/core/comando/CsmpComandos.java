@@ -93,7 +93,7 @@ public final class CsmpComandos {
                 new Uso("bau ferramenta", "Pega o Selecionador Sculk; clique num bloco com ele"),
                 new Uso("bau criar", "Baú de Sculk: escolha os itens e clique em Concluir"),
                 new Uso("bau criar pureza", "Baú da Pureza: cai do céu num feixe de luz"),
-                new Uso("bau criar oferenda [caos|pureza]", "Baú de Oferendas: os jogadores deixam itens para a staff"),
+                new Uso("bau oferendas criar <caos|pureza>", "Baú de Oferendas onde você olha: os jogadores deixam itens para a staff"),
                 new Uso("bau oferendas", "Abre o que foi oferecido (o que não tirar volta para a fila)"),
                 new Uso("bau oferendas quem", "Quem deixou o quê (as 15 últimas)"))));
         AJUDA.put("cartas", new Secao("Cartas", "Mensagens dos jogadores escritas no Livro dos Guardiões", List.of(
@@ -131,7 +131,7 @@ public final class CsmpComandos {
                 new Uso("monolito remover <nome>", "Tira na hora e devolve o terreno"),
                 new Uso("monolito lista", "Todos os Monolitos e o estado deles"),
                 new Uso("monolito ir <nome>", "Leva voce para a frente dele"),
-                new Uso("monolito cerco <nome> iniciar|parar|vencer", "Cerco sem ancora, para o cerco ou derruba o Monolito"),
+                new Uso("monolito cerco <nome> iniciar|parar|vencer|grito", "Cerco sem ancora, para, derruba ou faz o Nucleo gritar"),
                 new Uso("monolito ancora <nome>", "Crava uma Ancora Solar onde voce esta (comeca o cerco)"),
                 new Uso("monolito reerguer <nome>", "Levanta de novo um Monolito derrotado"),
                 new Uso("monolito progresso", "Quantos Monolitos ja cairam (de 8)"))));
@@ -142,7 +142,9 @@ public final class CsmpComandos {
                 new Uso("paz desconfiar <jogadores>", "Tira a confiança do Profeta"),
                 new Uso("paz confianca", "Em quem o Profeta confia"),
                 new Uso("paz clima [sombria|clara|0-100]", "Muda a luz e a névoa do lugar na hora"),
-                new Uso("paz profeta", "Põe o Profeta de volta atrás da porta (um só)"),
+                new Uso("paz portal criar", "Portal na sua frente: qualquer jogador entra e sai por ele"),
+                new Uso("paz portal remover", "Tira o portal mais perto (até 8 blocos)"),
+                new Uso("paz profeta", "Põe o Profeta de volta no lugar dele (um só)"),
                 new Uso("paz reconstruir", "Constrói o lugar de novo"))));
         AJUDA.put("permissao", new Secao("Permissao", "Cajados e command blocks", List.of(
                 new Uso("permissao cajado liberar <jogador> [cajado]", "Libera um cajado do Staff Mod"),

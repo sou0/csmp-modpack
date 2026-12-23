@@ -11,8 +11,15 @@ import net.minecraft.world.level.Level;
 
 /** Uma criatura da plateia da arena de sculk: so assiste e torce. Nao se mexe, nao apanha e nao e salva no mundo. */
 public class PlateiaEntity extends Entity {
-    private static final EntityDataAccessor<Boolean> TORCENDO =
-            SynchedEntityData.defineId(PlateiaEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> TORCENDO =
+            SynchedEntityData.defineId(PlateiaEntity.class, EntityDataSerializers.INT);
+    static final int CALMA = 0;
+    static final int CORO = 1;
+    static final int GRITO = 2;
+    /** Ticks entre uma batida e outra do coro (o servidor toca o som, o cliente pula, os dois pela hora do mundo). */
+    static final int BATIDA = 12;
+    float coro;
+    float coroAntes;
     /** No cliente: quanto ela esta animada (0 a 1), suavizado. */
     float animo;
     float animoAntes;
@@ -25,11 +32,11 @@ public class PlateiaEntity extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
-        b.define(TORCENDO, false);
+        b.define(TORCENDO, CALMA);
     }
 
-    void torcer(boolean sim) {
-        this.entityData.set(TORCENDO, sim);
+    void torcer(int modo) {
+        this.entityData.set(TORCENDO, modo);
     }
 
     @Override
@@ -37,7 +44,10 @@ public class PlateiaEntity extends Entity {
         super.tick();
         if (level().isClientSide()) {
             animoAntes = animo;
-            animo += ((this.entityData.get(TORCENDO) ? 1.0F : 0.0F) - animo) * 0.25F;
+            coroAntes = coro;
+            int modo = this.entityData.get(TORCENDO);
+            animo += ((modo == GRITO ? 1.0F : 0.0F) - animo) * 0.25F;
+            coro += ((modo == CORO ? 1.0F : 0.0F) - coro) * 0.25F;
         }
     }
 

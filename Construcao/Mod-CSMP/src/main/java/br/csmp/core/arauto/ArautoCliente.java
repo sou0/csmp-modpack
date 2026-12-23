@@ -112,9 +112,45 @@ public final class ArautoCliente {
         evento.register(ARENA);
     }
 
+    /** Ticks que faltam desde que o Arauto apertou o grito: o livro de receitas usa a mesma tecla e nao pode abrir por cima. */
+    private static int gritou;
+
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
+    public static void aoApertar(net.neoforged.neoforge.client.event.InputEvent.Key evento) {
+        if (evento.getAction() == GLFW.GLFW_PRESS && GRITO.matches(evento.getKey(), evento.getScanCode())) {
+            gritar();
+        }
+    }
+
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
+    public static void aoClicar(net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre evento) {
+        if (evento.getAction() == GLFW.GLFW_PRESS && GRITO.matchesMouse(evento.getButton())) {
+            gritar();
+        }
+    }
+
+    private static void gritar() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.screen == null && nivel(mc.player) >= 4) {
+            gritou = 4;
+            PacketDistributor.sendToServer(new ArautoPayloads.Grito());
+        }
+    }
+
+    @SubscribeEvent
+    public static void aoAbrirTela(net.neoforged.neoforge.client.event.ScreenEvent.Opening evento) {
+        if (gritou > 0 && evento.getNewScreen() != null
+                && evento.getNewScreen().getClass().getName().toLowerCase(java.util.Locale.ROOT).contains("fieldguide")) {
+            evento.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public static void aoTick(ClientTickEvent.Post evento) {
         Minecraft mc = Minecraft.getInstance();
+        if (gritou > 0) {
+            gritou--;
+        }
         if (escuro > 0) {
             escuro--;
             somDoEscuro(mc);
@@ -125,9 +161,7 @@ public final class ArautoCliente {
         }
         int meu = nivel(mc.player);
         while (GRITO.consumeClick()) {
-            if (meu >= 4 && mc.screen == null) {
-                PacketDistributor.sendToServer(new ArautoPayloads.Grito());
-            }
+            // o pedido ja saiu em aoApertar
         }
         while (FAROL.consumeClick()) {
             if (meu >= 3 && mc.screen == null) {

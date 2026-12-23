@@ -116,7 +116,7 @@ public final class CrateraSculk {
     }
 
     private static boolean natural(BlockState s) {
-        return !s.hasBlockEntity() && !s.is(Blocks.SCULK) && (s.is(BlockTags.SCULK_REPLACEABLE_WORLD_GEN)
+        return !s.hasBlockEntity() && !s.is(Blocks.SCULK) && !br.csmp.core.sculk.SculkVivoBlock.eh(s) && (s.is(BlockTags.SCULK_REPLACEABLE_WORLD_GEN)
                 || s.is(BlockTags.SCULK_REPLACEABLE) || s.is(Blocks.GRAVEL) || s.is(Blocks.TUFF)
                 || s.is(Blocks.COBBLED_DEEPSLATE) || s.is(Blocks.COBBLESTONE) || s.is(Blocks.SNOW_BLOCK)
                 || s.is(BlockTags.LOGS) || s.is(BlockTags.LEAVES));
@@ -149,7 +149,8 @@ public final class CrateraSculk {
                 continue;
             }
             // 2 = avisa o cliente; 16 = sem atualizar vizinhos (cascalho em volta nao despenca)
-            nivel.setBlock(p, Blocks.SCULK.defaultBlockState(), 2 | 16);
+            br.csmp.core.mundo.ManchasDeSculk.lembrar(nivel, p);
+            nivel.setBlock(p, br.csmp.core.sculk.SculkVivoBlock.em(p), 2 | 16);
             BlockPos cima = p.above();
             if (nivel.getBlockState(cima).isAir() || nivel.getBlockState(cima).canBeReplaced() && nivel.getFluidState(cima).isEmpty()) {
                 enfeitar(o, cima, sorte);

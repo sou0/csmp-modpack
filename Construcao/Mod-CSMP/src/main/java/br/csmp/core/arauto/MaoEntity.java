@@ -186,8 +186,8 @@ public class MaoEntity extends Entity {
         }
         if (tempo == RUGIDO_EM) {
             soltar(p);
-            Arauto.definir(p, Math.max(1, Arauto.nivel(p)), false);
-            NucleoEntity.sussurro(p, "Seus olhos se abrem para o escuro.");
+            // quem ja era Arauto (pacto conduzido pela staff) nao passa pelo casulo de novo
+            Arauto.definir(p, Math.max(1, Arauto.nivel(p)), true);
             sm.sendParticles(ParticleTypes.SCULK_SOUL, p.getX(), p.getY() + 1.0D, p.getZ(), 30, 0.4D, 0.8D, 0.4D, 0.04D);
             rugido(sm.getServer());
             // o Monolito fica de pe (so cai num cerco); o Nucleo volta a esperar o proximo

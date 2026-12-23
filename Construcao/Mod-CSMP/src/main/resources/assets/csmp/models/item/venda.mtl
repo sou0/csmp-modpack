@@ -1,0 +1,24 @@
+newmtl bainha
+Kd 1 1 1
+map_Kd csmp:item/venda/bainha
+
+newmtl dobras
+Kd 1 1 1
+map_Kd csmp:item/venda/dobras
+
+newmtl frente
+Kd 1 1 1
+map_Kd csmp:item/venda/frente
+
+newmtl linha
+Kd 1 1 1
+map_Kd csmp:item/venda/linha
+
+newmtl no
+Kd 1 1 1
+map_Kd csmp:item/venda/no
+
+newmtl pano
+Kd 1 1 1
+map_Kd csmp:item/venda/pano
+

@@ -66,7 +66,11 @@ final class Cerco {
     long proximoTentaculo;
     long proximoPulso;
     long proximaOnda;
+    long proximoGrito;
+    Grito grito;
     int semPuros;
+    /** Ao menos um Puro tem de ficar a esta distancia de uma ancora para a luz funcionar (pedido do lider, 22/12). */
+    static final double PERTO_DA_ANCORA = 6.0D;
 
     private Cerco(ServerLevel mundo, boolean ultimo, boolean admin) {
         this.admin = admin;
@@ -106,6 +110,7 @@ final class Cerco {
         proximoTentaculo = agora + 60;
         proximoPulso = agora + 200;
         proximaOnda = agora + 100;
+        proximoGrito = agora + 20 * 45;
         MinecraftServer servidor = mundo.getServer();
         for (ServerPlayer p : servidor.getPlayerList().getPlayers()) {
             p.sendSystemMessage(Component.literal("☀ A luz cerca o Monolito " + d.nome + " (" + d.centro.getX() + ", "
@@ -134,20 +139,30 @@ final class Cerco {
             falhar(mundo, d, "A luz das âncoras se apagou.");
             return;
         }
+        if (grito != null && grito.tick(mundo)) {
+            grito = null;
+        }
         List<ServerPlayer> puros = puros(mundo, d);
+        List<ServerPlayer> naLuz = naLuz(mundo, d, puros);
         if (!comecou) {
             if (agora - criado > 20 * 60 * 5) {
                 falhar(mundo, d, "A segunda âncora não veio a tempo.");
             }
             return;
         }
-        if (puros.isEmpty()) {
+        if (naLuz.isEmpty()) {
             if (++semPuros > 20 * 60) {
                 falhar(mundo, d, "Ninguém sustentou a luz.");
                 return;
             }
         } else {
             semPuros = 0;
+        }
+        if (naLuz.isEmpty() && agora % 40 == 0) {
+            for (ServerPlayer p : puros) {
+                p.displayClientMessage(Component.literal("Fique perto da Âncora Solar: sem ninguém nela, a luz não avança.")
+                        .withStyle(ChatFormatting.GOLD), true);
+            }
         }
         if (agora >= fim) {
             falhar(mundo, d, "O tempo da luz acabou.");
@@ -159,7 +174,7 @@ final class Cerco {
         } else if (!escudo && agora >= proximoEscudo) {
             levantarEscudo(mundo, d, puros.size());
         }
-        if (!escudo && !puros.isEmpty()) {
+        if (!escudo && !naLuz.isEmpty()) {
             progresso = Math.min(100.0F, progresso + porTick);
         }
         if (progresso >= 100.0F) {
@@ -170,6 +185,24 @@ final class Cerco {
         if (agora % 4 == 0) {
             raios(mundo, d);
         }
+    }
+
+    /** Os Puros perto de alguma ancora (num cerco por comando, sem ancora, vale estar perto do Monolito). */
+    private List<ServerPlayer> naLuz(ServerLevel mundo, Monolito.Dados d, List<ServerPlayer> puros) {
+        if (ancoras.isEmpty()) {
+            return puros;
+        }
+        List<ServerPlayer> l = new ArrayList<>();
+        for (ServerPlayer p : puros) {
+            for (UUID id : ancoras) {
+                if (mundo.getEntity(id) instanceof AncoraEntity a
+                        && p.position().distanceToSqr(a.position()) < PERTO_DA_ANCORA * PERTO_DA_ANCORA) {
+                    l.add(p);
+                    break;
+                }
+            }
+        }
+        return l;
     }
 
     private static List<ServerPlayer> puros(ServerLevel mundo, Monolito.Dados d) {
@@ -213,11 +246,14 @@ final class Cerco {
             for (int i = 0; i < quantos; i++) {
                 ServerPlayer alvo = puros.get(mundo.random.nextInt(n));
                 TentaculoEntity t = new TentaculoEntity(CsmpRegistro.TENTACULO.get(), mundo);
-                double ox = (mundo.random.nextDouble() - 0.5D) * 1.5D, oz = (mundo.random.nextDouble() - 0.5D) * 1.5D;
+                // nasce a uns 4 blocos do alvo e golpeia na direcao dele
+                double ang = mundo.random.nextDouble() * Math.PI * 2.0D;
+                double ox = Math.cos(ang) * 4.0D, oz = Math.sin(ang) * 4.0D;
                 BlockPos chao = mundo.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                         BlockPos.containing(alvo.getX() + ox, alvo.getY(), alvo.getZ() + oz));
                 double y = Math.abs(chao.getY() - alvo.getY()) < 4 ? chao.getY() : Math.floor(alvo.getY());
-                t.moveTo(alvo.getX() + ox, y, alvo.getZ() + oz, mundo.random.nextFloat() * 360.0F, 0.0F);
+                t.moveTo(alvo.getX() + ox, y, alvo.getZ() + oz, 0.0F, 0.0F);
+                t.mirar(alvo.position());
                 mundo.addFreshEntity(t);
             }
         }
@@ -227,8 +263,21 @@ final class Cerco {
         }
         if (agora >= proximaOnda) {
             proximaOnda = agora + 20 * 40;
-            onda(mundo, d, n);
+            // ondas de corrompidos desligadas a pedido do lider (22/12): os modelos nao estao prontos
         }
+        if (grito == null && !escudo && agora >= proximoGrito) {
+            proximoGrito = agora + 20 * Math.max(40, 75 - 5 * n) + mundo.random.nextInt(20 * 15);
+            gritar(mundo, d);
+        }
+    }
+
+    /** O Nucleo junta os blocos em volta num cubo e grita (ver {@link Grito}). */
+    boolean gritar(ServerLevel mundo, Monolito.Dados d) {
+        if (grito != null) {
+            return false;
+        }
+        grito = Grito.comecar(mundo, d);
+        return grito != null;
     }
 
     /** Um pulso sonico sai do Nucleo e empurra quem esta perto do arco. */
@@ -381,6 +430,10 @@ final class Cerco {
     /** Tira tudo o que o cerco pos no mundo (ancoras, tentaculos, corrompidos) e solta o Monolito. */
     void encerrar(ServerLevel mundo, Monolito.Dados d) {
         d.cerco = null;
+        if (grito != null) {
+            grito.cancelar(mundo);
+            grito = null;
+        }
         for (UUID id : ancoras) {
             if (mundo.getEntity(id) instanceof AncoraEntity a) {
                 a.apagar();

@@ -2,22 +2,22 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    " L ",
-    "IGI",
-    "IRI"
+    " A ",
+    "GEG",
+    "QQQ"
   ],
   "key": {
-    "L": {
-      "item": "minecraft:lightning_rod"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "A": {
+      "item": "minecraft:amethyst_shard"
     },
     "G": {
-      "item": "minecraft:glass_pane"
+      "item": "minecraft:gold_ingot"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    "E": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "Q": {
+      "item": "minecraft:quartz"
     }
   },
   "result": {

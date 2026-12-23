@@ -29,6 +29,8 @@ public final class Paz {
     public static final double ANTESSALA_X = 0.5D, ANTESSALA_Y = F, ANTESSALA_Z = 6.5D;
     /** O Profeta fica logo atras da porta, com o rosto na altura do postigo. */
     public static final double PROFETA_X = 0.5D, PROFETA_Y = F, PROFETA_Z = -0.5D;
+    /** Com a porta aberta ele espera do lado de ca da mesa de reunioes, virado para quem entra. */
+    public static final double PROFETA_MESA_Z = -10.5D;
     /** Porta do Profeta: o bloco de baixo, no meio (a porta tem 3 x 3). */
     public static final BlockPos PORTA = new BlockPos(0, F, 0);
     /** O postigo, a portinha na altura dos olhos. */

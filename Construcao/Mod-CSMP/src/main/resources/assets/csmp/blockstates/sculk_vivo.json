@@ -1,0 +1,72 @@
+{
+  "variants": {
+    "desenho=0": [
+      {
+        "model": "csmp:block/sculk_vivo_0"
+      },
+      {
+        "model": "csmp:block/sculk_vivo_0",
+        "y": 90
+      },
+      {
+        "model": "csmp:block/sculk_vivo_0",
+        "y": 180
+      },
+      {
+        "model": "csmp:block/sculk_vivo_0",
+        "y": 270
+      }
+    ],
+    "desenho=1": [
+      {
+        "model": "csmp:block/sculk_vivo_1"
+      },
+      {
+        "model": "csmp:block/sculk_vivo_1",
+        "y": 90
+      },
+      {
+        "model": "csmp:block/sculk_vivo_1",
+        "y": 180
+      },
+      {
+        "model": "csmp:block/sculk_vivo_1",
+        "y": 270
+      }
+    ],
+    "desenho=2": [
+      {
+        "model": "csmp:block/sculk_vivo_2"
+      },
+      {
+        "model": "csmp:block/sculk_vivo_2",
+        "y": 90
+      },
+      {
+        "model": "csmp:block/sculk_vivo_2",
+        "y": 180
+      },
+      {
+        "model": "csmp:block/sculk_vivo_2",
+        "y": 270
+      }
+    ],
+    "desenho=3": [
+      {
+        "model": "csmp:block/sculk_vivo_3"
+      },
+      {
+        "model": "csmp:block/sculk_vivo_3",
+        "y": 90
+      },
+      {
+        "model": "csmp:block/sculk_vivo_3",
+        "y": 180
+      },
+      {
+        "model": "csmp:block/sculk_vivo_3",
+        "y": 270
+      }
+    ]
+  }
+}

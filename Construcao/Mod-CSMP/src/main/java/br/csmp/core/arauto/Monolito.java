@@ -408,7 +408,7 @@ public final class Monolito {
 
     // ------------------------------------------------------------------ protecao
 
-    private static Dados dono(Level mundo, BlockPos p) {
+    static Dados dono(Level mundo, BlockPos p) {
         if (!(mundo instanceof ServerLevel sm)) {
             return null;
         }
@@ -488,7 +488,8 @@ public final class Monolito {
                         .then(nome()
                                 .then(Commands.literal("iniciar").executes(ctx -> cmdCerco(ctx, 0)))
                                 .then(Commands.literal("parar").executes(ctx -> cmdCerco(ctx, 1)))
-                                .then(Commands.literal("vencer").executes(ctx -> cmdCerco(ctx, 2)))))
+                                .then(Commands.literal("vencer").executes(ctx -> cmdCerco(ctx, 2)))
+                                .then(Commands.literal("grito").executes(ctx -> cmdCerco(ctx, 3)))))
                 .then(Commands.literal("ancora")
                         .then(nome().executes(ctx -> {
                             Dados d = achar(ctx);
@@ -690,6 +691,13 @@ public final class Monolito {
                 }
                 d.cerco.encerrar(mundo, d);
                 Msg.ok(ctx.getSource(), "Cerco ao Monolito " + d.nome + " parado.", true);
+            }
+            case 3 -> {
+                if (d.cerco == null || !d.cerco.gritar(mundo, d)) {
+                    Msg.erro(ctx.getSource(), "O Monolito " + d.nome + " precisa estar sob cerco (e sem outro grito).");
+                    return 0;
+                }
+                Msg.ok(ctx.getSource(), "O Núcleo do Monolito " + d.nome + " vai gritar.", true);
             }
             default -> {
                 if (d.cerco == null) {

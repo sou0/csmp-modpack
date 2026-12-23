@@ -47,6 +47,9 @@ public final class Oferendas {
     private static final int HISTORICO = 200;
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("dd/MM HH:mm");
 
+    private static final String COMO = "Para pôr um baú: olhe para o chão e use {/csmp bau oferendas criar caos} ou "
+            + "{/csmp bau oferendas criar pureza}. O jogador abre, põe os itens e fecha.";
+
     private Oferendas() {}
 
     // ------------------------------------------------------------------ o que ja foi oferecido
@@ -117,7 +120,7 @@ public final class Oferendas {
         jogador.serverLevel().playSound(null, pos, SoundEvents.ENDER_CHEST_OPEN, SoundSource.BLOCKS, 0.6F, pureza ? 1.4F : 0.75F);
         Deposito deposito = new Deposito(pos, pureza);
         jogador.openMenu(new SimpleMenuProvider((id, inventario, p) -> ChestMenu.threeRows(id, inventario, deposito),
-                Component.literal("Baú de Oferendas")));
+                Component.literal("Ofereça e feche o baú")));
     }
 
     private static void entregar(ServerPlayer jogador, SimpleContainer deposito, BlockPos pos, boolean pureza) {
@@ -141,7 +144,8 @@ public final class Oferendas {
             if (lista.length() > 0) lista.append(", ");
             lista.append(pilha.getCount()).append("x ").append(pilha.getHoverName().getString());
         }
-        d.quem.add(LocalDateTime.now().format(HORA) + " " + jogador.getGameProfile().getName() + ": " + lista);
+        String lado = pureza ? "Pureza" : "Caos";
+        d.quem.add(LocalDateTime.now().format(HORA) + " [" + lado + "] " + jogador.getGameProfile().getName() + ": " + lista);
         while (d.quem.size() > HISTORICO) d.quem.remove(0);
         d.setDirty();
 
@@ -155,7 +159,7 @@ public final class Oferendas {
         }
         jogador.displayClientMessage(Component.literal(pureza ? "A Pureza recebeu a sua oferenda." : "O sculk aceitou a sua oferenda.")
                 .withStyle(pureza ? ChatFormatting.GOLD : ChatFormatting.DARK_AQUA), true);
-        Component aviso = Component.literal("[Oferenda] ").withStyle(ChatFormatting.GOLD)
+        Component aviso = Component.literal("[Oferenda: " + lado + "] ").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(jogador.getGameProfile().getName() + " deixou " + total
                         + (total == 1 ? " item" : " itens") + ". /csmp bau oferendas").withStyle(ChatFormatting.GRAY));
         for (ServerPlayer adm : jogador.server.getPlayerList().getPlayers()) {
@@ -192,6 +196,9 @@ public final class Oferendas {
     public static LiteralArgumentBuilder<CommandSourceStack> comando() {
         return Commands.literal("oferendas")
                 .executes(ctx -> ver(ctx.getSource()))
+                .then(Commands.literal("criar")
+                        .then(Commands.literal("caos").executes(ctx -> BauSculk.criarOferenda(ctx.getSource(), false)))
+                        .then(Commands.literal("pureza").executes(ctx -> BauSculk.criarOferenda(ctx.getSource(), true))))
                 .then(Commands.literal("quem").executes(ctx -> quem(ctx.getSource())));
     }
 
@@ -199,7 +206,7 @@ public final class Oferendas {
         ServerPlayer jogador = fonte.getPlayerOrException();
         Dados d = dados(fonte.getServer());
         if (d.itens.isEmpty()) {
-            Msg.ok(fonte, "Nenhuma oferenda guardada.", false);
+            Msg.ok(fonte, "Nenhuma oferenda guardada. " + COMO, false);
             return 0;
         }
         int resto = Math.max(0, d.itens.size() - 54);
@@ -216,7 +223,7 @@ public final class Oferendas {
     private static int quem(CommandSourceStack fonte) {
         Dados d = dados(fonte.getServer());
         if (d.quem.isEmpty()) {
-            Msg.ok(fonte, "Ninguém deixou oferendas ainda.", false);
+            Msg.ok(fonte, "Ninguém deixou oferendas ainda. " + COMO, false);
             return 0;
         }
         int de = Math.max(0, d.quem.size() - 15);

@@ -14,7 +14,7 @@ final class NivelSculk extends SavedData {
     private static final String NOME = "csmp_sculk_nivel";
     private static final double SEM_VALOR = -1.0D;
     private double nivel = SEM_VALOR;
-    /** As cavernas estao tomadas (caos chegou a 100% e ainda nao caiu para 90%)? */
+    /** As cavernas estao tomadas (caos chegou a 75% e ainda nao caiu para 70%)? */
     private boolean cavernas;
 
     private static final SavedData.Factory<NivelSculk> FABRICA =

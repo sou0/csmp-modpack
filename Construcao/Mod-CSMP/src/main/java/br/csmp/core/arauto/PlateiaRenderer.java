@@ -39,7 +39,7 @@ public class PlateiaRenderer extends EntityRenderer<PlateiaEntity> {
 
     public PlateiaRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
-        this.shadowRadius = 0.35F;
+        this.shadowRadius = 0.5F;
         this.raiz = ctx.bakeLayer(CAMADA);
         this.cabeca = raiz.getChild("cabeca");
         this.bracoE = raiz.getChild("braco_e");
@@ -76,8 +76,12 @@ public class PlateiaRenderer extends EntityRenderer<PlateiaEntity> {
         float animo = Mth.lerp(parcial, e.animoAntes, e.animo);
         // a ola: passa pela arquibancada conforme o rumo de cada um
         float ola = Math.max(0.0F, Mth.sin((e.level().getGameTime() % 24000 + parcial) * 0.05F - e.getYRot() * Mth.DEG_TO_RAD) - 0.8F) * 5.0F;
-        float alto = Math.max(animo, ola);
-        float pulo = Math.abs(Mth.sin(t * 0.32F + seu)) * 0.32F * animo + ola * 0.18F;
+        // no coro todos sobem e descem juntos, e os punhos batem no ar em cada batida
+        float coro = Mth.lerp(parcial, e.coroAntes, e.coro);
+        float fase = (e.level().getGameTime() % PlateiaEntity.BATIDA + parcial) / PlateiaEntity.BATIDA;
+        float batida = Mth.sin(fase * Mth.PI) * coro;
+        float alto = Math.min(1.0F, Math.max(Math.max(animo, ola), coro * 0.45F + batida * 0.5F));
+        float pulo = Math.abs(Mth.sin(t * 0.32F + seu)) * 0.75F * animo + ola * 0.35F + batida * 0.4F;
 
         cabeca.zRot = Mth.sin(t * 0.07F + seu) * 0.12F * (1.0F - animo) + Mth.sin(t * 0.6F + seu) * 0.2F * animo;
         cabeca.xRot = 0.15F - 0.3F * alto;
@@ -86,14 +90,16 @@ public class PlateiaRenderer extends EntityRenderer<PlateiaEntity> {
         bracoE.zRot = -Mth.lerp(alto, abre, 2.75F) + aceno;
         bracoD.zRot = Mth.lerp(alto, abre, 2.75F) + aceno;
 
+        // iluminada por dentro: no escuro da arquibancada o corpo sumia contra o sculk da parede
+        luz = LightTexture.pack(Math.max(12, LightTexture.block(luz)), LightTexture.sky(luz));
         pilha.pushPose();
         pilha.translate(0.0F, pulo, 0.0F);
         pilha.mulPose(Axis.YP.rotationDegrees(180.0F - e.getYRot()));
-        float tamanho = 0.85F + (e.getId() % 5) * 0.06F;
+        float tamanho = 1.3F + (e.getId() % 5) * 0.09F;
         pilha.scale(-tamanho, -tamanho, tamanho);
         pilha.translate(0.0F, -1.501F, 0.0F);
         raiz.render(pilha, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURA)), luz, OverlayTexture.NO_OVERLAY);
-        int forca = (int) (120 + 135 * Math.max(alto > 1.0F ? 1.0F : alto, 0.5F + 0.5F * Mth.sin(t * 0.1F + seu)));
+        int forca = (int) (170 + 85 * Math.max(alto > 1.0F ? 1.0F : alto, 0.5F + 0.5F * Mth.sin(t * 0.1F + seu)));
         VertexConsumer brilho = buffers.getBuffer(RenderType.eyes(BRILHO));
         raiz.render(pilha, brilho, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                 0xFF000000 | forca << 16 | forca << 8 | forca);

@@ -165,15 +165,15 @@ public final class CsmpRegistro {
             BLOCOS_ENTIDADE.register("porta_profeta", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                     .of(br.csmp.core.paz.PortaProfetaBlock.BE::new, PORTA_PROFETA.get()).build(null));
 
-    /** Base de Radio (o id continua "marco_pureza": os marcos ja colocados no mundo viraram bases). */
+    /** Voz da Pureza, o cristal que leva a voz (o id continua "marco_pureza", o dos blocos ja colocados). */
     public static final DeferredBlock<br.csmp.core.radio.BaseRadioBlock> MARCO_PUREZA = BLOCOS.register("marco_pureza",
             () -> new br.csmp.core.radio.BaseRadioBlock(BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.METAL)
+                    .mapColor(MapColor.QUARTZ)
                     .strength(3.0F, 1200.0F)
                     .requiresCorrectToolForDrops()
-                    .sound(SoundType.METAL)
+                    .sound(SoundType.AMETHYST)
                     .noOcclusion()
-                    .lightLevel(estado -> 4)));
+                    .lightLevel(estado -> 9)));
     public static final DeferredItem<BlockItem> ITEM_MARCO_PUREZA = ITENS.registerSimpleBlockItem(MARCO_PUREZA);
 
     /** Folhas vermelho-escuras das arvores do Vazio (o tronco continua preto). */
@@ -326,6 +326,13 @@ public final class CsmpRegistro {
                     .clientTrackingRange(12)
                     .build("carregador_de_luz"));
 
+    /** O sculk do Tremor e da estatua, com o desenho do corpo da estatua. */
+    public static final DeferredBlock<br.csmp.core.sculk.SculkVivoBlock> SCULK_VIVO = BLOCOS.register("sculk_vivo",
+            () -> new br.csmp.core.sculk.SculkVivoBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(0.2F)
+                    .noLootTable()
+                    .sound(SoundType.SCULK)));
     public static final DeferredBlock<Block> SCULK_DO_BAU = BLOCOS.register("sculk_do_bau",
             () -> new Block(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_BLACK)
@@ -412,8 +419,6 @@ public final class CsmpRegistro {
                     .clientTrackingRange(10)
                     .updateInterval(1)
                     .build("mao_da_entidade"));
-    public static final DeferredItem<Item> CORACAO_DE_WARDEN = ITENS.register("coracao_de_warden",
-            () -> new Item(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
 
     // ---- Voto do Arauto: missoes, cerco e o Juizo ----
     public static final DeferredHolder<EntityType<?>, EntityType<br.csmp.core.arauto.AncoraEntity>> ANCORA =
@@ -485,10 +490,18 @@ public final class CsmpRegistro {
                     .clientTrackingRange(10)
                     .updateInterval(40)
                     .build("estatua_sculk"));
+    public static final DeferredHolder<EntityType<?>, EntityType<br.csmp.core.paz.PortalPazEntity>> PORTAL_PAZ =
+            ENTIDADES.register("portal_da_paz", () -> EntityType.Builder
+                    .<br.csmp.core.paz.PortalPazEntity>of(br.csmp.core.paz.PortalPazEntity::new, MobCategory.MISC)
+                    .sized(2.0F, 3.0F)
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(40)
+                    .build("portal_da_paz"));
     public static final DeferredHolder<EntityType<?>, EntityType<br.csmp.core.arauto.PlateiaEntity>> PLATEIA =
             ENTIDADES.register("plateia_sculk", () -> EntityType.Builder
                     .<br.csmp.core.arauto.PlateiaEntity>of(br.csmp.core.arauto.PlateiaEntity::new, MobCategory.MISC)
-                    .sized(0.7F, 1.5F)
+                    .sized(1.1F, 2.6F)
                     .noSave()
                     .noSummon()
                     .fireImmune()

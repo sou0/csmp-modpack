@@ -16,7 +16,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -34,8 +33,6 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  */
 @EventBusSubscriber(modid = CsmpMod.ID, value = Dist.CLIENT)
 public final class SculkNoChao {
-    private static final ResourceLocation COR = ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "textures/misc/sculk_chao.png");
-    private static final ResourceLocation BRILHO = ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "textures/misc/sculk_chao_brilho.png");
     private static final float SOBE = 0.16F;
     private static final float DESCE = 0.055F;
     private static final int LIMITE = 2600;
@@ -162,6 +159,11 @@ public final class SculkNoChao {
         MANCHAS.clear();
     }
 
+    /**
+     * Desenha como no corpo do Tremor: o bloco de cima de cada coluna aparece como o nosso sculk
+     * ({@link SculkVivoBlock}), um pouquinho maior que o bloco do mundo. Cada bloco aparece quando a forca passa do limiar dele,
+     * entao o sculk se espalha e recua aos poucos, bloco a bloco.
+     */
     @SubscribeEvent
     public static void desenhar(RenderLevelStageEvent evento) {
         if (evento.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || FORCA.isEmpty()) {
@@ -174,64 +176,25 @@ public final class SculkNoChao {
         }
         Vec3 cam = evento.getCamera().getPosition();
         PoseStack pilha = evento.getPoseStack();
-        pilha.pushPose();
-        pilha.translate(-cam.x, -cam.y, -cam.z);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        RenderType cor = RenderType.entityTranslucent(COR);
-        desenharCamada(nivel, pilha.last(), buffers.getBuffer(cor), false);
-        buffers.endBatch(cor);
-        RenderType brilho = RenderType.eyes(BRILHO);
-        desenharCamada(nivel, pilha.last(), buffers.getBuffer(brilho), true);
-        buffers.endBatch(brilho);
-        pilha.popPose();
-    }
-
-    private static void desenharCamada(ClientLevel nivel, PoseStack.Pose pose, VertexConsumer vc, boolean aceso) {
+        var blocos = mc.getBlockRenderer();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        BlockPos.MutableBlockPos viz = new BlockPos.MutableBlockPos();
         for (Long2FloatMap.Entry e : FORCA.long2FloatEntrySet()) {
             p.set(e.getLongKey());
-            float forca = e.getFloatValue();
-            int v = (int) (ruido(p.getX() * 7, p.getZ() * 13 + p.getY()) * 3.99F);
-            float pulso = 0.55F + 0.45F * Mth.sin((relogio + v * 17 + p.getX() * 3 + p.getZ() * 5) * 0.11F);
-            for (Direction face : Direction.values()) {
-                if (face == Direction.DOWN) {
-                    continue;
-                }
-                viz.setWithOffset(p, face);
-                if (nivel.getBlockState(viz).isSolidRender(nivel, viz)) {
-                    continue;
-                }
-                int luz = LevelRenderer.getLightColor(nivel, viz);
-                face(pose, vc, p, face, v, aceso ? forca * forca * pulso : forca, luz, aceso);
+            float limiar = 0.12F + 0.7F * ruido(p.getX() * 5 + p.getY(), p.getZ() * 11);
+            if (e.getFloatValue() < limiar) {
+                continue;
             }
+            BlockState s = SculkVivoBlock.em(p);
+            pilha.pushPose();
+            pilha.translate(p.getX() - cam.x + 0.5D, p.getY() - cam.y + 0.5D, p.getZ() - cam.z + 0.5D);
+            pilha.scale(1.004F, 1.004F, 1.004F);
+            pilha.translate(-0.5F, -0.5F, -0.5F);
+            int luz = LevelRenderer.getLightColor(nivel, p.above());
+            blocos.renderSingleBlock(s, pilha, buffers, luz, OverlayTexture.NO_OVERLAY,
+                    net.neoforged.neoforge.client.model.data.ModelData.EMPTY, RenderType.solid());
+            pilha.popPose();
         }
-    }
-
-    private static void face(PoseStack.Pose pose, VertexConsumer vc, BlockPos p, Direction face, int variante,
-                             float forca, int luz, boolean aceso) {
-        float e = 0.0035F;
-        float x0 = p.getX() - e, x1 = p.getX() + 1 + e;
-        float y0 = p.getY(), y1 = p.getY() + 1 + e;
-        float z0 = p.getZ() - e, z1 = p.getZ() + 1 + e;
-        float u0 = variante * 0.25F, u1 = u0 + 0.25F;
-        float[][] c = switch (face) {
-            case UP -> new float[][] {{x0, y1, z0}, {x0, y1, z1}, {x1, y1, z1}, {x1, y1, z0}};
-            case NORTH -> new float[][] {{x1, y1, z0}, {x1, y0, z0}, {x0, y0, z0}, {x0, y1, z0}};
-            case SOUTH -> new float[][] {{x0, y1, z1}, {x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}};
-            case WEST -> new float[][] {{x0, y1, z0}, {x0, y0, z0}, {x0, y0, z1}, {x0, y1, z1}};
-            default -> new float[][] {{x1, y1, z1}, {x1, y0, z1}, {x1, y0, z0}, {x1, y1, z0}};
-        };
-        float[][] uv = {{u0, 0}, {u0, 1}, {u1, 1}, {u1, 0}};
-        int tom = aceso ? (int) (255 * Mth.clamp(forca, 0.0F, 1.0F)) : 255;
-        int alfa = aceso ? 255 : (int) (248 * Mth.clamp(forca, 0.0F, 1.0F));
-        for (int i = 0; i < 4; i++) {
-            vc.addVertex(pose, c[i][0], c[i][1], c[i][2])
-                    .setColor(tom, tom, tom, alfa)
-                    .setUv(uv[i][0], uv[i][1])
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(aceso ? 0xF000F0 : luz)
-                    .setNormal(pose, face.getStepX(), face.getStepY(), face.getStepZ());
-        }
+        buffers.endBatch(RenderType.solid());
     }
 }

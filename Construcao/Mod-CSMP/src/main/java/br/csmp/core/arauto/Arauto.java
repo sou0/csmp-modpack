@@ -68,7 +68,9 @@ public final class Arauto {
         if (nivel < antes) {
             ArautoPoderes.tirarEfeitos(jogador, nivel);
         }
-        if (efeito && nivel > antes) {
+        if (nivel <= antes) {
+            Casulo.cancelar(jogador);
+        } else if (efeito && !Casulo.comecar(jogador, antes, nivel)) {
             transformar(jogador, nivel);
         }
         if (nivel != antes) {
@@ -84,7 +86,7 @@ public final class Arauto {
         sincronizar(jogador.server);
     }
 
-    private static void transformar(ServerPlayer jogador, int nivel) {
+    static void transformar(ServerPlayer jogador, int nivel) {
         ServerLevel nivelMundo = jogador.serverLevel();
         nivelMundo.playSound(null, jogador.blockPosition(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.PLAYERS, 1.6F, 0.6F);
         nivelMundo.playSound(null, jogador.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.4F, 0.7F);
@@ -128,7 +130,7 @@ public final class Arauto {
     public static Map<UUID, Integer> niveis(MinecraftServer servidor) {
         Map<UUID, Integer> mapa = new HashMap<>();
         for (ServerPlayer j : servidor.getPlayerList().getPlayers()) {
-            int n = nivel(j);
+            int n = Casulo.visto(j, nivel(j));
             if (n > 0) {
                 mapa.put(j.getUUID(), n);
             }

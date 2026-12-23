@@ -98,6 +98,7 @@ public final class SculkDoCaos {
 
     public static void registrar(IEventBus modBus) {
         CavernasDoCaos.preparar();
+        ManchasDeSculk.preparar();
         ANEXOS.register(modBus);
     }
 
@@ -377,7 +378,8 @@ public final class SculkDoCaos {
     /** Troca o bloco em alvoPos por sculk (tirando planta baixa de cima) e anota no chunk para poder voltar. */
     private static boolean converter(ServerLevel mundo, LevelChunk destino, Registro regDestino, BlockPos alvoPos, boolean efeitos) {
         BlockState antes = mundo.getBlockState(alvoPos);
-        if (antes.is(Blocks.SCULK) || !antes.is(BlockTags.SCULK_REPLACEABLE) || antes.hasBlockEntity()) return false;
+        if (antes.is(Blocks.SCULK) || !antes.is(BlockTags.SCULK_REPLACEABLE) || antes.hasBlockEntity()
+                || ManchasDeSculk.protegido(mundo, alvoPos)) return false;
         BlockPos cima = alvoPos.above();
         BlockState planta = mundo.getBlockState(cima);
         if (!planta.isAir() && planta.canBeReplaced()) {
@@ -398,6 +400,42 @@ public final class SculkDoCaos {
             mundo.sendParticles(ParticleTypes.SCULK_CHARGE_POP, alvoPos.getX() + 0.5D, alvoPos.getY() + 1.05D,
                     alvoPos.getZ() + 0.5D, 3, 0.3D, 0.0D, 0.3D, 0.01D);
         }
+        return true;
+    }
+
+    /** Este bloco e sculk que o caos espalhou (e que ele vai devolver quando baixar)? */
+    static boolean tem(LevelChunk chunk, BlockPos p) {
+        return chunk.hasData(REGISTRO) && indice(chunk.getData(REGISTRO), p) >= 0;
+    }
+
+    private static int indice(Registro reg, BlockPos p) {
+        long chave = p.asLong();
+        for (int i = reg.lista.size() - 1; i >= 0; i--) {
+            Mudanca m = reg.lista.get(i);
+            if (m.sculk() && m.pos() == chave) return i;
+        }
+        return -1;
+    }
+
+    /** Frasco de Luz: devolve so este bloco (e a planta que estava em cima). Falso se nao foi o caos que o mudou. */
+    static boolean curar(ServerLevel mundo, LevelChunk chunk, BlockPos p) {
+        if (!chunk.hasData(REGISTRO)) return false;
+        Registro reg = chunk.getData(REGISTRO);
+        int i = indice(reg, p);
+        if (i < 0) return false;
+        BlockState antes = reg.lista.remove(i).antes();
+        reg.blocosSculk--;
+        mundo.setBlock(p, antes, Block.UPDATE_CLIENTS);
+        if (i > 0) {
+            Mudanca planta = reg.lista.get(i - 1);
+            if (!planta.sculk() && planta.pos() == p.above().asLong()) {
+                reg.lista.remove(i - 1);
+                if (mundo.getBlockState(p.above()).isAir() && planta.antes().canSurvive(mundo, p.above())) {
+                    mundo.setBlock(p.above(), planta.antes(), Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+        chunk.setUnsaved(true);
         return true;
     }
 

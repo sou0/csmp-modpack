@@ -83,7 +83,6 @@ public class CsmpMod {
             event.accept(CsmpRegistro.ITEM_TERRA_NEGRA.get());
             event.accept(CsmpRegistro.ITEM_BASE_ESTATUA.get());
             event.accept(CsmpRegistro.ITEM_MINERIO_SCULK.get());
-            event.accept(CsmpRegistro.CORACAO_DE_WARDEN.get());
             event.accept(CsmpRegistro.ANCORA_SOLAR.get());
             event.accept(CsmpRegistro.ITEM_FAROL_DE_SCULK.get());
             event.accept(CsmpRegistro.SEMENTE_ABISSAL.get());

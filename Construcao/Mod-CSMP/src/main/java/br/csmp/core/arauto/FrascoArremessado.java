@@ -1,7 +1,6 @@
 package br.csmp.core.arauto;
 
 import br.csmp.core.CsmpRegistro;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,19 +11,15 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 
 /**
  * O Frasco de Luz Liquida arremessado: quando quebra, purifica os Arautos caidos que estiverem por perto (Juizo) e
- * cura o sculk em volta (blocos de sculk voltam a ser pedra ou ardosia, e o resto some).
+ * cura o sculk em volta: cada bloco volta a ser o que era ({@link br.csmp.core.mundo.ManchasDeSculk}).
  */
 public class FrascoArremessado extends ThrowableItemProjectile {
     /** Raio em que o frasco purifica Arautos caidos. */
     private static final double RAIO_PURIFICAR = 4.0D;
-    /** Raio em que o frasco cura o sculk. */
-    private static final int RAIO_SCULK = 3;
 
     public FrascoArremessado(EntityType<? extends FrascoArremessado> tipo, Level mundo) {
         super(tipo, mundo);
@@ -56,28 +51,16 @@ public class FrascoArremessado extends ThrowableItemProjectile {
                 Juizo.purificar(alvo, quem);
             }
         }
-        curarSculk(mundo, blockPosition());
+        br.csmp.core.mundo.ManchasDeSculk.purificar(mundo, blockPosition(), quem);
+        // a onda de luz no chao, ate onde a cura e na hora
+        for (int i = 0; i < 72; i++) {
+            double a = Math.PI * 2.0D * i / 72.0D;
+            mundo.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.3D, getZ(), 0, Math.cos(a), 0.02D, Math.sin(a), 0.42D);
+        }
         mundo.sendParticles(ParticleTypes.END_ROD, getX(), getY(), getZ(), 40, 0.6D, 0.6D, 0.6D, 0.08D);
         mundo.sendParticles(ParticleTypes.GLOW, getX(), getY(), getZ(), 25, 0.8D, 0.8D, 0.8D, 0.05D);
         mundo.playSound(null, blockPosition(), SoundEvents.SPLASH_POTION_BREAK, SoundSource.PLAYERS, 1.0F, 1.1F);
         mundo.playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.8F, 1.4F);
         discard();
-    }
-
-    /** O sculk vira pedra (ardosia abaixo de Y 0) e os outros blocos de sculk somem, dentro de uma esfera. */
-    private static void curarSculk(ServerLevel mundo, BlockPos centro) {
-        for (BlockPos p : BlockPos.betweenClosed(centro.offset(-RAIO_SCULK, -RAIO_SCULK, -RAIO_SCULK),
-                centro.offset(RAIO_SCULK, RAIO_SCULK, RAIO_SCULK))) {
-            if (p.distSqr(centro) > RAIO_SCULK * RAIO_SCULK) {
-                continue;
-            }
-            BlockState b = mundo.getBlockState(p);
-            if (b.is(Blocks.SCULK)) {
-                mundo.setBlock(p.immutable(), (p.getY() < 0 ? Blocks.DEEPSLATE : Blocks.STONE).defaultBlockState(), 3);
-            } else if (b.is(Blocks.SCULK_VEIN) || b.is(Blocks.SCULK_CATALYST) || b.is(Blocks.SCULK_SENSOR)
-                    || b.is(Blocks.CALIBRATED_SCULK_SENSOR) || b.is(Blocks.SCULK_SHRIEKER)) {
-                mundo.setBlock(p.immutable(), Blocks.AIR.defaultBlockState(), 3);
-            }
-        }
     }
 }

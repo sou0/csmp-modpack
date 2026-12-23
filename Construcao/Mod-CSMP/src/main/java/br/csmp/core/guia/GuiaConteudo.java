@@ -462,15 +462,24 @@ public final class GuiaConteudo {
         try {
             JsonElement raiz = JsonParser.parseString(Files.readString(arq, StandardCharsets.UTF_8));
             JsonArray lista = raiz.isJsonArray() ? raiz.getAsJsonArray() : raiz.getAsJsonObject().getAsJsonArray("versoes");
-            for (JsonElement e : lista) {
-                JsonObject o = e.getAsJsonObject();
-                out.add(new Mudanca(o.get("versao").getAsString(), nomes(o, "entraram"), nomes(o, "sairam"), nomes(o, "atualizados")));
-            }
+            lerMudancas(lista, out);
         } catch (Exception e) {
             LOG.warn("Guia: nao consegui ler {}", arq, e);
         }
         out.sort(Comparator.comparing(Mudanca::versao).reversed());
         return out;
+    }
+
+    /** O PowerShell do Windows as vezes embrulha as versoes antigas em {"value": [...], "Count": n}; aceita os dois jeitos. */
+    private static void lerMudancas(JsonArray lista, List<Mudanca> out) {
+        for (JsonElement e : lista) {
+            JsonObject o = e.getAsJsonObject();
+            if (o.has("versao")) {
+                out.add(new Mudanca(o.get("versao").getAsString(), nomes(o, "entraram"), nomes(o, "sairam"), nomes(o, "atualizados")));
+            } else if (o.has("value") && o.get("value").isJsonArray()) {
+                lerMudancas(o.getAsJsonArray("value"), out);
+            }
+        }
     }
 
     private static List<String> nomes(JsonObject o, String chave) {

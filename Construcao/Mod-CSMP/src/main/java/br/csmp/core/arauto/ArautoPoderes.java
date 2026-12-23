@@ -126,6 +126,14 @@ public final class ArautoPoderes {
         if (jogador.tickCount % 20 != 0) {
             return;
         }
+        if (nivel >= FarolSculk.NIVEL) {
+            long agora = jogador.server.overworld().getGameTime();
+            var dados = jogador.getPersistentData();
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(jogador, new ArautoPayloads.Recargas(
+                    falta(RECARGA.getOrDefault(jogador.getUUID(), 0L), jogador.level().getGameTime()),
+                    falta(dados.getLong(FarolSculk.CHAVE), agora), falta(dados.getLong(ArenaSculk.CHAVE), agora),
+                    FarolSculk.escolhido(jogador)));
+        }
         ServerLevel mundo = jogador.serverLevel();
         // 1: ve no escuro (e a escuridao do Warden nao pega)
         MobEffectInstance visao = jogador.getEffect(MobEffects.NIGHT_VISION);
@@ -334,6 +342,10 @@ public final class ArautoPoderes {
         CARREGANDO.put(jogador.getUUID(), agora + GRITO_CARGA);
         jogador.serverLevel().playSound(null, jogador.getX(), jogador.getY(), jogador.getZ(), SoundEvents.WARDEN_SONIC_CHARGE,
                 SoundSource.PLAYERS, 2.0F, 1.1F);
+    }
+
+    private static int falta(long quando, long agora) {
+        return (int) Math.max(0L, quando - agora);
     }
 
     private static void soltarGrito(ServerPlayer jogador) {

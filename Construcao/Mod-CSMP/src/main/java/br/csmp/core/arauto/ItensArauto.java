@@ -27,11 +27,11 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Os itens do Voto do Arauto: Semente Abissal, Coracao de Raiz, Ancora Solar, Frasco de Luz Liquida e Lamina Purificadora. */
 public final class ItensArauto {
-    /** Coracao do Warden = o do Deeper and Darker; se o mod faltar, cai no nosso item antigo. */
+    /** Coracao do Warden = o do Deeper and Darker; o nosso item antigo saiu (22/12). */
     public static net.minecraft.world.item.Item coracaoDeWarden() {
         net.minecraft.world.item.Item dd = net.minecraft.core.registries.BuiltInRegistries.ITEM
                 .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("deeperdarker", "heart_of_the_deep"));
-        return dd != net.minecraft.world.item.Items.AIR ? dd : CsmpRegistro.CORACAO_DE_WARDEN.get();
+        return dd;
     }
 
     private ItensArauto() {}
@@ -144,10 +144,10 @@ public final class ItensArauto {
     // ------------------------------------------------------------------ Ancora Solar
 
     public static class AncoraItem extends BlockItem {
-        /** Do centro do Monolito: mais perto que isto a luz se apaga no arco. */
-        private static final int PERTO_DEMAIS = 12;
-        /** A ancora so ativa a ate tantos blocos dessa borda. */
-        private static final int ALCANCE = 5;
+        /** A ancora so vale no quadrado 3x3 bem embaixo do Nucleo (pedido do lider, 22/12). */
+        private static final int LADO = 1;
+        /** O obelisco tem uns 3 blocos: abaixo disto ele nao encosta no Nucleo. */
+        private static final double FOLGA = 3.0D;
 
         public AncoraItem(Block bloco, Properties p) {
             super(bloco, p);
@@ -167,18 +167,20 @@ public final class ItensArauto {
                 return InteractionResult.FAIL;
             }
             BlockPos pos = new net.minecraft.world.item.context.BlockPlaceContext(ctx).getClickedPos();
-            Monolito.Dados d = Monolito.perto(mundo, pos.getX() + 0.5D, pos.getZ() + 0.5D, PERTO_DEMAIS + ALCANCE);
-            if (d == null) {
-                p.displayClientMessage(Component.literal("A âncora precisa ficar a até 5 blocos do arco de um Monolito.")
+            Monolito.Dados d = Monolito.perto(mundo, pos.getX() + 0.5D, pos.getZ() + 0.5D, 3.0D);
+            if (d == null || Math.abs(pos.getX() - d.centro.getX()) > LADO || Math.abs(pos.getZ() - d.centro.getZ()) > LADO) {
+                p.displayClientMessage(Component.literal("A âncora precisa ficar bem embaixo do Núcleo de um Monolito.")
                         .withStyle(ChatFormatting.GOLD), true);
+                return InteractionResult.FAIL;
+            }
+            if (pos.getY() < d.centro.getY() || pos.getY() + FOLGA > d.centro.getY() + MonolitoPlanta.NUCLEO_Y) {
+                p.displayClientMessage(Component.literal(pos.getY() < d.centro.getY()
+                        ? "A âncora precisa ficar bem embaixo do Núcleo de um Monolito."
+                        : "Alto demais: a âncora encostaria no Núcleo.").withStyle(ChatFormatting.GOLD), true);
                 return InteractionResult.FAIL;
             }
             if (d.estado != Monolito.Estado.ATIVO || (d.cerco != null && d.cerco.ancorasFaltando() == 0)) {
                 p.displayClientMessage(Component.literal("Este Monolito não pode ser cercado agora.").withStyle(ChatFormatting.GOLD), true);
-                return InteractionResult.FAIL;
-            }
-            if (pos.distSqr(d.centro) < PERTO_DEMAIS * PERTO_DEMAIS) {
-                p.displayClientMessage(Component.literal("Perto demais do arco: a luz se apagaria.").withStyle(ChatFormatting.GOLD), true);
                 return InteractionResult.FAIL;
             }
             // poe o bloco (e gasta o item); se nao couber ali, nada acontece
@@ -203,7 +205,7 @@ public final class ItensArauto {
 
         @Override
         public void appendHoverText(ItemStack s, TooltipContext c, List<Component> linhas, TooltipFlag f) {
-            linhas.add(Component.literal("Coloque a até 5 blocos do arco de um Monolito para cercá-lo.").withStyle(ChatFormatting.GOLD));
+            linhas.add(Component.literal("Coloque bem embaixo do Núcleo de um Monolito para cercá-lo.").withStyle(ChatFormatting.GOLD));
         }
     }
 
@@ -246,7 +248,7 @@ public final class ItensArauto {
 
         @Override
         public void appendHoverText(ItemStack s, TooltipContext c, List<Component> linhas, TooltipFlag f) {
-            linhas.add(Component.literal("Arremesse num Arauto caído para purificá-lo. Cura o sculk onde cair.").withStyle(ChatFormatting.GOLD));
+            linhas.add(Component.literal("Arremesse: o sculk em volta volta a ser o que era. Num Arauto caído, purifica.").withStyle(ChatFormatting.GOLD));
         }
     }
 

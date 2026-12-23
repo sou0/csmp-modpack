@@ -188,6 +188,12 @@ final class FarolSculk {
         }
     }
 
+    /** O nome do farol para onde a tecla leva agora ("" se nao ha farol). */
+    static String escolhido(ServerPlayer p) {
+        List<Farol> farois = Salvos.de(p.server).todos;
+        return farois.isEmpty() ? "" : farois.get(Math.floorMod(ESCOLHIDO.getOrDefault(p.getUUID(), 0), farois.size())).nome;
+    }
+
     /** O motivo de nao poder viajar agora, ou null. */
     private static String impedido(ServerPlayer p) {
         if (TeleporteSculk.viajando(p) || TeleportePureza.viajando(p)) {

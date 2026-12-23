@@ -180,6 +180,32 @@ public final class Raiz {
         return null;
     }
 
+    /** O que havia em {@code p} antes de uma raiz viva o tomar; null se nao foi uma raiz. */
+    public static BlockState antes(ServerLevel mundo, BlockPos p) {
+        for (Uma u : Salvas.de(mundo.getServer()).todas) {
+            if (u.mundo == mundo.dimension()) {
+                Integer i = u.originais.get(p.asLong());
+                if (i != null && !u.pos.equals(p)) {
+                    return u.paleta.get(i);
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Este bloco faz parte de um Monolito, de uma arena de pe ou do centro de uma raiz? A luz do frasco nao desmancha isso. */
+    public static boolean obraDoCaos(ServerLevel mundo, BlockPos p) {
+        if (Monolito.dono(mundo, p) != null || ArenaSculk.protegido(mundo, p)) {
+            return true;
+        }
+        for (Uma u : Salvas.de(mundo.getServer()).todas) {
+            if (u.mundo == mundo.dimension() && u.pos.equals(p)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     static void deixarCrescer(MinecraftServer servidor, Uma u, int raioMax) {
         u.raioMax = raioMax;
         Salvas.de(servidor).setDirty();

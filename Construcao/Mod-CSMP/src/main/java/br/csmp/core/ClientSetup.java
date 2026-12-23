@@ -35,6 +35,13 @@ public final class ClientSetup {
                 br.csmp.core.arauto.ArautoCliente::desenharEscuro);
     }
 
+    @SubscribeEvent
+    public static void hudDosPoderes(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) {
+        event.registerBelow(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CHAT,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "poderes"),
+                br.csmp.core.arauto.HudPoderes::desenhar);
+    }
+
     /** A casca de sculk por cima do jogador que esta virando estatua. */
     @SubscribeEvent
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -73,12 +80,6 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(CsmpRegistro.EMISSOR_SOM_BE.get(), br.csmp.core.som.EmissorSomRenderer::new);
     }
 
-    /** O Frasco de Luz Liquida usa o desenho da pocao arremessavel do jogo; so o liquido (camada 0) e tingido de dourado. */
-    @SubscribeEvent
-    public static void coresDosItens(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
-        event.register((pilha, camada) -> camada == 0 ? 0xFFFFDC32 : 0xFFFFFFFF, CsmpRegistro.FRASCO_DE_LUZ.get());
-    }
-
     @SubscribeEvent
     public static void particulas(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(br.csmp.core.vazio.PassoParticula.PASSO.get(), br.csmp.core.vazio.PassoParticula.Quadrado.Fabrica::new);
@@ -92,6 +93,7 @@ public final class ClientSetup {
                 br.csmp.core.bau.BauSculkRenderer::criarCamada);
         event.registerLayerDefinition(br.csmp.core.arauto.PlateiaRenderer.CAMADA, br.csmp.core.arauto.PlateiaRenderer::criarCamada);
         event.registerLayerDefinition(br.csmp.core.santuario.EstatuaRenderer.CAMADA, br.csmp.core.santuario.EstatuaRenderer::criarCamada);
+        event.registerLayerDefinition(br.csmp.core.arauto.TentaculoModelo.CAMADA, br.csmp.core.arauto.TentaculoModelo::criarCamada);
     }
 
     @SubscribeEvent
@@ -108,6 +110,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(CsmpRegistro.MAO.get(), br.csmp.core.arauto.MaoRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.ANCORA.get(), br.csmp.core.arauto.AncoraRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.TENTACULO.get(), br.csmp.core.arauto.TentaculoRenderer::new);
+        event.registerEntityRenderer(CsmpRegistro.PORTAL_PAZ.get(), br.csmp.core.paz.PortalPazRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.PLATEIA.get(), br.csmp.core.arauto.PlateiaRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.ESTATUA_SCULK.get(), br.csmp.core.sculk.EstatuaRenderer::new);
     }

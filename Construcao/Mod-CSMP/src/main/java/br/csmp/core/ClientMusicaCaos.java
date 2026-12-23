@@ -24,6 +24,8 @@ public final class ClientMusicaCaos {
     private static Faixa tocando;
     private static Faixa saindo;
     private static volatile boolean finale;
+    /** A musica da Dimensao da Paz: comeca assim que a pessoa chega e toca sem parar. */
+    private static final int PAZ = 6;
 
     private ClientMusicaCaos() {}
 
@@ -45,6 +47,7 @@ public final class ClientMusicaCaos {
             case 2 -> CsmpSons.CAOS_FASE2.get();
             case 3 -> CsmpSons.CAOS_FASE3.get();
             case 5 -> CsmpSons.CAOS_FASE5.get();
+            case PAZ -> CsmpSons.PAZ_MUSICA.get();
             default -> CsmpSons.CAOS_FASE4.get();
         };
     }
@@ -53,7 +56,7 @@ public final class ClientMusicaCaos {
     public static void tick(ClientTickEvent.Post evento) {
         Minecraft mc = Minecraft.getInstance();
         int caos = ClientCaos.valor();
-        int fase = mc.level == null ? 0 : finale || br.csmp.core.arauto.MundoCliente.musicaDoCerco() ? 5
+        int fase = mc.level == null ? 0 : !finale && br.csmp.core.paz.Paz.eh(mc.level) ? PAZ : finale || br.csmp.core.arauto.MundoCliente.musicaDoCerco() ? 5
                 : caos < 0 || mc.level.dimension() != Level.OVERWORLD ? 0 : fasePara(caos);
         if (tocando != null && (tocando.fase != fase || tocando.isStopped())) {
             if (saindo != null) {
@@ -93,15 +96,18 @@ public final class ClientMusicaCaos {
 
     /** Uma fase tocando em loop, com entrada e saida suaves (~4 s). */
     private static final class Faixa extends AbstractTickableSoundInstance {
-        private static final float PASSO = VOLUME / 80.0F;
         final int fase;
-        private float alvo = VOLUME;
+        private final float cheio;
+        private float alvo;
         private float nivel = 0.0F;
 
         Faixa(SoundEvent som, int fase) {
             // categoria MASTER: so o volume Geral do jogo mexe nela (a trilha do caos e obrigatoria no grupo)
             super(som, SoundSource.MASTER, SoundInstance.createUnseededRandom());
             this.fase = fase;
+            // a da Paz foi gravada bem mais baixa que as do caos
+            this.cheio = fase == PAZ ? 1.0F : VOLUME;
+            this.alvo = this.cheio;
             this.looping = true;
             this.delay = 0;
             this.relative = true;
@@ -119,7 +125,8 @@ public final class ClientMusicaCaos {
 
         @Override
         public void tick() {
-            this.nivel += Math.max(-PASSO, Math.min(PASSO, this.alvo - this.nivel));
+            float passo = this.cheio / 80.0F;
+            this.nivel += Math.max(-passo, Math.min(passo, this.alvo - this.nivel));
             this.volume = Math.max(0.001F, this.nivel);
             if (this.alvo == 0.0F && this.nivel <= 0.0F) {
                 this.stop();

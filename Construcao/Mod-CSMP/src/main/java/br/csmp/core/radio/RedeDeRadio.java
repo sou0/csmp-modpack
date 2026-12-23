@@ -17,7 +17,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -38,8 +37,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *       e aberto no painel da base e fecha sozinho quando nao ha ninguem perto dela (nem depois de reiniciar).</li>
  *   <li>Cada base da frequencia toca o que passa no alto-falante (som de posicao, ate 14 blocos).</li>
  * </ul>
- * A voz passa por um efeito de radio: faixa estreita (300 a 3000 Hz), saturacao leve, chiado e eco. Ao abrir o
- * microfone sai um chiado curto e, ao soltar, o eco termina e toca o bipe de fim de transmissao.
+ * A voz sai limpa e clara, com um eco longo de templo. Ao comecar toca um sininho e, ao soltar, o eco termina com
+ * outro, mais grave.
  * <p>
  * As posicoes so sao lidas no tick do servidor (num retrato); a linha de voz so le o retrato.
  */
@@ -53,7 +52,8 @@ public final class RedeDeRadio {
     private static final String CATEGORIA = "csmp_radio";
     private static final int AMOSTRAS = 960;          // 20 ms a 48 kHz
     private static final long SILENCIO_MS = 160L;     // sem pacote ha tanto tempo: a transmissao acabou
-    private static final int ECO = 7680;              // 160 ms
+    private static final int ECO = 10560;             // 220 ms
+    private static final int QUADROS_FINAIS = 25;     // 500 ms
 
     private record Ouvinte(UUID id, ResourceKey<Level> dim, double x, double y, double z, int transmite) {
     }
@@ -77,8 +77,7 @@ public final class RedeDeRadio {
         int ecoPos;
         float passaAltaX;
         float passaAltaY;
-        float passaBaixa1;
-        float passaBaixa2;
+        int sino;
         volatile long ultimo;
         int freq;
         boolean aberta;
@@ -246,8 +245,8 @@ public final class RedeDeRadio {
                 s.execute(() -> {
                     ServerPlayer j = s.getPlayerList().getPlayer(id);
                     if (j != null) {
-                        j.displayClientMessage(Component.literal("📻 Transmitindo · " + Frequencia.texto(freq))
-                                .withStyle(ChatFormatting.RED), true);
+                        j.displayClientMessage(Component.literal("✦ Sua voz passa pela luz · " + Frequencia.texto(freq))
+                                .withStyle(ChatFormatting.GOLD), true);
                     }
                 });
             }
@@ -304,8 +303,8 @@ public final class RedeDeRadio {
         try {
             voz.registerVolumeCategory(voz.volumeCategoryBuilder()
                     .setId(CATEGORIA)
-                    .setName("Rádio")
-                    .setDescription("Alto-falantes das Bases de Rádio")
+                    .setName("Voz da Pureza")
+                    .setDescription("Vozes que chegam pelos cristais")
                     .build());
         } catch (Throwable ignorado) {
             // versao antiga do voice chat: toca sem categoria propria
@@ -314,7 +313,7 @@ public final class RedeDeRadio {
 
     // ------------------------------------------------------------------ fim da transmissao
 
-    /** Quem parou de falar: o eco termina e toca o bipe de fim (6 quadros = 120 ms). */
+    /** Quem parou de falar: o eco termina e toca o sino de fim (25 quadros = 500 ms). */
     private static void fecharSilenciosas() {
         if (TRANSMISSOES.isEmpty()) {
             return;
@@ -330,7 +329,7 @@ public final class RedeDeRadio {
                     continue;
                 }
                 t.aberta = false;
-                for (int q = 0; q < 6; q++) {
+                for (int q = 0; q < QUADROS_FINAIS; q++) {
                     short[] quadro = rabo(t, q);
                     byte[] pronto = t.codificador.encode(quadro);
                     for (String chave : t.destinos) {
@@ -351,58 +350,53 @@ public final class RedeDeRadio {
         }
     }
 
-    // ------------------------------------------------------------------ o som do radio
+    // ------------------------------------------------------------------ o som da luz
 
     private static short[] efeito(Transmissao t, short[] entrada, boolean comeco) {
-        ThreadLocalRandom sorte = ThreadLocalRandom.current();
         short[] saida = new short[entrada.length];
+        if (comeco) {
+            t.sino = 0;
+        }
         for (int i = 0; i < entrada.length; i++) {
             float x = entrada[i] / 32768.0F;
-            // passa-altas em ~300 Hz (tira o grave) e dois passa-baixas em ~3 kHz (tira o agudo): voz de radio
-            float alta = 0.962F * (t.passaAltaY + x - t.passaAltaX);
+            // passa-altas em ~180 Hz: a voz fica leve, sem perder o brilho
+            float alta = 0.977F * (t.passaAltaY + x - t.passaAltaX);
             t.passaAltaX = x;
             t.passaAltaY = alta;
-            t.passaBaixa1 += 0.33F * (alta - t.passaBaixa1);
-            t.passaBaixa2 += 0.33F * (t.passaBaixa1 - t.passaBaixa2);
-            // saturacao leve e chiado de fundo
-            float s = (float) Math.tanh(t.passaBaixa2 * 2.6F) * 0.78F + (sorte.nextFloat() - 0.5F) * 0.014F;
-            if (comeco && i < 1440 / 2) {
-                // chiado de abertura (squelch), 10 ms forte que se apaga
-                float k = 1.0F - i / 720.0F;
-                s += (sorte.nextFloat() - 0.5F) * 0.5F * k * k;
+            float s = (float) Math.tanh(alta * 1.15F) * 0.82F;
+            if (t.sino < SINO) {
+                s += sino(t.sino++, 1320.0D) * 0.5F;
             }
             saida[i] = paraAmostra(comEco(t, s));
         }
         return saida;
     }
 
-    /** O eco: o som volta 160 ms depois, mais fraco, algumas vezes. */
-    private static float comEco(Transmissao t, float s) {
-        float volta = t.eco[t.ecoPos];
-        t.eco[t.ecoPos] = s + volta * 0.38F;
-        t.ecoPos = (t.ecoPos + 1) % ECO;
-        return s + volta * 0.42F;
+    private static final int SINO = 9600;   // 200 ms
+
+    /** Um sininho: a nota e dois harmonicos que se apagam depressa. */
+    private static float sino(int n, double nota) {
+        double s = n / 48000.0D, w = 2.0D * Math.PI * nota * s;
+        double v = Math.sin(w) * Math.exp(-s * 16.0D) + 0.5D * Math.sin(w * 2.76D) * Math.exp(-s * 28.0D)
+                + 0.3D * Math.sin(w * 5.4D) * Math.exp(-s * 45.0D);
+        return (float) (v * 0.2D * Math.min(1.0D, n / 96.0D) * Math.min(1.0D, (SINO - n) / 480.0D));
     }
 
-    /** Quadros finais: o resto do eco, o bipe de fim de transmissao (1,2 kHz) e um ultimo chiado. */
+    /** O eco: o som volta 220 ms depois, mais fraco, algumas vezes. */
+    private static float comEco(Transmissao t, float s) {
+        float volta = t.eco[t.ecoPos];
+        t.eco[t.ecoPos] = s + volta * 0.45F;
+        t.ecoPos = (t.ecoPos + 1) % ECO;
+        return s + volta * 0.5F;
+    }
+
+    /** Quadros finais: o resto do eco e o sino mais grave que fecha a fala. */
     private static short[] rabo(Transmissao t, int quadro) {
-        ThreadLocalRandom sorte = ThreadLocalRandom.current();
         short[] saida = new short[AMOSTRAS];
         for (int i = 0; i < AMOSTRAS; i++) {
             int n = quadro * AMOSTRAS + i;
-            float s = 0.0F;
-            if (n >= 960 && n < 960 + 3360) {
-                // bipe de 70 ms com as pontas suaves
-                int b = n - 960;
-                float env = Math.min(1.0F, Math.min(b, 3360 - b) / 240.0F);
-                s += (float) Math.sin(2.0D * Math.PI * 1200.0D * b / 48000.0D) * 0.22F * env;
-            }
-            if (n >= 4800 && n < 4800 + 720) {
-                float k = 1.0F - (n - 4800) / 720.0F;
-                s += (sorte.nextFloat() - 0.5F) * 0.4F * k;
-            }
-            float decai = 1.0F - n / (6.0F * AMOSTRAS);
-            saida[i] = paraAmostra(comEco(t, s) * Math.max(0.0F, decai));
+            float decai = 1.0F - n / (float) (QUADROS_FINAIS * AMOSTRAS);
+            saida[i] = paraAmostra(comEco(t, n < SINO ? sino(n, 880.0D) : 0.0F) * Math.max(0.0F, decai));
         }
         return saida;
     }

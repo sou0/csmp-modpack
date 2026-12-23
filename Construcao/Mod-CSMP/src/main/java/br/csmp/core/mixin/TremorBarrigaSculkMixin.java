@@ -30,7 +30,7 @@ public abstract class TremorBarrigaSculkMixin {
             double onda = Math.sin(gx * 0.31D + y * 0.17D) + Math.sin(gz * 0.27D - y * 0.29D) + Math.sin((gx + gz) * 0.13D);
             long miudo = (gx * 73856093L ^ y * 19349663L ^ gz * 83492791L) & 15L;
             if (onda + miudo * 0.09D > -0.35D) {
-                estado = Blocks.SCULK.defaultBlockState();
+                estado = br.csmp.core.sculk.SculkVivoBlock.em(new net.minecraft.core.BlockPos(gx, y, gz));
             }
         }
         return original.call(secao, x, y, z, estado);

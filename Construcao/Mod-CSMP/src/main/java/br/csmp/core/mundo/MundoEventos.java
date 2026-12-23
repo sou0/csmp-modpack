@@ -41,7 +41,8 @@ public final class MundoEventos {
                 int x = minX + dx;
                 int z = minZ + dz;
                 int y = nivel.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
-                if (nivel.getBlockState(new BlockPos(x, y, z)).is(Blocks.SCULK)) {
+                var chao = nivel.getBlockState(new BlockPos(x, y, z));
+                if (chao.is(Blocks.SCULK) || br.csmp.core.sculk.SculkVivoBlock.eh(chao)) {
                     evento.setSpawnCancelled(true);
                     return;
                 }

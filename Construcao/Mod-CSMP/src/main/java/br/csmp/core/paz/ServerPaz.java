@@ -53,7 +53,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Regras da Dimensao da Paz: entrar e sair (pela staff), a porta do Profeta (quem nao tem a confianca dele so fala
+ * Regras da Dimensao da Paz: entrar e sair (pelo portal ou pela staff), a porta do Profeta (quem nao tem a confianca dele so fala
  * pelo postigo; quem tem, ve a porta se abrir), o Profeta sempre no lugar e sozinho, o clima do lugar (/csmp paz
  * clima, muda na hora para quem esta la) e o lugar protegido (ninguem quebra, poe ou mexe em nada, ninguem se
  * machuca).
@@ -65,6 +65,9 @@ public final class ServerPaz {
     private static final int CLIMA_PADRAO = 20;
     /** Ate quando (tick do servidor) o postigo fica aberto depois que alguem bateu. */
     private static long postigoAte;
+    /** Quando (tick do servidor) a porta termina de destrancar e comeca a abrir; -1 = nada pendente. */
+    private static long abrirEm = -1L;
+    private static final int DESTRANCAR = 14;
 
     private ServerPaz() {}
 
@@ -149,8 +152,20 @@ public final class ServerPaz {
         return paz.getEntitiesOfClass(ProfetaEntity.class, AREA);
     }
 
-    /** Deixa um Profeta so, parado no lugar dele (atras da porta). */
+    /** Quem pode ficar na Biblioteca: quem tem a confianca dele, ou a staff no criativo ou espectador. */
+    private static boolean podeEntrar(Player jogador) {
+        return confia(jogador) || jogador.isCreative() || jogador.isSpectator();
+    }
+
+    /** Com a porta aberta (ou alguem na Biblioteca) ele fica perto da mesa; senao, atras da porta. */
+    private static boolean naMesa(ServerLevel paz) {
+        return abrirEm >= 0 || ConstrutorPaz.portaAberta(paz)
+                || paz.players().stream().anyMatch(j -> !j.isSpectator() && Paz.noSalao(j.getX(), j.getY(), j.getZ()));
+    }
+
+    /** Deixa um Profeta so, parado no lugar dele (atras da porta ou perto da mesa). */
     private static void colocarProfeta(ServerLevel paz) {
+        double px = Paz.PROFETA_X, py = Paz.PROFETA_Y, pz = naMesa(paz) ? Paz.PROFETA_MESA_Z : Paz.PROFETA_Z;
         List<ProfetaEntity> lista = profetas(paz);
         ProfetaEntity profeta = lista.isEmpty() ? null : lista.get(0);
         for (int i = 1; i < lista.size(); i++) {
@@ -161,13 +176,15 @@ public final class ServerPaz {
             if (profeta == null) {
                 return;
             }
-            profeta.moveTo(Paz.PROFETA_X, Paz.PROFETA_Y, Paz.PROFETA_Z, 0.0F, 0.0F);
+            profeta.moveTo(px, py, pz, 0.0F, 0.0F);
             profeta.setYHeadRot(0.0F);
             profeta.setYBodyRot(0.0F);
             paz.addFreshEntity(profeta);
-        } else if (profeta.distanceToSqr(Paz.PROFETA_X, Paz.PROFETA_Y, Paz.PROFETA_Z) > 0.25D) {
-            profeta.teleportTo(Paz.PROFETA_X, Paz.PROFETA_Y, Paz.PROFETA_Z);
+        } else if (profeta.distanceToSqr(px, py, pz) > 0.25D) {
+            profeta.teleportTo(px, py, pz);
             profeta.setYRot(0.0F);
+            profeta.setYHeadRot(0.0F);
+            profeta.setYBodyRot(0.0F);
         }
     }
 
@@ -190,6 +207,16 @@ public final class ServerPaz {
     }
 
     // ------------------------------------------------------------------ entrar e sair
+
+    /** Pelo portal: do mundo para a Paz, ou da Paz para onde a pessoa estava. */
+    static void passar(ServerPlayer jogador) {
+        if (Paz.eh(jogador.level())) {
+            sair(jogador);
+        } else if (pronta(jogador.server)) {
+            entrar(jogador, nivel(jogador.server));
+            jogador.removeEffect(MobEffects.BLINDNESS);   // o clarao ja cobre a troca
+        }
+    }
 
     private static void entrar(ServerPlayer jogador, ServerLevel paz) {
         if (!Paz.eh(jogador.level())) {
@@ -324,6 +351,26 @@ public final class ServerPaz {
                         .then(Commands.argument("valor", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 100))
                                 .executes(ctx -> clima(ctx.getSource(),
                                         com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "valor")))))
+                .then(Commands.literal("portal")
+                        .then(Commands.literal("criar").executes(ctx -> {
+                            ServerPlayer j = ctx.getSource().getPlayerOrException();
+                            if (nivel(j.server) == null) return semDimensao(ctx.getSource());
+                            if (Paz.eh(j.level())) {
+                                Msg.erro(ctx.getSource(), "Aqui dentro já existe o portal de saída. Crie este no mundo.");
+                                return 0;
+                            }
+                            if (!PortalPaz.criar(j)) return 0;
+                            Msg.ok(ctx.getSource(), "Portal da Paz criado. Qualquer jogador que encostar nele entra e sai sozinho.", true);
+                            return 1;
+                        }))
+                        .then(Commands.literal("remover").executes(ctx -> {
+                            if (!PortalPaz.remover(ctx.getSource().getPlayerOrException())) {
+                                Msg.erro(ctx.getSource(), "Nenhum portal da Paz a menos de 8 blocos.");
+                                return 0;
+                            }
+                            Msg.ok(ctx.getSource(), "Portal da Paz removido.", true);
+                            return 1;
+                        })))
                 .then(Commands.literal("profeta").executes(ctx -> {
                     if (!pronta(ctx.getSource().getServer())) return semDimensao(ctx.getSource());
                     colocarProfeta(nivel(ctx.getSource().getServer()));
@@ -338,6 +385,20 @@ public final class ServerPaz {
                     Msg.ok(ctx.getSource(), "A casa do Profeta foi reconstruída.", true);
                     return 1;
                 }));
+    }
+
+    /** Ele puxa o ferrolho, se afasta ate a mesa e a porta se abre. */
+    private static void destrancar(ServerLevel paz) {
+        if (ConstrutorPaz.postigoAberto(paz)) ConstrutorPaz.postigo(paz, false);
+        abrirEm = paz.getServer().getTickCount() + DESTRANCAR;
+        paz.playSound(null, Paz.PORTA, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 1.0F, 0.6F);
+        colocarProfeta(paz);
+    }
+
+    private static void fechar(ServerLevel paz) {
+        ConstrutorPaz.porta(paz, false);
+        paz.playSound(null, Paz.PORTA, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 0.55F);
+        colocarProfeta(paz);
     }
 
     private static boolean ninguemNoVao(ServerLevel paz) {
@@ -396,13 +457,13 @@ public final class ServerPaz {
                 return;
             }
             ServerLevel paz = sj.serverLevel();
-            if (staff(sj) || confia(sj)) {
-                // quem tem a confianca: o Profeta abre a porta (e fecha, se ninguem estiver no vao)
-                boolean aberta = ConstrutorPaz.portaAberta(paz);
-                if (!aberta || ninguemNoVao(paz)) {
-                    ConstrutorPaz.porta(paz, !aberta);
-                    paz.playSound(null, Paz.PORTA, aberta ? SoundEvents.IRON_DOOR_CLOSE : SoundEvents.IRON_DOOR_OPEN,
-                            SoundSource.BLOCKS, 1.0F, 0.55F);
+            // so a confianca dele abre a porta (nem a staff passa sem ela); por dentro qualquer um sai
+            if (confia(sj) || Paz.noSalao(sj.getX(), sj.getY(), sj.getZ())) {
+                if (abrirEm >= 0) return;
+                if (!ConstrutorPaz.portaAberta(paz)) {
+                    destrancar(paz);
+                } else if (ninguemNoVao(paz)) {
+                    fechar(paz);
                 }
                 return;
             }
@@ -454,9 +515,15 @@ public final class ServerPaz {
     public static void aoTick(ServerTickEvent.Post evento) {
         MinecraftServer servidor = evento.getServer();
         int tick = servidor.getTickCount();
-        if (tick % 10 != 0) return;
         ServerLevel paz = nivel(servidor);
-        if (paz == null || paz.players().isEmpty()) return;
+        if (paz != null && abrirEm >= 0 && tick >= abrirEm) {
+            abrirEm = -1L;
+            if (paz.isLoaded(Paz.PORTA)) {
+                ConstrutorPaz.porta(paz, true);
+                paz.playSound(null, Paz.PORTA, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.0F, 0.55F);
+            }
+        }
+        if (tick % 10 != 0 || paz == null || paz.players().isEmpty()) return;
 
         boolean portaComAlguem = false;
         for (ServerPlayer j : paz.players()) {
@@ -466,11 +533,14 @@ public final class ServerPaz {
                 j.fallDistance = 0.0F;
                 continue;
             }
-            boolean livre = staff(j) || confia(j);
-            if (!livre && Paz.noSalao(j.getX(), j.getY(), j.getZ())) {
+            boolean livre = podeEntrar(j);
+            boolean noSalao = Paz.noSalao(j.getX(), j.getY(), j.getZ());
+            if (!livre && noSalao) {
                 j.teleportTo(paz, Paz.ANTESSALA_X, Paz.ANTESSALA_Y, Paz.ANTESSALA_Z, 180.0F, 0.0F);
                 avisar(j, "O Profeta ainda não abriu a porta para você.");
             }
+            // enquanto alguem conversa com ele na Biblioteca, a porta continua aberta
+            if (livre && !j.isSpectator() && noSalao) portaComAlguem = true;
             if (livre && j.distanceToSqr(Paz.PORTA.getX() + 0.5D, Paz.PORTA.getY(), Paz.PORTA.getZ() + 0.5D) < 40.0D) {
                 portaComAlguem = true;
             }
@@ -478,8 +548,7 @@ public final class ServerPaz {
         // a porta se fecha sozinha quando quem tem a confianca se afasta; o postigo, pouco depois da conversa
         if (paz.isLoaded(Paz.PORTA)) {
             if (!portaComAlguem && ConstrutorPaz.portaAberta(paz) && ninguemNoVao(paz)) {
-                ConstrutorPaz.porta(paz, false);
-                paz.playSound(null, Paz.PORTA, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 0.55F);
+                fechar(paz);
             }
             if (tick > postigoAte && ConstrutorPaz.postigoAberto(paz)) {
                 ConstrutorPaz.postigo(paz, false);
@@ -491,5 +560,6 @@ public final class ServerPaz {
                 && paz.areEntitiesLoaded(ChunkPos.asLong(BlockPos.containing(Paz.PROFETA_X, Paz.PROFETA_Y, Paz.PROFETA_Z)))) {
             colocarProfeta(paz);
         }
+        if (tick % 40 == 0 && dados(servidor).versao >= Paz.VERSAO) PortalPaz.conferirSaida(paz);
     }
 }

@@ -89,7 +89,7 @@ final class ArenaSculk {
     private static final int PUXAR = 14;                 // o fosso ja esta aberto: todos vao para dentro dele
     private static final int FORMADA = 70;
     private static final int MORTE_ABRE = 60;            // ticks entre a morte e a abertura
-    private static final int ABANDONO = 20 * 30;
+    private static final int ABANDONO = 20 * 60 * 10;     // ninguem la dentro, de modo nenhum, por 10 minutos
     private static final int UPDATE = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
     private static final int POR_TICK = 450;
 
@@ -122,6 +122,7 @@ final class ArenaSculk {
         int abrirEm = -1;
         int vazia;
         int animo;
+        int coro;                   // plateia batendo o pe junto
         final Set<UUID> presos = new HashSet<>();
         final List<PlateiaEntity> plateia = new ArrayList<>();
 
@@ -544,12 +545,13 @@ final class ArenaSculk {
         for (ServerPlayer p : l) {
             prender(a, p);
         }
-        // sem adversario (saiu do jogo), a arena nao vira prisao eterna
-        a.vazia = l.size() < (a.forcada ? 1 : 2) ? a.vazia + 1 : 0;
+        // so uma morte abre (ou a staff); a unica excecao e a arena largada, sem ninguem dentro nem olhando
+        boolean alguem = !l.isEmpty() || a.mundo.players().stream().anyMatch(p -> a.contem(p.level(), p.getX(), p.getY(), p.getZ(), 1.0D));
+        a.vazia = alguem ? 0 : a.vazia + 1;
         if (a.abrirEm < 0 && a.vazia > ABANDONO) {
-            abrir(a, 1, "sem adversários");
+            abrir(a, 1, "abandonada");
         }
-        torcer(a);
+        torcer(a, l);
         if (a.abrirEm >= 0 && a.t >= a.abrirEm) {
             comecarAAbrir(a);
         }
@@ -616,9 +618,9 @@ final class ArenaSculk {
         Vec3 c = a.meio();
         for (int fila = 0; fila < 2; fila++) {
             double raio = FOSSO + 1.9D + fila * 1.5D;
-            int lugares = fila == 0 ? 20 : 24;
+            int lugares = fila == 0 ? 30 : 34;
             for (int i = 0; i < lugares; i++) {
-                if (r.nextInt(8) == 0) {
+                if (r.nextInt(16) == 0) {
                     continue;
                 }
                 double ang = Math.PI * 2.0D * (i + fila * 0.5D + (r.nextDouble() - 0.5D) * 0.3D) / lugares;
@@ -636,28 +638,67 @@ final class ArenaSculk {
         }
     }
 
-    private static void torcer(Arena a) {
+    /**
+     * A torcida: um rumor constante; de tempos em tempos (e sempre que alguem esta por um fio) todos batem o pe juntos;
+     * e a cada golpe, ou na morte, a arquibancada inteira grita, pula e joga almas para o alto.
+     */
+    private static void torcer(Arena a, List<ServerPlayer> lutadores) {
+        if (a.plateia.isEmpty()) {
+            return;
+        }
         RandomSource r = a.mundo.getRandom();
         boolean gritando = a.animo > 0;
         if (gritando) {
             a.animo--;
         }
-        if (a.t % 5 == 0) {
-            for (PlateiaEntity e : a.plateia) {
-                e.torcer(gritando && r.nextInt(5) != 0);
+        if (a.coro > 0) {
+            a.coro--;
+        }
+        if (a.t % 20 == 0 && a.coro == 0) {
+            boolean porUmFio = lutadores.stream().anyMatch(p -> p.getHealth() < p.getMaxHealth() * 0.35F);
+            if (porUmFio || r.nextInt(12) == 0) {
+                a.coro = PlateiaEntity.BATIDA * (porUmFio ? 6 : 10);
+            } else if (!gritando && r.nextInt(14) == 0) {
+                a.animo = 50;
             }
         }
-        if (a.plateia.isEmpty()) {
-            return;
+        if (a.t % 5 == 0) {
+            for (PlateiaEntity e : a.plateia) {
+                e.torcer(gritando && r.nextInt(6) != 0 ? PlateiaEntity.GRITO : a.coro > 0 ? PlateiaEntity.CORO : PlateiaEntity.CALMA);
+            }
         }
-        // murmurio sempre; coro quando alguem apanha
-        if (r.nextInt(gritando ? 4 : 28) == 0) {
-            PlateiaEntity e = a.plateia.get(r.nextInt(a.plateia.size()));
-            SoundEvent som = !gritando ? SoundEvents.WARDEN_AMBIENT
-                    : r.nextInt(3) == 0 ? SoundEvents.VILLAGER_CELEBRATE : SoundEvents.WARDEN_LISTENING_ANGRY;
-            a.mundo.playSound(null, e.getX(), e.getY(), e.getZ(), som, SoundSource.HOSTILE, gritando ? 1.6F : 0.7F,
-                    0.5F + r.nextFloat() * 0.4F);
+        // a batida do coro, junto com o pulo que cada um desenha
+        if (a.coro > 0 && a.mundo.getGameTime() % PlateiaEntity.BATIDA == 0) {
+            for (int i = 0; i < 4; i++) {
+                PlateiaEntity e = a.plateia.get(i * a.plateia.size() / 4);
+                daPlateia(a, e, SoundEvents.WARDEN_STEP, 2.5F, 0.6F);
+                daPlateia(a, e, SoundEvents.PILLAGER_CELEBRATE, 1.3F, 0.55F + r.nextFloat() * 0.1F);
+            }
         }
+        if (gritando) {
+            if (a.t % 3 == 0) {
+                PlateiaEntity e = a.plateia.get(r.nextInt(a.plateia.size()));
+                SoundEvent som = switch (r.nextInt(5)) {
+                    case 0, 1 -> SoundEvents.VILLAGER_CELEBRATE;
+                    case 2 -> SoundEvents.PILLAGER_CELEBRATE;
+                    case 3 -> SoundEvents.VINDICATOR_CELEBRATE;
+                    default -> SoundEvents.WARDEN_LISTENING_ANGRY;
+                };
+                daPlateia(a, e, som, 2.0F, 0.55F + r.nextFloat() * 0.45F);
+            }
+            for (int i = 0; i < 2; i++) {
+                PlateiaEntity e = a.plateia.get(r.nextInt(a.plateia.size()));
+                a.mundo.sendParticles(r.nextInt(3) == 0 ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.SCULK_SOUL, e.getX(),
+                        e.getY() + 1.7D, e.getZ(), 2, 0.15D, 0.2D, 0.15D, 0.05D);
+            }
+        } else if (r.nextInt(16) == 0) {
+            daPlateia(a, a.plateia.get(r.nextInt(a.plateia.size())),
+                    r.nextInt(3) == 0 ? SoundEvents.VILLAGER_AMBIENT : SoundEvents.WARDEN_AMBIENT, 1.2F, 0.5F + r.nextFloat() * 0.3F);
+        }
+    }
+
+    private static void daPlateia(Arena a, PlateiaEntity e, SoundEvent som, float volume, float tom) {
+        a.mundo.playSound(null, e.getX(), e.getY(), e.getZ(), som, SoundSource.HOSTILE, volume, tom);
     }
 
     // ------------------------------------------------------------------ a abertura
@@ -834,7 +875,7 @@ final class ArenaSculk {
 
     // ------------------------------------------------------------------ ninguem mexe nos blocos
 
-    private static boolean protegido(Object mundo, BlockPos p) {
+    static boolean protegido(Object mundo, BlockPos p) {
         for (Arena a : ARENAS) {
             if (a.mundo == mundo && a.centro.distSqr(p) <= (RAIO + 1) * (RAIO + 1)) {
                 return true;

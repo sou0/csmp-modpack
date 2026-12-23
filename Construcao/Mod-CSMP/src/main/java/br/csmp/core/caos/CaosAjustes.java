@@ -133,7 +133,7 @@ public final class CaosAjustes {
     }
 
     private static boolean ehSculk(Block bloco) {
-        return bloco == Blocks.SCULK || bloco == Blocks.SCULK_CATALYST || bloco == Blocks.SCULK_SENSOR
+        return bloco == Blocks.SCULK || bloco == br.csmp.core.CsmpRegistro.SCULK_VIVO.get() || bloco == Blocks.SCULK_CATALYST || bloco == Blocks.SCULK_SENSOR
                 || bloco == Blocks.CALIBRATED_SCULK_SENSOR || bloco == Blocks.SCULK_SHRIEKER;
     }
 }

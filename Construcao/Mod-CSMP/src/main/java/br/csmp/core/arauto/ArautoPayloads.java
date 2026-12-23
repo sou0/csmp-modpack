@@ -143,6 +143,31 @@ public final class ArautoPayloads {
         }
     }
 
+    /** O casulo da transformacao comeca neste jogador ({@code comeca} falso: foi interrompido). */
+    public record Casca(int jogador, boolean comeca) implements CustomPacketPayload {
+        public static final Type<Casca> TYPE = tipo("arauto_casulo");
+        public static final StreamCodec<FriendlyByteBuf, Casca> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Casca::jogador, ByteBufCodecs.BOOL, Casca::comeca, Casca::new);
+
+        @Override
+        public Type<Casca> type() {
+            return TYPE;
+        }
+    }
+
+    /** Quanto falta (ticks) para cada poder do Arauto, e o farol escolhido ("" se nao ha nenhum). So para a HUD dele. */
+    public record Recargas(int grito, int farol, int arena, String nomeFarol) implements CustomPacketPayload {
+        public static final Type<Recargas> TYPE = tipo("arauto_recargas");
+        public static final StreamCodec<FriendlyByteBuf, Recargas> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Recargas::grito, ByteBufCodecs.VAR_INT, Recargas::farol,
+                ByteBufCodecs.VAR_INT, Recargas::arena, ByteBufCodecs.STRING_UTF8, Recargas::nomeFarol, Recargas::new);
+
+        @Override
+        public Type<Recargas> type() {
+            return TYPE;
+        }
+    }
+
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> tipo(String nome) {
         return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, nome));
     }
@@ -160,6 +185,10 @@ public final class ArautoPayloads {
                 (p, ctx) -> ctx.enqueueWork(() -> MundoCliente.aurora(p.ticks())));
         registro.playToClient(Caidos.TYPE, Caidos.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> MundoCliente.caidos(p.ids())));
+        registro.playToClient(Casca.TYPE, Casca.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> CasuloCliente.casulo(p.jogador(), p.comeca())));
+        registro.playToClient(Recargas.TYPE, Recargas.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> HudPoderes.recargas(p)));
         registro.playToServer(Poder.TYPE, Poder.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer jogador) {
                 if (p.qual() == 0) {

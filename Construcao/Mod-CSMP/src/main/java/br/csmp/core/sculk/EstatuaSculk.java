@@ -410,7 +410,8 @@ public final class EstatuaSculk {
                             if (!cima.isAir() && cima.canBeReplaced() && cima.getFluidState().isEmpty()) {
                                 nivel.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), avisos);
                             }
-                            nivel.setBlock(pos, Blocks.SCULK.defaultBlockState(), avisos);
+                            br.csmp.core.mundo.ManchasDeSculk.lembrar(nivel, pos);
+                            nivel.setBlock(pos, SculkVivoBlock.em(pos), avisos);
                             if (j.getRandom().nextInt(5) == 0) {
                                 nivel.sendParticles(ParticleTypes.SCULK_CHARGE_POP, pos.getX() + 0.5D, pos.getY() + 1.05D,
                                         pos.getZ() + 0.5D, 3, 0.3D, 0.02D, 0.3D, 0.01D);

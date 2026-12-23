@@ -298,7 +298,7 @@ public final class Missao {
     private static int contar(ServerPlayer p, Item item) {
         int n = 0;
         for (ItemStack s : p.getInventory().items) {
-            if (s.is(item)) {
+            if (!s.isEmpty() && s.is(item)) {
                 n += s.getCount();
             }
         }
@@ -310,7 +310,7 @@ public final class Missao {
             if (quantos <= 0) {
                 return;
             }
-            if (s.is(item)) {
+            if (!s.isEmpty() && s.is(item)) {
                 int tira = Math.min(quantos, s.getCount());
                 s.shrink(tira);
                 quantos -= tira;

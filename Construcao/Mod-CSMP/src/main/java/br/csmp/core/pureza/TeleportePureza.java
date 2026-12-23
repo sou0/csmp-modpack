@@ -362,8 +362,11 @@ public final class TeleportePureza {
         }
         if (t > MONTA && t < SOLTA) {
             double k = Mth.clamp((t - DESCE) / (double) DESCE_DURA, 0.0D, 1.0D);
-            double falta = (1.0D - k) * (1.0D - k);
+            double falta = 1.0D - k * k;   // cai cada vez mais depressa, ate bater no chao
             levar(v, v.nivelDestino, v.destino.add(0.0D, (v.topoDestino - v.destino.y) * falta, 0.0D));
+        }
+        if (t == DESCE + DESCE_DURA) {
+            ImpactoPureza.bater(v.nivelDestino, v.destino, v.id);
         }
         if (t == SOLTA) {
             desmontar(v);

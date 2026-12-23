@@ -18,6 +18,6 @@ public class RadioItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack item, TooltipContext contexto, List<Component> linhas, TooltipFlag bandeira) {
-        linhas.add(Component.literal("Não funciona mais. Use a Base de Rádio.").withStyle(ChatFormatting.GRAY));
+        linhas.add(Component.literal("Mudo. Agora quem carrega a voz é a Voz da Pureza.").withStyle(ChatFormatting.GRAY));
     }
 }

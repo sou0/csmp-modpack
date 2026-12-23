@@ -90,7 +90,7 @@ public final class BauSculk {
         ServerPlayer jogador = fonte.getPlayerOrException();
         ItemStack pilha = new ItemStack(CsmpRegistro.SELECIONADOR_SCULK.get());
         if (!jogador.getInventory().add(pilha)) jogador.drop(pilha, false);
-        Msg.ok(fonte, "Clique num bloco com o {Selecionador Sculk} e depois use {/csmp bau criar} (ou {/csmp bau criar pureza}).", false);
+        Msg.ok(fonte, "Clique num bloco com o {Selecionador Sculk} e depois use {/csmp bau criar} (ou {/csmp bau criar pureza}). Para receber itens dos jogadores: {/csmp bau oferendas criar caos} ou {pureza}.", false);
         return 1;
     }
 
@@ -116,11 +116,18 @@ public final class BauSculk {
     /** O motivo de o bau nao poder nascer no lugar marcado, ou null se esta tudo certo. */
     private static String conferirLugar(ServerPlayer jogador) {
         GlobalPos marcado = MARCADO.get(jogador.getUUID());
-        if (marcado == null) return "Marque um bloco antes: /csmp bau ferramenta.";
+        if (marcado == null && jogador.pick(8.0D, 1.0F, false) instanceof net.minecraft.world.phys.BlockHitResult olhando
+                && olhando.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            // sem a ferramenta vale o bloco para onde ele esta olhando
+            marcado = GlobalPos.of(jogador.level().dimension(), olhando.getBlockPos().immutable());
+            MARCADO.put(jogador.getUUID(), marcado);
+        }
+        if (marcado == null) return "Olhe para o bloco onde o baú vai ficar (ou marque com /csmp bau ferramenta).";
         if (!marcado.dimension().equals(jogador.level().dimension())) return "O bloco marcado esta em outra dimensao.";
         BlockPos base = marcado.pos().above();
         ServerLevel nivel = jogador.serverLevel();
         if (!nivel.isLoaded(base) || nivel.isOutsideBuildHeight(base.above())) return "O bloco marcado esta longe demais.";
+        if (!livre(nivel, base) || !livre(nivel, base.above())) MARCADO.remove(jogador.getUUID());
         if (!livre(nivel, base) || !livre(nivel, base.above())) return "Já há algo em cima do bloco marcado.";
         return null;
     }
@@ -225,12 +232,12 @@ public final class BauSculk {
         } else {
             bau.nascerEm(nivel.getGameTime() + RitualDoBau.NASCIMENTO);
             RitualDoBau.comecar(nivel, pos);
-            aviso(jogador, "O sculk aceitou a oferenda...", ChatFormatting.DARK_AQUA);
+            aviso(jogador, menu == null ? "O sculk quer oferendas..." : "O sculk aceitou a oferenda...", ChatFormatting.DARK_AQUA);
         }
         return true;
     }
 
-    private static int criarOferenda(CommandSourceStack fonte, boolean pureza) throws CommandSyntaxException {
+    static int criarOferenda(CommandSourceStack fonte, boolean pureza) throws CommandSyntaxException {
         ServerPlayer jogador = fonte.getPlayerOrException();
         if (!pode(jogador)) {
             Msg.erro(fonte, "Você precisa estar em vanish.");

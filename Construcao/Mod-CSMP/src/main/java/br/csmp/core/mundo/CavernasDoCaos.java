@@ -37,15 +37,15 @@ import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * Com o caos no maximo (100%), as cavernas em volta dos jogadores sao tomadas por inteiro: chao, paredes e teto viram
- * sculk, sem o limite por chunk do {@link SculkDoCaos}. Quando o caos cai para 90% ou menos elas voltam ao que eram:
+ * Com o caos em 75% ou mais, as cavernas em volta dos jogadores sao tomadas por inteiro: chao, paredes e teto viram
+ * sculk, sem o limite por chunk do {@link SculkDoCaos}. Quando o caos cai para 70% ou menos elas voltam ao que eram:
  * cada chunk guarda o bloco que havia em cada lugar. Minerio, construcao e bloco com inventario nao sao tocados (so o
  * que o sculk do jogo ja sabe tomar), e o sculk daqui nao da experiencia, senao viraria uma fazenda sem fim.
  */
 @EventBusSubscriber(modid = CsmpMod.ID)
 public final class CavernasDoCaos {
-    private static final int COMECA = 100;
-    private static final int RECUA = 90;
+    private static final int COMECA = 75;
+    private static final int RECUA = 70;
     private static final int INTERVALO = 4;       // ticks entre passos
     private static final int RAIO = 4;            // chunks em volta de cada jogador
     private static final int RAIO_RECUO = 8;
@@ -206,7 +206,7 @@ public final class CavernasDoCaos {
                         p.setWithOffset(ar, d);
                         boolean dentro = p.getX() >> 4 == c.x && p.getZ() >> 4 == c.z;
                         BlockState estado = dentro ? chunk.getBlockState(p) : mundo.getBlockState(p);
-                        if (!tomavel(estado)) continue;
+                        if (!tomavel(estado) || ManchasDeSculk.protegido(mundo, p)) continue;
                         // chave local (o vizinho pode estar um bloco fora do chunk)
                         int chave = (p.getY() + 2048) * 18 * 18 + (p.getZ() - c.getMinBlockZ() + 1) * 18
                                 + p.getX() - c.getMinBlockX() + 1;
@@ -288,6 +288,24 @@ public final class CavernasDoCaos {
         }
         chunk.setUnsaved(true);
         return feitos;
+    }
+
+    static boolean tem(LevelChunk chunk, BlockPos p) {
+        return chunk.hasData(REGISTRO) && chunk.getData(REGISTRO).tem.contains(lugar(p));
+    }
+
+    /** Frasco de Luz: devolve so este bloco. Falso se nao foi daqui que ele virou sculk. */
+    static boolean curar(ServerLevel mundo, LevelChunk chunk, BlockPos p) {
+        if (!tem(chunk, p)) return false;
+        Registro reg = chunk.getData(REGISTRO);
+        int lugar = lugar(p);
+        int i = reg.lugares.indexOf(lugar);
+        reg.lugares.removeInt(i);
+        BlockState antes = reg.paleta.get(reg.antes.removeInt(i));
+        reg.tem.remove(lugar);
+        mundo.setBlock(p, antes, Block.UPDATE_CLIENTS);
+        chunk.setUnsaved(true);
+        return true;
     }
 
     static void esquecerVistos() {
