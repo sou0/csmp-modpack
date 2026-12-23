@@ -1,3 +1,13 @@
+# 23/12/2026 | Mods novos e Breeze
+
+## Mods
+- Novos: **Tom's Simple Storage** (armazenamento com terminal, que junta os baús num lugar só) e **Create Contraption Terminals** (os terminais dele funcionando nas engenhocas do Create).
+- 18 mods atualizados.
+
+## Jogo
+- **Breeze**: o vento dele não quebra mais as construções nem derruba o jogador no chão, só empurra. As cargas de vento voltaram a servir para pular.
+- Ajustes e correções no mod do CSMP.
+
 # 22/12/2026 | Quadro na tela e ajustes
 
 ## Jogo

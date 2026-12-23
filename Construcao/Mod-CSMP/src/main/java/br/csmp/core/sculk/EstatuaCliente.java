@@ -127,6 +127,11 @@ public final class EstatuaCliente {
         return HumanoidModel.ArmPose.ITEM;
     }
 
+    /** O sculk ja aparece em cima desta pessoa (subindo, completo ou descendo). */
+    public static boolean coberto(UUID id) {
+        return ESTATUAS.containsKey(id);
+    }
+
     public static int etapa(UUID id) {
         SculkPayloads.Estatua e = ESTATUAS.get(id);
         return e == null ? 0 : e.etapa();

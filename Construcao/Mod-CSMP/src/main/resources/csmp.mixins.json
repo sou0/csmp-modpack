@@ -30,7 +30,11 @@
     "VanishMudouMixin",
     "VanishAvisoEntradaMixin",
     "VanishMensagensMixin",
-    "WardenArautoMixin"
+    "WardenArautoMixin",
+    "VentoSemCrateraMixin",
+    "VentoSemEstilhacoMixin",
+    "VentoSemDesgasteMixin",
+    "VentoNaoDerrubaMixin"
   ],
   "client": [
     "ClientLevelMixin",
@@ -61,7 +65,8 @@
     "BrilhoArautoMixin",
     "CorBrilhoArautoMixin",
     "NoiteMonolitoMixin",
-    "ArmaduraArautoMixin"
+    "ArmaduraArautoMixin",
+    "EstatuaSemRelevoMixin"
   ],
   "injectors": {
     "defaultRequire": 1

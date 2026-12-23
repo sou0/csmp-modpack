@@ -35,6 +35,16 @@ public final class CsmpSons {
     public static final DeferredHolder<SoundEvent, SoundEvent> CAOS_FASE5 = som("caos.fase5");
     public static final DeferredHolder<SoundEvent, SoundEvent> PAZ_MUSICA = som("paz.musica");
 
+    /** Sons da arena do Arauto (audios mandados pelo lider, sounds/arena). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARENA_ABERTURA = som("arena.abertura");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARENA_TAMBORES = som("arena.tambores");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARENA_GOLPE = som("arena.golpe");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARENA_CRITICO = som("arena.critico");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARENA_GRANDE_GOLPE = som("arena.grande_golpe");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARENA_QUASE_MORTE = som("arena.quase_morte");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARENA_MORTE_JOGADOR = som("arena.morte_jogador");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARENA_MORTE_INIMIGO = som("arena.morte_inimigo");
+
     private CsmpSons() {}
 
     private static DeferredHolder<SoundEvent, SoundEvent> som(String nome) {

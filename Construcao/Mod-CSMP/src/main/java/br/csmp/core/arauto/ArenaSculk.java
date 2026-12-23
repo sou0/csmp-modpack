@@ -2,6 +2,7 @@ package br.csmp.core.arauto;
 
 import br.csmp.core.CsmpMod;
 import br.csmp.core.CsmpRegistro;
+import br.csmp.core.CsmpSons;
 import br.csmp.core.comando.Msg;
 import br.csmp.core.mundo.TeleporteSculk;
 import br.csmp.core.pureza.TeleportePureza;
@@ -61,6 +62,7 @@ import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -79,7 +81,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * com inventario, bloco indestrutivel e parede com quadro ou moldura nao sao tocados.
  */
 @EventBusSubscriber(modid = CsmpMod.ID)
-final class ArenaSculk {
+public final class ArenaSculk {
     static final int NIVEL = 4;
     static final String CHAVE = "csmp_arena_pronta";
     private static final String DENTRO = "csmp_na_arena";
@@ -123,6 +125,12 @@ final class ArenaSculk {
         int vazia;
         int animo;
         int coro;                   // plateia batendo o pe junto
+        int falaPeso;               // o som da arena que esta tocando, e ate quando
+        int falaAte;
+        int criticoEm = -1;
+        UUID critico;               // quem acabou de acertar um critico
+        final Set<UUID> porUmFio = new HashSet<>();
+        final java.util.Map<UUID, UUID> derrubados = new java.util.HashMap<>();   // caido -> quem derrubou
         final Set<UUID> presos = new HashSet<>();
         final List<PlateiaEntity> plateia = new ArrayList<>();
 
@@ -334,6 +342,8 @@ final class ArenaSculk {
 
         som(a, SoundEvents.WARDEN_ROAR, 4.0F, 0.6F);
         som(a, SoundEvents.SCULK_CATALYST_BLOOM, 4.0F, 0.5F);
+        tocar(a, CsmpSons.ARENA_ABERTURA.get(), 5, 160);
+        trilha(a);
         StringBuilder nomes = new StringBuilder();
         for (UUID id : a.presos) {
             ServerPlayer o = p.server.getPlayerList().getPlayer(id);
@@ -477,6 +487,9 @@ final class ArenaSculk {
                 continue;
             }
             a.t++;
+            if (a.t % 20 == 0) {
+                trilha(a);
+            }
             boolean acabou = switch (a.fase) {
                 case FORMANDO -> formar(a);
                 case LUTA -> lutar(a);
@@ -521,7 +534,6 @@ final class ArenaSculk {
         }
         sentarPlateia(a);
         som(a, SoundEvents.WARDEN_SONIC_BOOM, 3.0F, 0.6F);
-        som(a, SoundEvents.RAID_HORN.value(), 6.0F, 0.6F);
         for (ServerPlayer p : lutadores(a)) {
             PacketDistributor.sendToPlayer(p, new TremorPayload(16, 2.4F));
         }
@@ -668,7 +680,7 @@ final class ArenaSculk {
             }
         }
         // a batida do coro, junto com o pulo que cada um desenha
-        if (a.coro > 0 && a.mundo.getGameTime() % PlateiaEntity.BATIDA == 0) {
+        if (a.coro > 0 && !tambores(a) && a.mundo.getGameTime() % PlateiaEntity.BATIDA == 0) {
             for (int i = 0; i < 4; i++) {
                 PlateiaEntity e = a.plateia.get(i * a.plateia.size() / 4);
                 daPlateia(a, e, SoundEvents.WARDEN_STEP, 2.5F, 0.6F);
@@ -676,7 +688,7 @@ final class ArenaSculk {
             }
         }
         if (gritando) {
-            if (a.t % 3 == 0) {
+            if (a.t % 3 == 0 && a.t >= a.falaAte) {
                 PlateiaEntity e = a.plateia.get(r.nextInt(a.plateia.size()));
                 SoundEvent som = switch (r.nextInt(5)) {
                     case 0, 1 -> SoundEvents.VILLAGER_CELEBRATE;
@@ -797,6 +809,110 @@ final class ArenaSculk {
         s.setDirty();
     }
 
+    // ------------------------------------------------------------------ os audios da arena
+
+    private static final int ABERTURA = 20 * 10;         // os tambores entram enquanto a abertura termina
+
+    private static boolean tambores(Arena a) {
+        return a.fase == Fase.LUTA && a.abrirEm < 0 && a.t >= ABERTURA;
+    }
+
+    private static List<ServerPlayer> ouvintes(Arena a) {
+        return a.mundo.players().stream().filter(p -> a.contem(p.level(), p.getX(), p.getY(), p.getZ(), 1.0D)).toList();
+    }
+
+    private static void trilha(Arena a) {
+        for (ServerPlayer p : ouvintes(a)) {
+            PacketDistributor.sendToPlayer(p, new ArautoPayloads.TrilhaArena(tambores(a) ? 2 : 1));
+        }
+    }
+
+    /** So comeca se nada mais importante (ou igual) estiver tocando: numa troca rapida de golpes os sons nao se empilham. */
+    private static boolean vez(Arena a, int peso, int ticks) {
+        if (a.t < a.falaAte && peso <= a.falaPeso) {
+            return false;
+        }
+        a.falaPeso = peso;
+        a.falaAte = a.t + ticks;
+        return true;
+    }
+
+    private static void tocar(Arena a, SoundEvent som, int peso, int ticks) {
+        if (vez(a, peso, ticks)) {
+            for (ServerPlayer p : ouvintes(a)) {
+                p.playNotifySound(som, SoundSource.HOSTILE, 1.0F, 1.0F);
+            }
+        }
+    }
+
+    /** Quem matou e o lado contrario ouvem a queda de um inimigo; o morto e os dele, a de um companheiro. */
+    private static void tocarMorte(Arena a, ServerPlayer morto, Entity matador) {
+        if (!vez(a, 6, 160)) {
+            return;
+        }
+        // quem foi derrubado e se acabou no chao morre sem autor: vale quem derrubou
+        UUID autor = a.derrubados.remove(morto.getUUID());
+        UUID quem = matador != null && matador != morto ? matador.getUUID() : autor;
+        for (ServerPlayer p : ouvintes(a)) {
+            boolean inimigo = p != morto && (p.getUUID().equals(quem) || a.presos.contains(p.getUUID()) && Arauto.eh(p) != Arauto.eh(morto));
+            p.playNotifySound((inimigo ? CsmpSons.ARENA_MORTE_INIMIGO : CsmpSons.ARENA_MORTE_JOGADOR).get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void aoAcertarCritico(CriticalHitEvent evento) {
+        if (evento.isCriticalHit() && evento.getEntity() instanceof ServerPlayer p) {
+            Arena a = de(p);
+            if (a != null) {
+                a.critico = p.getUUID();
+                a.criticoEm = a.t;
+            }
+        }
+    }
+
+    /** Caiu em vez de morrer (mod de reviver): e o "por um fio" de verdade. */
+    public static void derrubado(ServerPlayer caido, net.minecraft.world.entity.player.Player autor) {
+        Arena a = de(caido);
+        if (a == null || a.fase != Fase.LUTA) {
+            return;
+        }
+        a.derrubados.remove(caido.getUUID());
+        if (autor != null) {
+            a.derrubados.put(caido.getUUID(), autor.getUUID());
+        }
+        a.porUmFio.add(caido.getUUID());
+        tocar(a, CsmpSons.ARENA_QUASE_MORTE.get(), 4, 60);
+    }
+
+    private static void somDoGolpe(Arena a, LivingEntity alvo, LivingDamageEvent.Post evento) {
+        float dano = evento.getNewDamage();
+        Entity quem = evento.getSource().getEntity();
+        boolean critico = a.criticoEm == a.t && quem != null && quem.getUUID().equals(a.critico)
+                || br.csmp.core.compat.CriticoRpg.foi(evento.getSource());
+        float vida = alvo.getHealth() / alvo.getMaxHealth();
+        if (!(alvo instanceof ServerPlayer)) {
+            if (critico) {
+                tocar(a, CsmpSons.ARENA_CRITICO.get(), 2, 50);
+            }
+            return;
+        }
+        if (vida > 0.5F) {
+            a.porUmFio.remove(alvo.getUUID());
+        }
+        if (vida <= 0.0F) {
+            return;   // a morte tem o som dela
+        }
+        if (vida <= 0.25F && a.porUmFio.add(alvo.getUUID())) {
+            tocar(a, CsmpSons.ARENA_QUASE_MORTE.get(), 4, 60);
+        } else if (dano >= alvo.getMaxHealth() * 0.3F) {
+            tocar(a, CsmpSons.ARENA_GRANDE_GOLPE.get(), 3, 70);
+        } else if (critico) {
+            tocar(a, CsmpSons.ARENA_CRITICO.get(), 2, 50);
+        } else if (dano >= 1.0F) {
+            tocar(a, CsmpSons.ARENA_GOLPE.get(), 1, 46);
+        }
+    }
+
     private static void som(Arena a, SoundEvent som, float volume, float tom) {
         a.mundo.playSound(null, a.centro, som, SoundSource.HOSTILE, volume, tom);
     }
@@ -806,6 +922,13 @@ final class ArenaSculk {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void aoMorrer(LivingDeathEvent evento) {
         if (!(evento.getEntity() instanceof ServerPlayer p)) {
+            // um bicho abatido la dentro por alguem da arena
+            if (evento.getSource().getEntity() instanceof ServerPlayer matador) {
+                Arena a = de(matador);
+                if (a != null && a.fase == Fase.LUTA) {
+                    tocar(a, CsmpSons.ARENA_MORTE_INIMIGO.get(), 4, 160);
+                }
+            }
             return;
         }
         Arena a = de(p);
@@ -818,7 +941,7 @@ final class ArenaSculk {
             a.animo = MORTE_ABRE;
             abrir(a, a.fase == Fase.FORMANDO ? FORMADA : MORTE_ABRE, "morte de " + p.getGameProfile().getName());
             som(a, SoundEvents.WARDEN_ROAR, 4.0F, 0.8F);
-            som(a, SoundEvents.RAID_HORN.value(), 6.0F, 0.5F);
+            tocarMorte(a, p, evento.getSource().getEntity());
         }
     }
 
@@ -839,6 +962,12 @@ final class ArenaSculk {
             Arena a = de(p);
             if (a != null && a.fase == Fase.LUTA) {
                 a.animo = Math.max(a.animo, 20 + (int) Math.min(40.0F, evento.getNewDamage() * 4.0F));
+                somDoGolpe(a, p, evento);
+            }
+        } else if (evento.getSource().getEntity() instanceof ServerPlayer quem && evento.getNewDamage() > 0.0F) {
+            Arena a = de(quem);
+            if (a != null && a.fase == Fase.LUTA) {
+                somDoGolpe(a, evento.getEntity(), evento);
             }
         }
     }

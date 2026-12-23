@@ -26,11 +26,21 @@ public final class ClientMusicaCaos {
     private static volatile boolean finale;
     /** A musica da Dimensao da Paz: comeca assim que a pessoa chega e toca sem parar. */
     private static final int PAZ = 6;
+    /** Os tambores da arena do Arauto, no lugar das outras trilhas. */
+    private static final int TAMBORES = 7;
+    /** 0 fora da arena, 1 silencio, 2 tambores. O servidor repete a cada segundo; se parar de repetir, acabou. */
+    private static int arena;
+    private static int arenaAte;
 
     private ClientMusicaCaos() {}
 
     public static void finale(boolean ligado) {
         finale = ligado;
+    }
+
+    public static void arena(int qual) {
+        arena = qual;
+        arenaAte = 60;
     }
 
     static int fasePara(int caos) {
@@ -48,6 +58,7 @@ public final class ClientMusicaCaos {
             case 3 -> CsmpSons.CAOS_FASE3.get();
             case 5 -> CsmpSons.CAOS_FASE5.get();
             case PAZ -> CsmpSons.PAZ_MUSICA.get();
+            case TAMBORES -> CsmpSons.ARENA_TAMBORES.get();
             default -> CsmpSons.CAOS_FASE4.get();
         };
     }
@@ -56,7 +67,10 @@ public final class ClientMusicaCaos {
     public static void tick(ClientTickEvent.Post evento) {
         Minecraft mc = Minecraft.getInstance();
         int caos = ClientCaos.valor();
-        int fase = mc.level == null ? 0 : !finale && br.csmp.core.paz.Paz.eh(mc.level) ? PAZ : finale || br.csmp.core.arauto.MundoCliente.musicaDoCerco() ? 5
+        if (arenaAte > 0 && --arenaAte == 0) {
+            arena = 0;
+        }
+        int fase = mc.level == null ? 0 : arena > 0 && !finale ? (arena == 2 ? TAMBORES : 0) : !finale && br.csmp.core.paz.Paz.eh(mc.level) ? PAZ : finale || br.csmp.core.arauto.MundoCliente.musicaDoCerco() ? 5
                 : caos < 0 || mc.level.dimension() != Level.OVERWORLD ? 0 : fasePara(caos);
         if (tocando != null && (tocando.fase != fase || tocando.isStopped())) {
             if (saindo != null) {
@@ -73,7 +87,7 @@ public final class ClientMusicaCaos {
         if (saindo != null && saindo.isStopped()) {
             saindo = null;
         }
-        if (tocando != null) {
+        if (tocando != null || arena > 0) {
             mc.getMusicManager().stopPlaying(); // a musica normal do jogo nao toca por cima
         }
     }
@@ -89,6 +103,7 @@ public final class ClientMusicaCaos {
         tocando = null;
         saindo = null;
         finale = false;
+        arena = 0;
     }
 
     /** Volume das fases (1 = cheio). Estava alto demais em cima dos sons do jogo; 0,45 fica de fundo. */

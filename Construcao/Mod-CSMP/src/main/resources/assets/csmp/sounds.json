@@ -198,5 +198,13 @@
       }
     ]
   },
-  "paz.musica": {"sounds": [{"name": "csmp:musica/paz", "stream": true}]}
+  "paz.musica": {"sounds": [{"name": "csmp:musica/paz", "stream": true}]},
+  "arena.abertura": {"sounds": [{"name": "csmp:arena/abertura", "stream": true}]},
+  "arena.tambores": {"sounds": [{"name": "csmp:arena/tambores", "stream": true}]},
+  "arena.golpe": {"sounds": [{"name": "csmp:arena/golpe"}]},
+  "arena.critico": {"sounds": [{"name": "csmp:arena/critico"}]},
+  "arena.grande_golpe": {"sounds": [{"name": "csmp:arena/grande_golpe"}]},
+  "arena.quase_morte": {"sounds": [{"name": "csmp:arena/quase_morte"}]},
+  "arena.morte_jogador": {"sounds": [{"name": "csmp:arena/morte_jogador"}]},
+  "arena.morte_inimigo": {"sounds": [{"name": "csmp:arena/morte_inimigo"}]}
 }

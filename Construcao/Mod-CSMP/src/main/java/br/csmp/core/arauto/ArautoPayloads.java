@@ -168,6 +168,18 @@ public final class ArautoPayloads {
         }
     }
 
+    /** A trilha para quem esta na arena: 1 = so silencio (abertura, morte), 2 = tambores. Repetido a cada segundo. */
+    public record TrilhaArena(int qual) implements CustomPacketPayload {
+        public static final Type<TrilhaArena> TYPE = tipo("arauto_trilha_arena");
+        public static final StreamCodec<FriendlyByteBuf, TrilhaArena> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, TrilhaArena::qual, TrilhaArena::new);
+
+        @Override
+        public Type<TrilhaArena> type() {
+            return TYPE;
+        }
+    }
+
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> tipo(String nome) {
         return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, nome));
     }
@@ -189,6 +201,8 @@ public final class ArautoPayloads {
                 (p, ctx) -> ctx.enqueueWork(() -> CasuloCliente.casulo(p.jogador(), p.comeca())));
         registro.playToClient(Recargas.TYPE, Recargas.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> HudPoderes.recargas(p)));
+        registro.playToClient(TrilhaArena.TYPE, TrilhaArena.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> br.csmp.core.ClientMusicaCaos.arena(p.qual())));
         registro.playToServer(Poder.TYPE, Poder.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer jogador) {
                 if (p.qual() == 0) {

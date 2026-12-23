@@ -29,6 +29,7 @@ public final class QuedaRevive {
         } else {
             DERRUBADOS.put(caido.getUUID(), autor.getUUID());
         }
+        br.csmp.core.arauto.ArenaSculk.derrubado(caido, autor);
     }
 
     public static void reerguido(ServerPlayer caido) {
