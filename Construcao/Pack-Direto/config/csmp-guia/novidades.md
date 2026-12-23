@@ -1,7 +1,7 @@
 # 23/12/2026 | Mods novos e Breeze
 
 ## Mods
-- Novos: **Tom's Simple Storage** (armazenamento com terminal, que junta os baús num lugar só) e **Create Contraption Terminals** (os terminais dele funcionando nas engenhocas do Create).
+- Novos: **Tom's Simple Storage** (armazenamento com terminal, que junta os baús num lugar só), **Create Contraption Terminals** (os terminais dele funcionando nas engenhocas do Create) e **Create Mobile Packages** (entrega de pacotes do Create até você).
 - 18 mods atualizados.
 
 ## Jogo
