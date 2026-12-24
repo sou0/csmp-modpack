@@ -173,7 +173,7 @@ public final class ItensArauto {
                         .withStyle(ChatFormatting.GOLD), true);
                 return InteractionResult.FAIL;
             }
-            if (pos.getY() < d.centro.getY() || pos.getY() + FOLGA > d.centro.getY() + MonolitoPlanta.NUCLEO_Y) {
+            if (pos.getY() < d.centro.getY() || pos.getY() + FOLGA > d.centro.getY() + d.alturaNucleo) {
                 p.displayClientMessage(Component.literal(pos.getY() < d.centro.getY()
                         ? "A âncora precisa ficar bem embaixo do Núcleo de um Monolito."
                         : "Alto demais: a âncora encostaria no Núcleo.").withStyle(ChatFormatting.GOLD), true);

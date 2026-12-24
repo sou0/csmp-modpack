@@ -207,6 +207,15 @@ public final class Arauto {
                 .then(Missao.comando())
                 .then(FarolSculk.comando())
                 .then(ArenaSculk.comando())
+                .then(Commands.literal("cair")
+                        .then(Commands.argument("jogadores", EntityArgument.players())
+                                .executes(ctx -> queda(ctx.getSource(), EntityArgument.getPlayers(ctx, "jogadores"), 0))))
+                .then(Commands.literal("levantar")
+                        .then(Commands.argument("jogadores", EntityArgument.players())
+                                .executes(ctx -> queda(ctx.getSource(), EntityArgument.getPlayers(ctx, "jogadores"), 1))))
+                .then(Commands.literal("curar")
+                        .then(Commands.argument("jogadores", EntityArgument.players())
+                                .executes(ctx -> queda(ctx.getSource(), EntityArgument.getPlayers(ctx, "jogadores"), 2))))
                 .then(Commands.literal("pacto")
                         .then(Commands.argument("jogador", EntityArgument.player())
                                 .executes(ctx -> pactoForcado(ctx.getSource(), EntityArgument.getPlayer(ctx, "jogador")))))
@@ -250,6 +259,34 @@ public final class Arauto {
         }
         Msg.erro(fonte, p.getGameProfile().getName() + " não está perto de um Núcleo livre (12 blocos).");
         return 0;
+    }
+
+    /** qual: 0 cair, 1 levantar (continua Arauto), 2 curar (volta a ser Puro). */
+    private static int queda(CommandSourceStack fonte, Collection<ServerPlayer> jogadores, int qual) {
+        int n = 0;
+        for (ServerPlayer j : jogadores) {
+            String nome = j.getGameProfile().getName();
+            boolean foi = switch (qual) {
+                case 0 -> Juizo.derrubarPorComando(j);
+                case 1 -> {
+                    boolean estava = Juizo.caido(j);
+                    Juizo.liberar(j);
+                    yield estava;
+                }
+                default -> Juizo.curar(j, fonte.getPlayer());
+            };
+            if (foi) {
+                n++;
+                Msg.ok(fonte, nome + switch (qual) {
+                    case 0 -> " caiu. Para curar: /csmp arauto curar " + nome;
+                    case 1 -> " se levantou e continua Arauto.";
+                    default -> " foi curado e voltou a ser Puro.";
+                }, true);
+            } else {
+                Msg.erro(fonte, nome + (qual == 0 ? " não é Arauto, já está caído ou virou estátua." : " não está caído."));
+            }
+        }
+        return n;
     }
 
     private static int mudar(CommandSourceStack fonte, Collection<ServerPlayer> jogadores, int nivel) {

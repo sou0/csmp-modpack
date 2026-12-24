@@ -100,6 +100,7 @@ public class CsmpMod {
             event.accept(CsmpRegistro.REMOVEDOR.get());
             event.accept(CsmpRegistro.VENDA.get());
             event.accept(CsmpRegistro.CHAPEU_DE_SOL.get());
+            event.accept(CsmpRegistro.GORRO_NATAL.get());
         }
         if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS && event.hasPermissions()) {
             // so aparece no criativo de quem e OP

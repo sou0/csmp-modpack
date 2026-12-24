@@ -67,6 +67,14 @@ public abstract class EstatuaPoseMixin {
             br.csmp.core.compat.EmfEstatua.partes(quem.getUUID(), modelo.rightLeg, modelo.leftLeg, modelo.rightArm,
                     modelo.leftArm, modelo.body);
         }
+        if (p == null) {
+            float queda = br.csmp.core.arauto.QuedaCliente.quanto(quem, idade);
+            if (queda > 0.0F) {
+                br.csmp.core.compat.EmfEstatua.partes(quem.getUUID(), modelo.rightLeg, modelo.leftLeg, modelo.rightArm,
+                        modelo.leftArm, modelo.body, modelo.head, modelo.hat);
+                br.csmp.core.arauto.QuedaCliente.ajoelhar(modelo, queda, idade);
+            }
+        }
         if (p == null || quem.isPassenger()) {
             return;
         }

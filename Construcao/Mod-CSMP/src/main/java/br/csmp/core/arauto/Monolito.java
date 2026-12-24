@@ -79,14 +79,17 @@ public final class Monolito {
         long proximoChamado;
         long desfazerEm = -1;
         int chamados;
+        /** Altura do Nucleo acima do centro (os Monolitos antigos eram mais baixos). */
+        double alturaNucleo = MonolitoPlanta.NUCLEO_Y;
         /** Caiu num cerco: quando terminar de se desfazer, fica guardado como derrotado (conta no progresso). */
         boolean caiu;
         /** O cerco em andamento (nao sobrevive a um reinicio). */
         transient Cerco cerco;
         transient Set<Long> protegidos;
 
-        BlockPos nucleoPos() {
-            return centro;
+        /** O meio do Nucleo no mundo. */
+        net.minecraft.world.phys.Vec3 nucleoNoMundo() {
+            return new net.minecraft.world.phys.Vec3(centro.getX() + 0.5D, centro.getY() + alturaNucleo, centro.getZ() + 0.5D);
         }
 
         Set<Long> protegidos() {
@@ -140,6 +143,7 @@ public final class Monolito {
                 }
                 t.putLong("desfazerEm", d.desfazerEm);
                 t.putBoolean("caiu", d.caiu);
+                t.putDouble("alturaNucleo", d.alturaNucleo);
                 lista.add(t);
             }
             tag.put("monolitos", lista);
@@ -180,6 +184,7 @@ public final class Monolito {
                 }
                 d.desfazerEm = t.contains("desfazerEm") ? t.getLong("desfazerEm") : -1;
                 d.caiu = t.getBoolean("caiu");
+                d.alturaNucleo = t.contains("alturaNucleo") ? t.getDouble("alturaNucleo") : MonolitoPlanta.NUCLEO_Y_ANTIGO;
                 if (d.caiu && d.estado != Estado.DERROTADO) {
                     d.estado = Estado.DESFAZENDO;
                 }
@@ -314,7 +319,7 @@ public final class Monolito {
             return;
         }
         NucleoEntity n = new NucleoEntity(CsmpRegistro.NUCLEO.get(), mundo);
-        n.moveTo(d.centro.getX() + 0.5D, d.centro.getY() + MonolitoPlanta.NUCLEO_Y - n.getBbHeight() / 2.0D, d.centro.getZ() + 0.5D,
+        n.moveTo(d.centro.getX() + 0.5D, d.centro.getY() + d.alturaNucleo - n.getBbHeight() / 2.0D, d.centro.getZ() + 0.5D,
                 0.0F, 0.0F);
         n.monolito = d.nome;
         mundo.addFreshEntity(n);
@@ -327,7 +332,7 @@ public final class Monolito {
             return;
         }
         d.proximoChamado = mundo.getGameTime() + 600 + mundo.random.nextInt(300);
-        BlockPos c = d.centro.above(7);
+        BlockPos c = BlockPos.containing(d.nucleoNoMundo());
         mundo.playSound(null, c, SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 6.0F, 0.5F);
         mundo.playSound(null, c, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.AMBIENT, 5.0F, 0.5F);
         if (d.chamados++ % 3 == 2) {
@@ -484,6 +489,32 @@ public final class Monolito {
                             Msg.ok(ctx.getSource(), "Monolito " + d.nome + " removido. O lugar voltou a ser como era.", true);
                             return 1;
                         })))
+                .then(Commands.literal("refazer")
+                        .then(nome().executes(ctx -> {
+                            Dados d = achar(ctx);
+                            if (d == null) {
+                                return 0;
+                            }
+                            MinecraftServer servidor = ctx.getSource().getServer();
+                            ServerLevel mundo = servidor.getLevel(d.mundo);
+                            if (mundo == null || d.estado != Estado.ATIVO || d.cerco != null) {
+                                Msg.erro(ctx.getSource(), "O Monolito " + d.nome + " precisa estar de pé, sem cerco e sem pacto.");
+                                return 0;
+                            }
+                            // so com o lugar carregado: senao o Nucleo antigo ficaria para tras
+                            mundo.getChunkAt(d.centro);
+                            if (nucleo(mundo, d) == null) {
+                                Msg.erro(ctx.getSource(), "Vá até o Monolito " + d.nome + " antes de refazer (o Núcleo não está carregado).");
+                                return 0;
+                            }
+                            nucleo(mundo, d).discard();
+                            Salvos s = Salvos.de(servidor);
+                            desfazer(mundo, d, s, Integer.MAX_VALUE);
+                            s.todos.remove(d.nome);
+                            criar(mundo, d.nome, d.centro, d.frente);
+                            Msg.ok(ctx.getSource(), "O Monolito " + d.nome + " está subindo de novo, no formato atual.", true);
+                            return 1;
+                        })))
                 .then(Commands.literal("cerco")
                         .then(nome()
                                 .then(Commands.literal("iniciar").executes(ctx -> cmdCerco(ctx, 0)))
@@ -549,7 +580,7 @@ public final class Monolito {
                                 return 0;
                             }
                             ServerLevel mundo = ctx.getSource().getServer().getLevel(d.mundo);
-                            BlockPos alvo = d.centro.relative(d.frente.getOpposite(), 14).above(1);
+                            BlockPos alvo = d.centro.relative(d.frente.getOpposite(), 21).above(1);
                             float yaw = d.frente.toYRot();
                             p.teleportTo(mundo, alvo.getX() + 0.5D, alvo.getY(), alvo.getZ() + 0.5D, java.util.Set.of(), yaw, 0.0F);
                             return 1;
@@ -597,7 +628,7 @@ public final class Monolito {
         Dados d = criar(p.serverLevel(), nome, centro, frente);
         Msg.ok(ctx.getSource(), "O Monolito " + nome + " está subindo (" + d.posicoes.length + " blocos). Afaste-se do centro.", true);
         // quem esta no meio sai do caminho
-        int fx = (int) Math.floor(p.getX() - frente.getStepX() * 15.0D), fz = (int) Math.floor(p.getZ() - frente.getStepZ() * 15.0D);
+        int fx = (int) Math.floor(p.getX() - frente.getStepX() * 21.0D), fz = (int) Math.floor(p.getZ() - frente.getStepZ() * 21.0D);
         int fy = p.serverLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, fx, fz);
         p.teleportTo(p.serverLevel(), fx + 0.5D, fy, fz + 0.5D, java.util.Set.of(), frente.toYRot(), 10.0F);
         return 1;
@@ -727,7 +758,7 @@ public final class Monolito {
                 }
                 Cerco c = d.cerco;
                 pontos.add(new ArautoPayloads.Monolitos.Ponto(d.nome, d.centro.getX() + 0.5F,
-                        d.centro.getY() + (float) MonolitoPlanta.NUCLEO_Y, d.centro.getZ() + 0.5F, d.estado.ordinal(),
+                        d.centro.getY() + (float) d.alturaNucleo, d.centro.getZ() + 0.5F, (float) d.alturaNucleo, d.estado.ordinal(),
                         c == null ? -1.0F : c.progresso, c == null ? 0 : c.segundosRestantes(p.serverLevel()),
                         c != null && c.escudo, c == null ? 0 : c.ancorasFaltando()));
             }

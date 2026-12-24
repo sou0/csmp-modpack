@@ -1,3 +1,9 @@
+# 24/12/2026 | Natal
+
+## Jogo
+- **Gorro de Natal**: um enfeite novo para usar na cabeça.
+- Ajustes de textura, animação e correções no mod do CSMP.
+
 # 23/12/2026 | Mods novos e Breeze
 
 ## Mods

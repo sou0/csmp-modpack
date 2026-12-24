@@ -277,6 +277,14 @@ public class MaoEntity extends Entity {
         p.hurtMarked = true;
     }
 
+    /** Garante que a trava continua (sem empurrar a pessoa a cada vez, como {@link #travar}). */
+    static void manter(ServerPlayer p) {
+        var andar = p.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (andar != null && !andar.hasModifier(TRAVA)) {
+            travar(p);
+        }
+    }
+
     static void soltar(ServerPlayer p) {
         var andar = p.getAttribute(Attributes.MOVEMENT_SPEED);
         var pular = p.getAttribute(Attributes.JUMP_STRENGTH);

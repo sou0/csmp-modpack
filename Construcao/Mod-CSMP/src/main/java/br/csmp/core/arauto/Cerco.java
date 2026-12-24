@@ -218,7 +218,7 @@ final class Cerco {
 
     /** Fios de luz das ancoras ate o Nucleo. */
     private void raios(ServerLevel mundo, Monolito.Dados d) {
-        Vec3 nucleo = new Vec3(d.centro.getX() + 0.5D, d.centro.getY() + MonolitoPlanta.NUCLEO_Y, d.centro.getZ() + 0.5D);
+        Vec3 nucleo = new Vec3(d.centro.getX() + 0.5D, d.centro.getY() + d.alturaNucleo, d.centro.getZ() + 0.5D);
         for (UUID id : ancoras) {
             if (mundo.getEntity(id) instanceof AncoraEntity a) {
                 Vec3 de = a.position().add(0.0D, 2.6D, 0.0D);
@@ -245,16 +245,11 @@ final class Cerco {
             int quantos = n >= 4 ? 2 : 1;
             for (int i = 0; i < quantos; i++) {
                 ServerPlayer alvo = puros.get(mundo.random.nextInt(n));
-                TentaculoEntity t = new TentaculoEntity(CsmpRegistro.TENTACULO.get(), mundo);
-                // nasce a uns 4 blocos do alvo e golpeia na direcao dele
-                double ang = mundo.random.nextDouble() * Math.PI * 2.0D;
-                double ox = Math.cos(ang) * 4.0D, oz = Math.sin(ang) * 4.0D;
-                BlockPos chao = mundo.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                        BlockPos.containing(alvo.getX() + ox, alvo.getY(), alvo.getZ() + oz));
-                double y = Math.abs(chao.getY() - alvo.getY()) < 4 ? chao.getY() : Math.floor(alvo.getY());
-                t.moveTo(alvo.getX() + ox, y, alvo.getZ() + oz, 0.0F, 0.0F);
-                t.mirar(alvo.position());
-                mundo.addFreshEntity(t);
+                // agora eles ficam ate um minuto: nunca mais que 3 em volta da mesma pessoa
+                if (TentaculoEntity.cheio(mundo, alvo.position(), TentaculoEntity.LIMITE)) {
+                    continue;
+                }
+                TentaculoEntity.nascerNoPiso(mundo, alvo);
             }
         }
         if (agora >= proximoPulso) {
@@ -338,7 +333,7 @@ final class Cerco {
         if (d.nucleo != null && mundo.getEntity(d.nucleo) instanceof NucleoEntity n) {
             n.escudo(true);
         }
-        Vec3 c = new Vec3(d.centro.getX() + 0.5D, d.centro.getY() + MonolitoPlanta.NUCLEO_Y, d.centro.getZ() + 0.5D);
+        Vec3 c = new Vec3(d.centro.getX() + 0.5D, d.centro.getY() + d.alturaNucleo, d.centro.getZ() + 0.5D);
         mundo.playSound(null, c.x, c.y, c.z, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.HOSTILE, 5.0F, 0.4F);
         mundo.playSound(null, c.x, c.y, c.z, SoundEvents.WARDEN_ANGRY, SoundSource.HOSTILE, 5.0F, 0.5F);
         mundo.sendParticles(ParticleTypes.SCULK_SOUL, c.x, c.y, c.z, 60, 1.6D, 1.6D, 1.6D, 0.02D);
@@ -351,7 +346,7 @@ final class Cerco {
         if (d.nucleo != null && mundo.getEntity(d.nucleo) instanceof NucleoEntity n) {
             n.escudo(false);
         }
-        Vec3 c = new Vec3(d.centro.getX() + 0.5D, d.centro.getY() + MonolitoPlanta.NUCLEO_Y, d.centro.getZ() + 0.5D);
+        Vec3 c = new Vec3(d.centro.getX() + 0.5D, d.centro.getY() + d.alturaNucleo, d.centro.getZ() + 0.5D);
         mundo.playSound(null, c.x, c.y, c.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 4.0F, 0.5F);
         mundo.playSound(null, c.x, c.y, c.z, quebrado ? SoundEvents.WARDEN_HURT : SoundEvents.SCULK_BLOCK_BREAK,
                 SoundSource.HOSTILE, 5.0F, 0.6F);
@@ -391,7 +386,7 @@ final class Cerco {
                     Component.literal(d.nome + " · " + n + "/" + Monolito.TOTAL).withStyle(ChatFormatting.YELLOW));
             p.playNotifySound(SoundEvents.BEACON_POWER_SELECT, SoundSource.MASTER, 0.8F, 0.6F);
         }
-        Vec3 c = new Vec3(d.centro.getX() + 0.5D, d.centro.getY() + MonolitoPlanta.NUCLEO_Y, d.centro.getZ() + 0.5D);
+        Vec3 c = new Vec3(d.centro.getX() + 0.5D, d.centro.getY() + d.alturaNucleo, d.centro.getZ() + 0.5D);
         mundo.sendParticles(ParticleTypes.FLASH, c.x, c.y, c.z, 3, 0.0D, 0.0D, 0.0D, 0.0D);
         mundo.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 200, 3.0D, 6.0D, 3.0D, 0.15D);
         mundo.playSound(null, c.x, c.y, c.z, SoundEvents.TOTEM_USE, SoundSource.MASTER, 5.0F, 0.6F);

@@ -13,7 +13,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -27,6 +26,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * chao queimando, sem conseguir se mexer. Comeca o Juizo (2 minutos): cada Puro recebe um Frasco de Luz Liquida
  * (purifica: o Arauto volta a ser Puro) e uma Lamina Purificadora (executa: o Arauto morre e volta como Puro).
  * Quem nao for julgado em 2 minutos e purificado. Quem estava fora do jogo e purificado ao entrar.
+ * Fora do Juizo, a staff tambem derruba um Arauto (/csmp arauto cair): ele fica de joelhos, sem se machucar, ate ser
+ * curado (comando ou Frasco de Luz) ou levantado. Isso fica salvo: sair e entrar nao levanta.
  */
 @EventBusSubscriber(modid = CsmpMod.ID)
 public final class Juizo {
@@ -42,7 +43,10 @@ public final class Juizo {
         return fim > 0;
     }
 
-    static boolean caido(ServerPlayer p) {
+    /** Marca, no jogador, de quem foi derrubado por comando. */
+    private static final String CHAVE_CAIDO = "csmp_arauto_caido";
+
+    public static boolean caido(ServerPlayer p) {
         return CAIDOS.contains(p.getUUID());
     }
 
@@ -80,9 +84,43 @@ public final class Juizo {
     private static void derrubar(ServerPlayer p) {
         CAIDOS.add(p.getUUID());
         MaoEntity.travar(p);
-        p.setForcedPose(Pose.SWIMMING);
+        p.stopRiding();
+        p.stopUsingItem();
+        p.closeContainer();
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WARDEN_DEATH, SoundSource.PLAYERS, 1.2F, 0.8F);
         NucleoEntity.sussurro(p, "A luz queima. Você não consegue se levantar.");
+        avisar(p.server);
+    }
+
+    /** /csmp arauto cair: o Arauto cai de joelhos ate ser curado ou levantado. Falso se nao e Arauto ou ja caiu. */
+    static boolean derrubarPorComando(ServerPlayer p) {
+        if (!Arauto.eh(p) || caido(p) || !p.isAlive() || p.isSpectator()
+                || br.csmp.core.sculk.EstatuaSculk.semPernas(p.getUUID())) {
+            return false;
+        }
+        Casulo.cancelar(p);
+        Arauto.sincronizar(p.server); // o casulo escondia o nivel novo
+        p.getPersistentData().putBoolean(CHAVE_CAIDO, true);
+        derrubar(p);
+        ArautoLog.evento("Queda", p.getGameProfile().getName() + " caiu.");
+        return true;
+    }
+
+    /** Cura um Arauto caido (volta a ser Puro). Falso se ele nao esta caido. */
+    public static boolean curar(ServerPlayer alvo, ServerPlayer quem) {
+        return purificar(alvo, quem);
+    }
+
+    /** Diz a todos quem esta caido agora. */
+    private static void avisar(MinecraftServer servidor) {
+        java.util.List<Integer> ids = new java.util.ArrayList<>();
+        for (UUID id : CAIDOS) {
+            ServerPlayer p = servidor.getPlayerList().getPlayer(id);
+            if (p != null) {
+                ids.add(p.getId());
+            }
+        }
+        PacketDistributor.sendToAllPlayers(new ArautoPayloads.Caidos(ids));
     }
 
     /** Voltou a ser Puro por outro caminho (comando): levanta. */
@@ -94,9 +132,10 @@ public final class Juizo {
 
     private static void soltar(ServerPlayer p) {
         CAIDOS.remove(p.getUUID());
+        p.getPersistentData().remove(CHAVE_CAIDO);
         MaoEntity.soltar(p);
-        p.setForcedPose(null);
         p.clearFire();
+        avisar(p.server);
     }
 
     /** Frasco de Luz Liquida usado num Arauto caido. */
@@ -110,8 +149,8 @@ public final class Juizo {
         m.sendParticles(ParticleTypes.END_ROD, alvo.getX(), alvo.getY() + 1.0D, alvo.getZ(), 60, 0.4D, 0.8D, 0.4D, 0.08D);
         m.playSound(null, alvo.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.5F, 1.2F);
         NucleoEntity.sussurro(alvo, "A luz te devolve.");
-        ArautoLog.evento("Juízo", alvo.getGameProfile().getName() + " foi purificado"
-                + (quem != null ? " por " + quem.getGameProfile().getName() : " (tempo esgotado)") + ".");
+        ArautoLog.evento(ativo() ? "Juízo" : "Cura", alvo.getGameProfile().getName() + " foi purificado"
+                + (quem != null ? " por " + quem.getGameProfile().getName() : ativo() ? " (tempo esgotado)" : " (comando)") + ".");
         return true;
     }
 
@@ -128,31 +167,26 @@ public final class Juizo {
 
     @SubscribeEvent
     public static void aoTick(ServerTickEvent.Post evento) {
-        if (fim < 0) {
+        if (fim < 0 && CAIDOS.isEmpty()) {
             return;
         }
         MinecraftServer servidor = evento.getServer();
         long agora = servidor.overworld().getGameTime();
         if (agora % 10 == 0) {
-            java.util.List<Integer> ids = new java.util.ArrayList<>();
+            avisar(servidor);
             for (UUID id : CAIDOS) {
                 ServerPlayer p = servidor.getPlayerList().getPlayer(id);
                 if (p != null) {
-                    ids.add(p.getId());
-                }
-            }
-            PacketDistributor.sendToAllPlayers(new ArautoPayloads.Caidos(ids));
-            for (UUID id : CAIDOS) {
-                ServerPlayer p = servidor.getPlayerList().getPlayer(id);
-                if (p != null) {
-                    p.setRemainingFireTicks(40);
-                    p.setForcedPose(Pose.SWIMMING);
+                    if (fim > 0) {
+                        p.setRemainingFireTicks(40);
+                    }
+                    MaoEntity.manter(p);
                     p.serverLevel().sendParticles(ParticleTypes.SCULK_SOUL, p.getX(), p.getY() + 0.4D, p.getZ(), 2, 0.4D, 0.2D,
                             0.4D, 0.03D);
                 }
             }
         }
-        if (agora >= fim) {
+        if (fim > 0 && agora >= fim) {
             fim = -1;
             for (UUID id : Set.copyOf(CAIDOS)) {
                 ServerPlayer p = servidor.getPlayerList().getPlayer(id);
@@ -204,7 +238,66 @@ public final class Juizo {
     @SubscribeEvent
     public static void aoSair(PlayerEvent.PlayerLoggedOutEvent evento) {
         if (evento.getEntity() instanceof ServerPlayer p && CAIDOS.contains(p.getUUID())) {
+            boolean porComando = p.getPersistentData().getBoolean(CHAVE_CAIDO);
             soltar(p);
+            if (porComando) {
+                p.getPersistentData().putBoolean(CHAVE_CAIDO, true); // cai de novo quando voltar
+            }
+        }
+    }
+
+    /** Quem saiu caido (por comando) volta caido. */
+    @SubscribeEvent
+    public static void aoVoltar(PlayerEvent.PlayerLoggedInEvent evento) {
+        if (evento.getEntity() instanceof ServerPlayer p && p.getPersistentData().getBoolean(CHAVE_CAIDO) && !caido(p)) {
+            if (Arauto.eh(p)) {
+                derrubar(p);
+            } else {
+                p.getPersistentData().remove(CHAVE_CAIDO);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void aoRenascer(PlayerEvent.PlayerRespawnEvent evento) {
+        if (evento.getEntity() instanceof ServerPlayer p && caido(p)) {
+            soltar(p);
+        }
+    }
+
+    @SubscribeEvent
+    public static void aoParar(net.neoforged.neoforge.event.server.ServerStoppedEvent evento) {
+        CAIDOS.clear();
+        fim = -1;
+    }
+
+    // caido nao ataca, nao usa nada e nao quebra blocos
+
+    @SubscribeEvent
+    public static void aoAtacar(net.neoforged.neoforge.event.entity.player.AttackEntityEvent evento) {
+        if (evento.getEntity() instanceof ServerPlayer p && caido(p)) {
+            evento.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void aoUsarItem(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem evento) {
+        if (evento.getEntity() instanceof ServerPlayer p && caido(p)) {
+            evento.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void aoUsarBloco(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock evento) {
+        if (evento.getEntity() instanceof ServerPlayer p && caido(p)) {
+            evento.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void aoBaterNoBloco(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock evento) {
+        if (evento.getEntity() instanceof ServerPlayer p && caido(p)) {
+            evento.setCanceled(true);
         }
     }
 
@@ -221,6 +314,10 @@ public final class Juizo {
                 && quem.getMainHandItem().is(CsmpRegistro.LAMINA_PURIFICADORA.get())) {
             evento.setCanceled(true);
             executar(alvo, quem);
+            return;
+        }
+        if (fim < 0 && !evento.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            evento.setCanceled(true); // caido por comando: espera a cura sem se machucar
         }
     }
 }

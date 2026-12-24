@@ -220,6 +220,9 @@ public final class CsmpRegistro {
     public static final DeferredItem<Item> PECA_RACHADA = ITENS.registerSimpleItem("peca_rachada");
     public static final DeferredItem<br.csmp.core.gelo.ChapeuDeSolItem> CHAPEU_DE_SOL = ITENS.register("chapeu_de_sol",
             () -> new br.csmp.core.gelo.ChapeuDeSolItem(new Item.Properties().stacksTo(1)));
+    /** Gorro de Natal: so enfeite, vai na cabeca (a staff distribui; nao tem receita). */
+    public static final DeferredItem<br.csmp.core.gelo.GorroNatalItem> GORRO_NATAL = ITENS.register("gorro_natal",
+            () -> new br.csmp.core.gelo.GorroNatalItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<br.csmp.core.sanidade.VendaItem> VENDA = ITENS.register("venda",
             () -> new br.csmp.core.sanidade.VendaItem(new Item.Properties().stacksTo(1)));
     /** Removedor de entidades: so administrador (permissao 2) usa; tira do mundo a entidade clicada (nao jogadores). */
@@ -439,7 +442,7 @@ public final class CsmpRegistro {
                     .noSummon()
                     .fireImmune()
                     .clientTrackingRange(8)
-                    .updateInterval(20)
+                    .updateInterval(2)
                     .build("tentaculo_sculk"));
     public static final DeferredBlock<br.csmp.core.arauto.RaizBloco> CORACAO_DE_RAIZ =
             BLOCOS.register("coracao_de_raiz", () -> new br.csmp.core.arauto.RaizBloco(BlockBehaviour.Properties.of()

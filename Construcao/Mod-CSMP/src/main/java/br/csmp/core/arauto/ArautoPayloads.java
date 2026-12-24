@@ -80,19 +80,20 @@ public final class ArautoPayloads {
      * ja cairam e se ha uma Vigilia (ceu escurecido) acontecendo.
      */
     public record Monolitos(java.util.List<Ponto> pontos, int derrotados, int vigilia) implements CustomPacketPayload {
-        public record Ponto(String nome, float x, float y, float z, int estado, float cerco, int segundos, boolean escudo,
+        public record Ponto(String nome, float x, float y, float z, float altura, int estado, float cerco, int segundos, boolean escudo,
                             int ancoras) {
             static final StreamCodec<FriendlyByteBuf, Ponto> CODEC = StreamCodec.of((buf, p) -> {
                 buf.writeUtf(p.nome);
                 buf.writeFloat(p.x);
                 buf.writeFloat(p.y);
                 buf.writeFloat(p.z);
+                buf.writeFloat(p.altura);
                 buf.writeVarInt(p.estado);
                 buf.writeFloat(p.cerco);
                 buf.writeVarInt(p.segundos);
                 buf.writeBoolean(p.escudo);
                 buf.writeVarInt(p.ancoras);
-            }, buf -> new Ponto(buf.readUtf(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readVarInt(),
+            }, buf -> new Ponto(buf.readUtf(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readVarInt(),
                     buf.readFloat(), buf.readVarInt(), buf.readBoolean(), buf.readVarInt()));
         }
 

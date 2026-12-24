@@ -57,14 +57,17 @@ final class Grito {
     private final Vec3 nucleo;
     private int t;
 
-    private Grito(Vec3 nucleo) {
+    private final double altura;
+
+    private Grito(Vec3 nucleo, double altura) {
+        this.altura = altura;
         this.nucleo = nucleo;
     }
 
     /** Comeca um grito; devolve null se nao achou blocos para arrancar. */
     static Grito comecar(ServerLevel mundo, Monolito.Dados d) {
-        Vec3 n = new Vec3(d.centro.getX() + 0.5D, d.centro.getY() + MonolitoPlanta.NUCLEO_Y, d.centro.getZ() + 0.5D);
-        Grito g = new Grito(n);
+        Vec3 n = new Vec3(d.centro.getX() + 0.5D, d.centro.getY() + d.alturaNucleo, d.centro.getZ() + 0.5D);
+        Grito g = new Grito(n, d.alturaNucleo);
         List<Vec3> vagas = new ArrayList<>();
         for (int y = 0; y < ALTURA; y++) {
             for (int x = 0; x < LADO; x++) {
@@ -78,7 +81,7 @@ final class Grito {
         int tentativas = 0;
         while (g.pedacos.size() < vagas.size() && tentativas++ < 400) {
             double a = mundo.random.nextDouble() * Math.PI * 2.0D;
-            double r = RAIO_MIN + mundo.random.nextDouble() * (RAIO_MAX - RAIO_MIN);
+            double r = RAIO_MIN + mundo.random.nextDouble() * (RAIO_MAX - RAIO_MIN) + (d.alturaNucleo > 10.0D ? 8.0D : 0.0D);
             int x = Mth.floor(n.x + Math.cos(a) * r), z = Mth.floor(n.z + Math.sin(a) * r);
             BlockPos topo = mundo.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)).below();
             if (Math.abs(topo.getY() - d.centro.getY()) > 8 || protegidos.contains(topo.asLong())) {
@@ -209,9 +212,11 @@ final class Grito {
             Vec3 v = new Vec3(h.x, 0.35D + mundo.random.nextDouble() * 0.45D + (fora.y > 0 ? 0.15D : 0.0D), h.z);
             cair(mundo, p.estado, de, v);
         }
-        Vec3 chao = nucleo.subtract(0.0D, MonolitoPlanta.NUCLEO_Y - 1.0D, 0.0D);
+        Vec3 chao = nucleo.subtract(0.0D, altura - 1.0D, 0.0D);
         for (ServerPlayer p : mundo.players()) {
-            if (p.isSpectator() || p.position().distanceToSqr(nucleo) > EMPURRA * EMPURRA) {
+            // o Nucleo fica no alto: vale a distancia no plano, do chao ate um pouco acima dele
+            double longe = Math.hypot(p.getX() - nucleo.x, p.getZ() - nucleo.z);
+            if (p.isSpectator() || longe > EMPURRA || p.getY() < chao.y - 7.0D || p.getY() > nucleo.y + 12.0D) {
                 continue;
             }
             PacketDistributor.sendToPlayer(p, new TremorPayload(20, 2.6F));
@@ -220,7 +225,7 @@ final class Grito {
             }
             Vec3 fora = p.position().subtract(chao).multiply(1, 0, 1);
             fora = fora.lengthSqr() < 0.01D ? new Vec3(1, 0, 0) : fora.normalize();
-            double forca = 1.2D + 1.4D * (1.0D - Math.min(1.0D, p.position().distanceTo(nucleo) / EMPURRA));
+            double forca = 1.2D + 1.4D * (1.0D - Math.min(1.0D, longe / EMPURRA));
             p.hurt(mundo.damageSources().magic(), 4.0F);
             p.push(fora.x * forca, 0.7D, fora.z * forca);
             p.hurtMarked = true;
@@ -242,7 +247,29 @@ final class Grito {
         Entity e = EntityType.loadEntityRecursive(tag, mundo, x -> x);
         if (e != null) {
             e.setDeltaMovement(v);
+            e.addTag(MARCA);
             mundo.addFreshEntity(e);
+        }
+    }
+
+    /** Os blocos do grito nao se empilham em cima do Monolito: os que caem nele se desfazem. */
+    @SubscribeEvent
+    public static void aoCair(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre evento) {
+        if (!(evento.getEntity() instanceof net.minecraft.world.entity.item.FallingBlockEntity b) || !b.getTags().contains(MARCA)
+                || !(b.level() instanceof ServerLevel mundo) || b.getDeltaMovement().y > 0.0D
+                || Monolito.perto(mundo, b.getX(), b.getZ(), MonolitoPlanta.RAIO + 5.0D) == null) {
+            return;
+        }
+        BlockPos p = b.blockPosition();
+        int fundo = 1 + Mth.ceil(-b.getDeltaMovement().y);
+        for (int i = 0; i <= fundo; i++) {
+            if (!mundo.getBlockState(p.below(i)).getCollisionShape(mundo, p.below(i)).isEmpty()) {
+                mundo.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, b.getBlockState()), b.getX(), b.getY() + 0.5D,
+                        b.getZ(), 16, 0.3D, 0.3D, 0.3D, 0.05D);
+                b.discard();
+                evento.setCanceled(true);
+                return;
+            }
         }
     }
 

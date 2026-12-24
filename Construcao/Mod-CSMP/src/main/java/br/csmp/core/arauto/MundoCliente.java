@@ -63,18 +63,8 @@ public final class MundoCliente {
         vigilia = p.vigilia() != 0;
     }
 
-    private static java.util.Set<Integer> caidos = java.util.Set.of();
-
     static void caidos(List<Integer> ids) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null) {
-            for (int id : caidos) {
-                if (!ids.contains(id) && mc.level.getEntity(id) instanceof net.minecraft.world.entity.player.Player p) {
-                    p.setForcedPose(null);
-                }
-            }
-        }
-        caidos = java.util.Set.copyOf(ids);
+        QuedaCliente.receber(ids);
     }
 
     static void aurora(int ticks) {
@@ -105,11 +95,6 @@ public final class MundoCliente {
         }
         if (auroraFalta > 0 && mc.level.dimension() == Level.OVERWORLD) {
             alvo = Math.max(alvo, 0.9F * Mth.clamp(auroraFalta / 400.0F, 0.0F, 1.0F)); // a aurora precisa de ceu escuro
-        }
-        for (int id : caidos) {
-            if (mc.level.getEntity(id) instanceof net.minecraft.world.entity.player.Player p) {
-                p.setForcedPose(net.minecraft.world.entity.Pose.SWIMMING);
-            }
         }
         noiteAntes = noite;
         noite += (alvo - noite) * 0.04F;
@@ -221,7 +206,7 @@ public final class MundoCliente {
             }
             if (o.cerco() >= 0.0F) {
                 pilha.pushPose();
-                pilha.translate(o.x() - cam.x, o.y() - MonolitoPlanta.NUCLEO_Y - cam.y, o.z() - cam.z);
+                pilha.translate(o.x() - cam.x, o.y() - o.altura() - cam.y, o.z() - cam.z);
                 cupula(pilha.last(), Tubo.pincel(buffers, RenderType.eyes(CUPULA)), (float) Cerco.RAIO, t, o);
                 pilha.popPose();
             }
@@ -402,7 +387,6 @@ public final class MundoCliente {
     @SubscribeEvent
     public static void sair(ClientPlayerNetworkEvent.LoggingOut evento) {
         pontos = List.of();
-        caidos = java.util.Set.of();
         vigilia = false;
         noite = 0.0F;
         noiteAntes = 0.0F;

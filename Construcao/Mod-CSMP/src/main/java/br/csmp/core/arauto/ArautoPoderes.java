@@ -325,7 +325,7 @@ public final class ArautoPoderes {
 
     /** A tecla do grito chegou do cliente. */
     static void grito(ServerPlayer jogador) {
-        if (Arauto.nivel(jogador) < 4 || !jogador.isAlive() || jogador.isSpectator()) {
+        if (Arauto.nivel(jogador) < 4 || !jogador.isAlive() || jogador.isSpectator() || Juizo.caido(jogador)) {
             return;
         }
         long agora = jogador.level().getGameTime();

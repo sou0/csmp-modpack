@@ -27,6 +27,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
  *   - um arco ogival enorme moldado em camadas: duas molduras polidas saltadas e, entre elas, um canal de sculk que
  *     corre de um pe ao outro. As bordas da curva sao acertadas com meias lajes;
  *   - contrafortes em degraus, com pinaculos e lanternas das almas; no alto, uma agulha e dois chifres de osso em meia-lua;
+ *   - no alto, uma ponte de pedra de um pilar ao outro, com o vao livre embaixo; e nela que fica o altar, com o Nucleo
+ *     flutuando em cima. Duas escadarias sobem ate ela, uma pela frente e outra por tras;
  *   - costelas de osso finas, em foice, com a base enterrada no sculk, em volta do altar (uma delas quebrada);
  *   - correntes descendo do alto do arco ate em cima do Nucleo;
  *   - postes com lanternas das almas dos dois lados do caminho;
@@ -36,12 +38,16 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * y = 0 e o chao (a camada onde o admin pisava).
  */
 final class MonolitoPlanta {
-    static final double NUCLEO_Y = 6.6D;
-    private static final int RAIO = 11;
+    /** Piso da ponte (a camada de blocos em que se anda). */
+    static final int PONTE = 13;
+    static final double NUCLEO_Y = PONTE + 4.6D;
+    /** Altura do Nucleo nos Monolitos erguidos antes da ponte existir. */
+    static final double NUCLEO_Y_ANTIGO = 6.6D;
+    static final int RAIO = 14;
     private static final double VAO = 7.0D;      // os pilares ficam em x = -7 e +7
-    private static final double NASCENTE = 8.0D; // altura em que o pilar vira arco
+    private static final double NASCENTE = 22.0D; // altura em que o pilar vira arco
     private static final double RAIO_ARCO = 14.0D;
-    private static final double TOPO = NASCENTE + Math.sqrt(RAIO_ARCO * RAIO_ARCO - VAO * VAO); // ~20,1
+    private static final double TOPO = NASCENTE + Math.sqrt(RAIO_ARCO * RAIO_ARCO - VAO * VAO); // ~34,1
     private static final int PICO = (int) TOPO;
     private static final int ALTO = PICO + 11;   // ponta dos chifres
 
@@ -127,9 +133,12 @@ final class MonolitoPlanta {
         estrado();
         arco();
         costelas();
+        ponte();
         correntes();
         coroa();
         postes();
+        escadaria(1);
+        escadaria(-1);
         veias();
         trilhas();
         return this;
@@ -212,12 +221,12 @@ final class MonolitoPlanta {
                 // degrau 0: o chao, com meia laje na beirada, o anel de runas e oito raios polidos
                 if (r <= RAIO + 0.5D) {
                     BlockState b;
-                    if (r > 10.5D) {
+                    if (r > RAIO - 0.5D) {
                         b = LAJE_POLIDA;
-                    } else if (r > 9.5D) {
+                    } else if (r > RAIO - 1.5D) {
                         b = POLIDA;
-                    } else if (r > 7.5D && r <= 8.5D) {
-                        b = (int) Math.floor((ang + Math.PI) / (Math.PI * 2) * 48) % 4 == 0 ? SCULK : CINZELADA;
+                    } else if (r > RAIO - 3.5D && r <= RAIO - 2.5D) {
+                        b = (int) Math.floor((ang + Math.PI) / (Math.PI * 2) * 64) % 4 == 0 ? SCULK : CINZELADA;
                     } else if (r > 5.0D && Math.abs(Math.sin(ang * 4)) * r < 0.75D) {
                         b = POLIDA;
                     } else {
@@ -324,8 +333,8 @@ final class MonolitoPlanta {
 
     /** Sobe por fora do pilar e recua em degraus; na ponta, um pinaculo com lanterna. */
     private void contraforte(int lado) {
-        for (int ly = 1; ly <= 12; ly++) {
-            int ate = ly <= 5 ? 11 : ly <= 10 ? 10 : 9;
+        for (int ly = 1; ly <= 24; ly++) {
+            int ate = ly <= 9 ? 11 : ly <= 18 ? 10 : 9;
             for (int x = 9; x <= ate; x++) {
                 for (int lz = -1; lz <= 1; lz++) {
                     porSeLivre(lado * x, ly, lz, ly % 5 == 0 ? POLIDA : tijolo(lado * x, ly, lz));
@@ -333,10 +342,10 @@ final class MonolitoPlanta {
             }
         }
         for (int lz = -1; lz <= 1; lz++) {
-            por(lado * 11, 6, lz, LAJE_POLIDA);
-            porSeLivre(lado * 10, 11, lz, LAJE_POLIDA);
+            por(lado * 11, 10, lz, LAJE_POLIDA);
+            porSeLivre(lado * 10, 19, lz, LAJE_POLIDA);
         }
-        pilha(lado * 11, 6, 0, CINZELADA, MURETA, MURETA, LANTERNA);
+        pilha(lado * 11, 10, 0, CINZELADA, MURETA, MURETA, LANTERNA);
     }
 
     private void pilha(int lx, int ly, int lz, BlockState... blocosDaPilha) {
@@ -393,16 +402,16 @@ final class MonolitoPlanta {
      * para o Nucleo. Ficam fora do caminho (frente e tras) e dos pilares.
      */
     private void costelas() {
-        double[] angulos = {36, 62, 118, 144, 216, 242, 298, 324};
+        double[] angulos = {30, 52, 128, 150, 210, 232, 308, 330};
         int quebrada = rnd.nextInt(angulos.length);
         for (int i = 0; i < angulos.length; i++) {
             double a = Math.toRadians(angulos[i] + (rnd.nextDouble() - 0.5D) * 4.0D);
             double cx = Math.cos(a), cz = Math.sin(a);
-            boolean maior = Math.abs(cz) > 0.75D; // as quatro perto do caminho sao mais altas
-            double alto = (maior ? 13.5D : 11.0D) + rnd.nextDouble();
-            double ponta = maior ? 4.6D : 6.2D;
-            curva(cx * 9.6D, 0.6D, cz * 9.6D, cx * 14.2D, alto * 0.62D, cz * 14.2D, cx * ponta, alto, cz * ponta, i == quebrada);
-            int bx = (int) Math.round(cx * 9.6D), bz = (int) Math.round(cz * 9.6D);
+            boolean maior = Math.abs(cz) > 0.65D; // as quatro perto do caminho sao mais altas
+            double alto = (maior ? 19.0D : 15.0D) + rnd.nextDouble();
+            double ponta = maior ? 8.0D : 9.5D;
+            curva(cx * 11.6D, 0.6D, cz * 11.6D, cx * 17.0D, alto * 0.62D, cz * 17.0D, cx * ponta, alto, cz * ponta, i == quebrada);
+            int bx = (int) Math.round(cx * 11.6D), bz = (int) Math.round(cz * 11.6D);
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
                     if (Math.abs(dx) + Math.abs(dz) <= 1) {
@@ -442,6 +451,88 @@ final class MonolitoPlanta {
         }
     }
 
+    // ------------------------------------------------------------------ a ponte e as escadarias
+
+    /** Meia largura da ponte em {@code lx}: um disco no meio (o altar), estreita ate os pilares. */
+    private static boolean naPonte(int lx, int lz) {
+        return Math.abs(lx) <= 6 && Math.abs(lz) <= 2 || Math.hypot(lx, lz) <= 4.3D;
+    }
+
+    /** A ponte de um pilar ao outro, com o altar do Nucleo no meio e o vao livre por baixo. */
+    private void ponte() {
+        for (int lx = -6; lx <= 6; lx++) {
+            for (int lz = -4; lz <= 4; lz++) {
+                if (!naPonte(lx, lz)) {
+                    continue;
+                }
+                double r = Math.hypot(lx, lz);
+                BlockState piso = r <= 1.5D ? SCULK : r <= 2.5D ? CINZELADA : r <= 3.3D ? POLIDA : pisoDesgastado(lx, PONTE, lz);
+                if (r > 2.5D && r < 5.0D && sculk(lx, PONTE, lz, 0.3D)) {
+                    piso = SCULK;
+                }
+                porSeLivre(lx, PONTE, lz, lx == 0 && lz == 0 ? Blocks.SCULK_CATALYST.defaultBlockState() : piso);
+                // por baixo ela engrossa em arco na direcao dos pilares
+                int grossura = 1 + (int) Math.round(Math.pow(Math.abs(lx) / 6.0D, 2.2D) * 4.0D);
+                if (Math.abs(lz) <= 1 || r <= 2.9D) {
+                    for (int k = 1; k <= grossura; k++) {
+                        porSeLivre(lx, PONTE - k, lz, k == grossura && Math.abs(lx) < 4 ? CINZELADA : tijolo(lx, PONTE - k, lz));
+                    }
+                }
+                // mureta na beirada, menos onde as escadarias chegam
+                boolean beira = !naPonte(lx, lz + 1) || !naPonte(lx, lz - 1);
+                boolean chegada = lz < 0 && lx >= 3 && lx <= 5 || lz > 0 && lx <= -3 && lx >= -5;
+                if (beira && !chegada && Math.abs(lx) <= 5) {
+                    porSeLivre(lx, PONTE + 1, lz, MURETA);
+                }
+            }
+        }
+        for (int lado = -1; lado <= 1; lado += 2) {
+            por(lado * 3, PONTE + 2, lado * 3, LANTERNA);
+            // dois tentaculos de sculk pendurados embaixo do altar
+            for (int k = 2; k <= 4; k++) {
+                porSeLivre(lado, PONTE - k, 0, k == 4 ? Blocks.SCULK_CATALYST.defaultBlockState() : SCULK);
+            }
+        }
+    }
+
+    /**
+     * Uma escadaria de dois blocos de largura, do chao ate a ponte. {@code lado} 1: sobe pela frente (z negativo), a
+     * direita; -1: por tras, do outro lado. Desce ate achar o terreno, se ele for mais baixo que o estrado.
+     */
+    private void escadaria(int lado) {
+        Direction sobe = lado > 0 ? frente : frente.getOpposite();
+        BlockState degrau = Blocks.DEEPSLATE_TILE_STAIRS.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.StairBlock.FACING, sobe);
+        for (int k = 0; k <= PONTE + 5; k++) {
+            int ly = PONTE - k, lz = -lado * (3 + k);
+            boolean acabou = ly < 1;
+            for (int i = 3; i <= 4; i++) {
+                int lx = lado * i;
+                if (acabou) {
+                    BlockState chao = mundo.getBlockState(mundo(lx, ly, lz));
+                    if (Math.abs(lz) <= RAIO || !chao.canBeReplaced()) {
+                        continue;   // ja chegou no chao
+                    }
+                }
+                for (int h = 1; h <= 4; h++) {
+                    // passagem livre por cima do degrau
+                    BlockPos p = mundo(lx, ly + h, lz);
+                    if (tem(lx, ly + h, lz) || !mundo.getBlockState(p).isAir()) {
+                        por(lx, ly + h, lz, Blocks.AIR.defaultBlockState());
+                    }
+                }
+                por(lx, ly, lz, degrau);
+                // o corpo da escada: um bloco por baixo, e um pilar que desce ate o chao no meio do lance
+                boolean pilar = k == 5 || k == 6;
+                for (int y = ly - 1; y >= (pilar ? 1 : ly - 1); y--) {
+                    if (y >= 1) {
+                        porSeLivre(lx, y, lz, pilar && y < ly - 1 && y % 4 == 0 ? CINZELADA : tijolo(lx, y, lz));
+                    }
+                }
+            }
+        }
+    }
+
     /** Correntes do alto do arco ate em cima do Nucleo. */
     private void correntes() {
         BlockState corrente = Blocks.CHAIN.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y);
@@ -454,8 +545,8 @@ final class MonolitoPlanta {
 
     /** Quatro postes com lanternas das almas, dos dois lados do caminho. */
     private void postes() {
-        for (int lx = -3; lx <= 3; lx += 6) {
-            for (int lz = -9; lz <= 9; lz += 18) {
+        for (int lx = -6; lx <= 6; lx += 12) {
+            for (int lz = -11; lz <= 11; lz += 22) {
                 pilha(lx, 1, lz, CINZELADA, MURETA, MURETA, LANTERNA);
             }
         }
