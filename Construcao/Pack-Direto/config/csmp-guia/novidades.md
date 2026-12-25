@@ -1,3 +1,9 @@
+# 25/12/2026 | Mapa novo
+
+## Mods
+- Entraram o **Xaero's Minimap** e o **Xaero's World Map**: minimapa no canto da tela e mapa do que você explorou. {tecla:gui.xaero_open_map} abre o mapa.
+- Saiu o **Maps and Quills**. As marcações feitas nele não passam para o mapa novo.
+
 # 24/12/2026 | Natal
 
 ## Jogo

@@ -118,14 +118,15 @@ O **Simple Voice Chat** já vem no pack.
 Para falar com quem está longe, o pack tem o **Simple Radio**: rádios de mão e transmissores. Use {tecla:key.simpleradio.use_handheld} para falar no rádio de mão.
 
 
-## Mapa do grupo
+## Mapa e minimapa
 
-Com o **Maps and Quills**, o seu grupo divide um mapa só, com marcações e desenhos.
+O **Xaero's World Map** desenha o mapa do que você já explorou, e o **Xaero's Minimap** mostra o que está em volta no canto da tela.
 
-- Abrir o mapa: {tecla:key.warpaint.open_map}.
-- Marcar onde você está: {tecla:key.warpaint.mark_here}.
-- Avisar os outros de um ponto (segure para a roda): {tecla:key.warpaint.ping}.
-- Ligar ou desligar o minimapa: {tecla:key.warpaint.toggle_minimap}.
+- Abrir o mapa: {tecla:gui.xaero_open_map}.
+- Marcar onde você está: {tecla:gui.xaero_new_waypoint}.
+- Ver as suas marcações: {tecla:gui.xaero_waypoints_key}.
+- Aumentar o minimapa: {tecla:gui.xaero_enlarge_map}.
+- Ligar ou desligar o minimapa: {tecla:gui.xaero_toggle_map}.
 
 ## Cartas e pombos
 
@@ -341,7 +342,7 @@ Com o inventário aberto, passe o mouse sobre um item e aperte:
 
 ## Mundo
 
-- Mapa do grupo: {tecla:key.warpaint.open_map}.
+- Mapa: {tecla:gui.xaero_open_map}.
 - Field Guide: {tecla:key.fieldguide.open}.
 - Explicação do Create: segure {tecla:key.ponder.ponder}.
 - Mostrar a interface escondida: {tecla:key.autohud.peek-hud}. O **Auto HUD** esconde a barra de vida e afins quando você não precisa delas.
