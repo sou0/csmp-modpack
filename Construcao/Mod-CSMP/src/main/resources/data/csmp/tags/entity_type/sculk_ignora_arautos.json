@@ -1,0 +1,12 @@
+{
+  "values": [
+    "minecraft:warden",
+    "csmp:monstro_corrupto",
+    { "id": "deeperdarker:sculk_centipede", "required": false },
+    { "id": "deeperdarker:sculk_leech", "required": false },
+    { "id": "deeperdarker:sculk_snapper", "required": false },
+    { "id": "deeperdarker:shattered", "required": false },
+    { "id": "deeperdarker:shriek_worm", "required": false },
+    { "id": "deeperdarker:stalker", "required": false }
+  ]
+}

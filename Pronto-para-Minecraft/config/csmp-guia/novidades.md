@@ -1,3 +1,11 @@
+# 26/12/2026 | Mapa só da superfície
+
+## Mods
+- O minimapa e o mapa grande agora mostram **só a superfície**, sem cavernas.
+
+## Jogo
+- Ajustes no mod do CSMP.
+
 # 25/12/2026 | Mapa novo
 
 ## Mods
