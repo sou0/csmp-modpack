@@ -145,7 +145,7 @@ public final class Missao {
         if (!t.getBoolean("plantou")) {
             return;
         }
-        Raiz.Uma u = Raiz.de(p.server, p.getUUID(), Raiz.TIPO_SEMENTE);
+        Raiz.Uma u = daMissao(p, t, Raiz.TIPO_SEMENTE);
         if (u == null) {
             t.putBoolean("plantou", false);
             t.putInt("germinou", 0);
@@ -170,7 +170,7 @@ public final class Missao {
         if (!t.getBoolean("plantou")) {
             return;
         }
-        Raiz.Uma u = Raiz.de(p.server, p.getUUID(), Raiz.TIPO_CORACAO);
+        Raiz.Uma u = daMissao(p, t, Raiz.TIPO_CORACAO);
         if (u == null) {
             t.putBoolean("plantou", false);
             devolver(p, CsmpRegistro.ITEM_CORACAO_DE_RAIZ.get());
@@ -181,6 +181,20 @@ public final class Missao {
         if (u.raio >= meta) {
             cumprir(p, t, "Suas raízes tomaram a terra.");
         }
+    }
+
+    /** A raiz que esta missao plantou (o Arauto pode ter outras, plantadas sem missao). */
+    private static Raiz.Uma daMissao(ServerPlayer p, CompoundTag t, int tipo) {
+        return t.contains("raiz") ? Raiz.em(p.server, p.getUUID(), tipo, BlockPos.of(t.getLong("raiz")))
+                : Raiz.de(p.server, p.getUUID(), tipo);
+    }
+
+    /** O alvo da missao vale como subida de nivel? Missao de um nivel que ele ja tem nao o rebaixa. */
+    private static void concluir(ServerPlayer p, int alvo) {
+        if (alvo > Arauto.nivel(p)) {
+            Arauto.definir(p, alvo, true);
+        }
+        limpar(p);
     }
 
     private static void cumprir(ServerPlayer p, CompoundTag t, String texto) {
@@ -244,7 +258,7 @@ public final class Missao {
     /** Um Arauto tocou um Nucleo. */
     static void noNucleo(ServerPlayer p, NucleoEntity nucleo) {
         CompoundTag t = tag(p);
-        if (Arauto.nivel(p) >= Arauto.MAXIMO || t == null) {
+        if (t == null) {
             sussurro(p, "O Núcleo já conhece você.");
             return;
         }
@@ -253,10 +267,10 @@ public final class Missao {
         switch (etapa) {
             case INCUBANDO -> sussurro(p, "Ainda não. Seu corpo ainda está mudando.");
             case CUMPRIDA -> {
-                ArautoLog.evento("Missão", p.getGameProfile().getName() + " voltou ao Monolito " + nucleo.monolito + " e mutou.");
+                ArautoLog.evento("Missão", p.getGameProfile().getName() + " voltou ao Monolito " + nucleo.monolito + " com a missão cumprida.");
                 nucleo.level().playSound(null, nucleo.getX(), nucleo.getY(), nucleo.getZ(), SoundEvents.WARDEN_ROAR,
                         SoundSource.HOSTILE, 3.0F, 0.6F);
-                Arauto.definir(p, alvo, true);
+                concluir(p, alvo);
             }
             case VIGILIA -> sussurro(p, "Resista.");
             default -> {
@@ -325,8 +339,7 @@ public final class Missao {
             return;
         }
         if (venceu) {
-            limpar(p);
-            Arauto.definir(p, Arauto.MAXIMO, true);
+            concluir(p, Arauto.MAXIMO);
         } else {
             t.putInt("etapa", ANDAMENTO);
             salvar(p, t);
@@ -337,42 +350,50 @@ public final class Missao {
 
     /** A Semente foi usada. Devolve null se pode plantar, ou o motivo de nao poder. */
     static String podePlantarSemente(ServerPlayer p) {
-        CompoundTag t = tag(p);
-        if (!Arauto.eh(p) || t == null || t.getInt("alvo") != 2 || t.getInt("etapa") != ANDAMENTO) {
+        if (!Arauto.eh(p)) {
             return "A semente não responde a você.";
         }
-        if (t.getBoolean("plantou")) {
+        if (naMissao(p, 2) ? tag(p).getBoolean("plantou") : Raiz.crescendo(p.server, p.getUUID(), Raiz.TIPO_SEMENTE)) {
             return "Sua semente já está na terra.";
         }
         return null;
     }
 
-    static void plantouSemente(ServerPlayer p) {
+    /** Esta agora na missao deste nivel? Sem missao, a semente e o coracao tambem servem (pedido do lider, 27/12). */
+    static boolean naMissao(ServerPlayer p, int alvo) {
         CompoundTag t = tag(p);
-        if (t != null) {
+        return t != null && t.getInt("alvo") == alvo && t.getInt("etapa") == ANDAMENTO;
+    }
+
+    static void plantouSemente(ServerPlayer p, BlockPos pos) {
+        if (naMissao(p, 2)) {
+            CompoundTag t = tag(p);
             t.putBoolean("plantou", true);
+            t.putLong("raiz", pos.asLong());
             t.putInt("germinou", 0);
             salvar(p, t);
+            sussurro(p, "A semente bebe o silêncio. Fique por perto, sem ser visto.");
+        } else {
+            sussurro(p, "A semente bebe o silêncio.");
         }
-        sussurro(p, "A semente bebe o silêncio. Fique por perto, sem ser visto.");
         ArautoLog.evento("Missão", p.getGameProfile().getName() + " enterrou a Semente Abissal em " + p.blockPosition().toShortString() + ".");
     }
 
     static String podePlantarCoracao(ServerPlayer p) {
-        CompoundTag t = tag(p);
-        if (!Arauto.eh(p) || t == null || t.getInt("alvo") != 3 || t.getInt("etapa") != ANDAMENTO) {
+        if (!Arauto.eh(p)) {
             return "O coração não bate para você.";
         }
-        if (t.getBoolean("plantou")) {
-            return "Seu Coração de Raiz já está plantado.";
+        if (naMissao(p, 3) ? tag(p).getBoolean("plantou") : Raiz.crescendo(p.server, p.getUUID(), Raiz.TIPO_CORACAO)) {
+            return "Seu Coração de Raiz ainda está crescendo.";
         }
         return null;
     }
 
     static void plantouCoracao(ServerPlayer p, BlockPos pos) {
-        CompoundTag t = tag(p);
-        if (t != null) {
+        if (naMissao(p, 3)) {
+            CompoundTag t = tag(p);
             t.putBoolean("plantou", true);
+            t.putLong("raiz", pos.asLong());
             salvar(p, t);
         }
         sussurro(p, "Suas raízes começam a beber a terra.");
@@ -390,7 +411,7 @@ public final class Missao {
         if (t == null || t.getInt("alvo") != 2 || t.getInt("etapa") != ANDAMENTO || !t.getBoolean("plantou")) {
             return;
         }
-        Raiz.Uma u = Raiz.de(p.server, p.getUUID(), Raiz.TIPO_SEMENTE);
+        Raiz.Uma u = daMissao(p, t, Raiz.TIPO_SEMENTE);
         if (u != null) {
             Raiz.secar(p.server, u);
         }
@@ -425,15 +446,50 @@ public final class Missao {
 
     // ------------------------------------------------------------------ comando
 
-    /** /csmp arauto missao <jogador> ver|avancar|cancelar|reiniciar */
+    /** /csmp arauto missao <jogador> dar [semente|raiz|reliquias] | ver | avancar | cancelar | reiniciar */
     static LiteralArgumentBuilder<CommandSourceStack> comando() {
         return Commands.literal("missao")
                 .then(Commands.argument("jogador", EntityArgument.player())
+                        .then(Commands.literal("dar").executes(ctx -> dar(ctx, 0))
+                                .then(Commands.literal("semente").executes(ctx -> dar(ctx, 2)))
+                                .then(Commands.literal("raiz").executes(ctx -> dar(ctx, 3)))
+                                .then(Commands.literal("reliquias").executes(ctx -> dar(ctx, 4))))
                         .then(Commands.literal("ver").executes(ctx -> cmd(ctx, 0)))
                         .then(Commands.literal("avancar").executes(ctx -> cmd(ctx, 1)))
                         .then(Commands.literal("cancelar").executes(ctx -> cmd(ctx, 2)))
                         .then(Commands.literal("reiniciar").executes(ctx -> cmd(ctx, 3)))
                         .then(Commands.literal("plantar").executes(ctx -> cmd(ctx, 4))));
+    }
+
+    /** Da uma missao que comeca na hora, sem incubacao. {@code alvo} 0: a do proximo nivel (no nivel 4, a da raiz). */
+    private static int dar(CommandContext<CommandSourceStack> ctx, int alvo) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = EntityArgument.getPlayer(ctx, "jogador");
+        String nome = p.getGameProfile().getName();
+        int nivel = Arauto.nivel(p);
+        if (nivel <= 0) {
+            Msg.erro(ctx.getSource(), nome + " não é Arauto. Para virar: /csmp arauto nivel " + nome + " 1");
+            return 0;
+        }
+        if (Monolito.fim(p.server)) {
+            Msg.erro(ctx.getSource(), "O século Sculk terminou: as missões não andam mais.");
+            return 0;
+        }
+        if (alvo == 0) {
+            alvo = nivel >= Arauto.MAXIMO ? 3 : nivel + 1;
+        }
+        if (Vigilia.tem(p)) {
+            Msg.erro(ctx.getSource(), nome + " está em Vigília. Antes: /csmp arauto missao " + nome + " cancelar");
+            return 0;
+        }
+        iniciar(p, alvo);
+        CompoundTag t = tag(p);
+        t.putInt("etapa", ANDAMENTO);
+        t.putInt("t", PRAZO);
+        salvar(p, t);
+        anunciar(p, alvo, true);
+        Msg.ok(ctx.getSource(), nome + " recebeu a missão " + (alvo == 2 ? "da Semente Abissal" : alvo == 3 ? "do Coração de Raiz"
+                : "das relíquias") + (alvo > nivel ? " (cumprida, sobe para o nível " + alvo + ")." : " (não muda o nível dele)."), true);
+        return 1;
     }
 
     private static int cmd(CommandContext<CommandSourceStack> ctx, int acao) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
@@ -473,7 +529,7 @@ public final class Missao {
                     salvar(p, t);
                     sussurro(p, "Volte ao Monolito.");
                 } else if (etapa == CUMPRIDA) {
-                    Arauto.definir(p, t.getInt("alvo"), true);
+                    concluir(p, t.getInt("alvo"));
                 } else {
                     Vigilia.forcar(p, true);
                 }
@@ -498,7 +554,7 @@ public final class Missao {
                 BlockPos pos = p.blockPosition().below();
                 if (t.getInt("alvo") == 2) {
                     Raiz.plantar(p.serverLevel(), pos, p.getUUID(), Raiz.TIPO_SEMENTE, 0);
-                    plantouSemente(p);
+                    plantouSemente(p, pos);
                 } else {
                     Raiz.plantar(p.serverLevel(), pos, p.getUUID(), Raiz.TIPO_CORACAO, Raiz.RAIO_CORACAO);
                     plantouCoracao(p, pos);
@@ -509,11 +565,11 @@ public final class Missao {
             default -> {
                 int n = Arauto.nivel(p);
                 if (n <= 0 || n >= Arauto.MAXIMO) {
-                    Msg.erro(ctx.getSource(), nome + " precisa ser Arauto de nível 1 a 3.");
+                    Msg.erro(ctx.getSource(), nome + " precisa ser Arauto de nível 1 a 3. Para dar uma missão a qualquer Arauto: /csmp arauto missao " + nome + " dar");
                     return 0;
                 }
                 iniciar(p, n + 1);
-                Msg.ok(ctx.getSource(), "Missão de " + nome + " recomeçou (incubação).", true);
+                Msg.ok(ctx.getSource(), "Missão de " + nome + " recomeçou (20 min de incubação). Para começar na hora, use dar.", true);
                 return 1;
             }
         }

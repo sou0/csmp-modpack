@@ -1,3 +1,14 @@
+# 27/12/2026 | Nuvens e receitas
+
+## Mods
+- **Neblina das nuvens**: entrar numa nuvem (elas começam perto da altura 190) não fecha mais a visão quase toda.
+- O **Girodino** (Immersive Aircraft) e os dois **terminais sem fio** (Tom's Simple Storage) saíram do jogo.
+- **Let It Walk**: a receita do módulo de estabilização mudou, porque começava igual a uma receita do AeroWarps.
+
+## Jogo
+- Os nomes dos jogadores não aparecem mais através das paredes.
+- Ajustes de animação e correções no mod do CSMP.
+
 # 26/12/2026 | Mapa só da superfície
 
 ## Mods

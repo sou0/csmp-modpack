@@ -62,8 +62,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * Estatua de sculk (/csmp estatua e /csmp curar). O sculk segue a pessoa e sobe pelo corpo aos poucos, travando em
  * etapas: quando cobre a parte de baixo as pernas param onde estavam (ainda mexe as maos e a cabeca); quando cobre
- * os bracos, so a cabeca; por fim trava a cabeca e ela e uma estatua: nao fala (nem no chat nem na voz) e nao mexe
- * em nada. Desde as pernas nao morre. Fica salvo no mundo: sair e voltar nao adianta. So a cura tira.
+ * os bracos, so a cabeca; por fim ela e uma estatua: nao fala (nem no chat nem na voz) e so vira a cabeca (o lider
+ * pediu a cabeca livre em 27/12). Um Frasco de Luz Liquida cura. Desde as pernas nao morre. Fica salvo no mundo: sair e voltar nao adianta. So a cura tira.
  */
 @EventBusSubscriber(modid = CsmpMod.ID)
 public final class EstatuaSculk {
@@ -161,7 +161,7 @@ public final class EstatuaSculk {
         return r == null || r.curando ? -1 : r.etapa;
     }
 
-    /** Estatua por inteiro (nem a cabeca mexe). */
+    /** Estatua por inteiro (so a cabeca ainda vira; nao fala). */
     public static boolean preso(UUID id) {
         return PRESOS.contains(id);
     }
@@ -235,6 +235,33 @@ public final class EstatuaSculk {
         return n;
     }
 
+    /**
+     * Um Frasco de Luz Liquida numa estatua (pedido do lider, 27/12): cura sem precisar de adm, com a pessoa no jogo ou
+     * nao. Falso se ela nao e estatua (ou ja esta se curando).
+     */
+    public static boolean curarComFrasco(ServerPlayer quem, UUID alvo) {
+        Dados d = dados(quem == null ? net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() : quem.server);
+        Registro r = d.todos.get(alvo);
+        if (r == null || r.curando) {
+            return false;
+        }
+        soltar(quem == null ? net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() : quem.server, alvo, r);
+        d.setDirty();
+        return true;
+    }
+
+    private static void soltar(MinecraftServer servidor, UUID id, Registro r) {
+        r.curando = true;
+        r.etapa = 0;
+        r.gravada = 0;
+        r.pose = null;
+        marcar(id, 0);
+        ServerPlayer online = servidor.getPlayerList().getPlayer(id);
+        if (online != null) {
+            online.serverLevel().playSound(null, online.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, 1.6F);
+        }
+    }
+
     private static int curar(CommandSourceStack fonte, Collection<GameProfile> perfis) {
         Dados d = dados(fonte.getServer());
         int n = 0;
@@ -244,15 +271,7 @@ public final class EstatuaSculk {
                 Msg.erro(fonte, perfil.getName() + " não é estátua de sculk.");
                 continue;
             }
-            r.curando = true;
-            r.etapa = 0;
-            r.gravada = 0;
-            r.pose = null;
-            marcar(perfil.getId(), 0);
-            ServerPlayer online = fonte.getServer().getPlayerList().getPlayer(perfil.getId());
-            if (online != null) {
-                online.serverLevel().playSound(null, online.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, 1.6F);
-            }
+            soltar(fonte.getServer(), perfil.getId(), r);
             n++;
         }
         d.setDirty();

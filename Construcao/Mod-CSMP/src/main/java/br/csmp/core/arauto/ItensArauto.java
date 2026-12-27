@@ -61,11 +61,13 @@ public final class ItensArauto {
                 return InteractionResult.PASS;
             }
             String nao = Missao.podePlantarSemente(p);
-            if (nao == null && !mundo.isNight()) {
+            // a noite e o sino sao da missao; fora dela a semente pega em qualquer terra
+            boolean missao = Missao.naMissao(p, 2);
+            if (nao == null && missao && !mundo.isNight()) {
                 nao = "A semente só aceita a escuridão da noite.";
             }
             BlockPos pos = ctx.getClickedPos();
-            if (nao == null && !sinoPerto(mundo, pos)) {
+            if (nao == null && missao && !sinoPerto(mundo, pos)) {
                 nao = "Ela quer o silêncio de um sino de vila. Procure um.";
             }
             if (nao == null && (!plantavel(mundo.getBlockState(pos)) || mundo.getBlockEntity(pos) != null)) {
@@ -75,12 +77,12 @@ public final class ItensArauto {
                 NucleoEntity.sussurro(p, nao);
                 return InteractionResult.FAIL;
             }
-            Raiz.plantar(mundo, pos, p.getUUID(), Raiz.TIPO_SEMENTE, 0);
+            Raiz.plantar(mundo, pos, p.getUUID(), Raiz.TIPO_SEMENTE, missao ? 0 : Raiz.RAIO_SEMENTE);
             mundo.playSound(null, pos, SoundEvents.SCULK_CATALYST_PLACE, SoundSource.BLOCKS, 1.0F, 0.6F);
             if (!p.getAbilities().instabuild) {
                 ctx.getItemInHand().shrink(1);
             }
-            Missao.plantouSemente(p);
+            Missao.plantouSemente(p, pos);
             return InteractionResult.CONSUME;
         }
 
@@ -221,7 +223,8 @@ public final class ItensArauto {
             if (quem.level().isClientSide()) {
                 return InteractionResult.SUCCESS;
             }
-            if (quem instanceof ServerPlayer q && alvo instanceof ServerPlayer a && Juizo.purificar(a, q)) {
+            if (quem instanceof ServerPlayer q && alvo instanceof ServerPlayer a
+                    && (br.csmp.core.sculk.EstatuaSculk.curarComFrasco(q, a.getUUID()) || Juizo.purificar(a, q))) {
                 s.shrink(1);
                 return InteractionResult.CONSUME;
             }
@@ -248,7 +251,7 @@ public final class ItensArauto {
 
         @Override
         public void appendHoverText(ItemStack s, TooltipContext c, List<Component> linhas, TooltipFlag f) {
-            linhas.add(Component.literal("Arremesse: o sculk em volta volta a ser o que era. Num Arauto caído, purifica.").withStyle(ChatFormatting.GOLD));
+            linhas.add(Component.literal("Arremesse: o sculk em volta volta a ser o que era. Numa estátua de sculk ou num Arauto caído, cura.").withStyle(ChatFormatting.GOLD));
         }
     }
 

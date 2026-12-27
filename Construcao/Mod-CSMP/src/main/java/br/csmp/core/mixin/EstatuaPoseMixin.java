@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Cada parte que o sculk tomou fica no ponto exato em que estava: pernas, depois bracos, depois cabeca. */
+/** Cada parte que o sculk tomou fica no ponto exato em que estava: pernas, depois bracos (a cabeca vira sempre). */
 @Mixin(value = HumanoidModel.class, priority = 1500)
 public abstract class EstatuaPoseMixin {
     /** Cerca de 31 graus: a maior abertura de perna em que os pes ainda parecem pisar. */
@@ -38,42 +38,14 @@ public abstract class EstatuaPoseMixin {
         return p == null ? valor : p.idade();
     }
 
-    // cabeca: trava na etapa 3
-    @ModifyVariable(method = SETUP, at = @At("HEAD"), argsOnly = true, ordinal = 3)
-    private float csmp$giroDaCabeca(float valor, LivingEntity quem) {
-        PoseDeEstatua p = EstatuaCliente.pose(quem.getUUID(), 3);
-        return p == null ? valor : Mth.wrapDegrees(p.cabeca() - p.corpo());
-    }
-
-    @ModifyVariable(method = SETUP, at = @At("HEAD"), argsOnly = true, ordinal = 4)
-    private float csmp$inclinacaoDaCabeca(float valor, LivingEntity quem) {
-        PoseDeEstatua p = EstatuaCliente.pose(quem.getUUID(), 3);
-        return p == null ? valor : p.inclinacao();
-    }
-
     // pernas: a partir da etapa 1 ficam no passo em que pararam, enquanto o resto ainda se mexe
     @Inject(method = SETUP, at = @At("TAIL"))
     private void csmp$pernas(LivingEntity quem, float passo, float forca, float idade, float giro, float inclinacao,
                              CallbackInfo info) {
         PoseDeEstatua p = EstatuaCliente.pose(quem.getUUID(), 1);
         HumanoidModel<?> modelo = (HumanoidModel<?>) (Object) this;
-        // o resource pack de animacao (EMF) tambem para nas partes ja tomadas
-        int etapa = p == null ? 0 : EstatuaCliente.etapa(quem.getUUID());
-        if (etapa <= 0) {
-            br.csmp.core.compat.EmfEstatua.partes(quem.getUUID());
-        } else if (etapa == 1) {
-            br.csmp.core.compat.EmfEstatua.partes(quem.getUUID(), modelo.rightLeg, modelo.leftLeg);
-        } else {
-            br.csmp.core.compat.EmfEstatua.partes(quem.getUUID(), modelo.rightLeg, modelo.leftLeg, modelo.rightArm,
-                    modelo.leftArm, modelo.body);
-        }
         if (p == null) {
-            float queda = br.csmp.core.arauto.QuedaCliente.quanto(quem, idade);
-            if (queda > 0.0F) {
-                br.csmp.core.compat.EmfEstatua.partes(quem.getUUID(), modelo.rightLeg, modelo.leftLeg, modelo.rightArm,
-                        modelo.leftArm, modelo.body, modelo.head, modelo.hat);
-                br.csmp.core.arauto.QuedaCliente.ajoelhar(modelo, queda, idade);
-            }
+            br.csmp.core.arauto.Gestos.posar(modelo, quem, idade);
         }
         if (p == null || quem.isPassenger()) {
             return;

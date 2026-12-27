@@ -217,6 +217,8 @@ public final class CsmpRegistro {
     public static final DeferredItem<BlockItem> ITEM_MINERIO_SCULK = ITENS.registerSimpleBlockItem(MINERIO_SCULK);
     /** O que o minerio sculk solta ao ser quebrado (sem toque de seda). */
     public static final DeferredItem<Item> FRAGMENTO_SCULK = ITENS.registerSimpleItem("fragmento_sculk");
+    /** Vai em cima do suporte de pocoes para virar Frasco de Luz Liquida (ver arauto/Fermentacao). */
+    public static final DeferredItem<Item> ALMAS_PURIFICADAS = ITENS.registerSimpleItem("almas_purificadas");
     public static final DeferredItem<Item> PECA_RACHADA = ITENS.registerSimpleItem("peca_rachada");
     public static final DeferredItem<br.csmp.core.gelo.ChapeuDeSolItem> CHAPEU_DE_SOL = ITENS.register("chapeu_de_sol",
             () -> new br.csmp.core.gelo.ChapeuDeSolItem(new Item.Properties().stacksTo(1)));

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " R ",
+    "LLL",
+    " G "
+  ],
+  "key": {
+    "R": {
+      "item": "farmersdelight:rope"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "G": {
+      "item": "minecraft:golden_apple"
+    }
+  },
+  "result": {
+    "id": "csmp:venda",
+    "count": 1
+  }
+}

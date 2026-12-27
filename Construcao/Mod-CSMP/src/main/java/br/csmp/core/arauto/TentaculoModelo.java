@@ -72,6 +72,16 @@ public class TentaculoModelo extends HierarchicalModel<TentaculoEntity> {
     @Override
     public void setupAnim(TentaculoEntity e, float limbSwing, float limbSwingAmount, float tempo, float netHeadYaw, float headPitch) {
         root().getAllParts().forEach(ModelPart::resetPose);
+        if (e.segurando()) {
+            float[][] a = Laco.angulos(e.estado() == TentaculoEntity.ESMAGA, tempo, e.baixo());
+            for (int i = 0; i < Laco.OSSOS.length; i++) {
+                ModelPart osso = getAnyDescendantWithName(Laco.OSSOS[i]).orElseThrow();
+                osso.xRot = a[i][0];
+                osso.zRot = a[i][1];
+            }
+            misturar(e, e.estado() == TentaculoEntity.ESMAGA ? 1.0F : net.minecraft.util.Mth.clamp(tempo / 5.0F, 0.0F, 1.0F));
+            return;
+        }
         AnimationDefinition anim = switch (e.estado()) {
             case TentaculoEntity.TREME, TentaculoEntity.EMERGE -> TentaculoAnimacoes.EMERGIR;
             case TentaculoEntity.ACORDA, TentaculoEntity.VIGIA -> TentaculoAnimacoes.ACORDANDO;
@@ -84,7 +94,11 @@ public class TentaculoModelo extends HierarchicalModel<TentaculoEntity> {
         // focado sem alcancar: segura a pose de acordado (o fim da animacao)
         float t = e.estado() == TentaculoEntity.VIGIA ? 30.0F : tempo;
         KeyframeAnimations.animate(this, anim, (long) (t * 50.0F), 1.0F, cache);
-        float mistura = net.minecraft.util.Mth.clamp(tempo / 5.0F, 0.0F, 1.0F);
+        misturar(e, net.minecraft.util.Mth.clamp(tempo / 5.0F, 0.0F, 1.0F));
+    }
+
+    /** Emenda na pose em que ele estava antes de trocar de animacao. */
+    private void misturar(TentaculoEntity e, float mistura) {
         java.util.List<ModelPart> partes = root().getAllParts().toList();
         float[] pose = new float[partes.size() * 6];
         for (int i = 0; i < partes.size(); i++) {

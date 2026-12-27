@@ -1,0 +1,47 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CAC",
+    "CFC",
+    "CWC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:golden_carrot"
+    },
+    "A": {
+      "item": "minecraft:golden_apple"
+    },
+    "F": {
+      "item": "csmp:fragmento_sculk"
+    },
+    "W": {
+      "type": "neoforge:compound",
+      "children": [
+        {
+          "type": "neoforge:components",
+          "items": "minecraft:potion",
+          "components": {
+            "minecraft:potion_contents": {
+              "potion": "minecraft:weakness"
+            }
+          }
+        },
+        {
+          "type": "neoforge:components",
+          "items": "minecraft:potion",
+          "components": {
+            "minecraft:potion_contents": {
+              "potion": "minecraft:long_weakness"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "result": {
+    "id": "csmp:almas_purificadas",
+    "count": 1
+  }
+}

@@ -69,6 +69,9 @@ public class ProfetaTela extends Screen {
     private int selecionada;
     private int missaoSel;
     private double rolagem;
+    private double rolagemDetalhe;
+    private int maxDetalhe;
+    private int missaoMostrada = -1;
 
     public ProfetaTela(int eruditos, int entidadeId) {
         super(Component.translatable("entity.csmp.profeta"));
@@ -171,14 +174,20 @@ public class ProfetaTela extends Screen {
         int h = Math.min(this.height - 24, 262);
         int x = (this.width - w) / 2;
         int y = (this.height - h) / 2;
-        int cx = x + COL_RETRATO + 8;
+        int coluna = semRetrato(w) ? 0 : COL_RETRATO;
+        int cx = x + coluna + 8;
         int cy = y + 34;
-        int cw = w - COL_RETRATO - 16;
+        int cw = w - coluna - 16;
         int ch = h - 34 - 8;
         int yRodape = y + h - 8 - 16;
         int hFala = Mth.clamp(ch - 20 - 8 - this.opcoes.size() * PASSO_OPCAO - 4, 56, 112);
         int yOpcoes = cy + hFala + 8;
         return new Layout(x, y, w, h, cx, cy, cw, ch, hFala, yOpcoes, yRodape);
+    }
+
+    /** Em tela pequena a lista de missoes usa tambem o lugar do retrato, senao o detalhe fica com uma palavra por linha. */
+    private boolean semRetrato(int w) {
+        return this.modo == Modo.MISSOES && w < 400;
     }
 
     private Area areaOpcao(Layout l, int indice) {
@@ -294,7 +303,7 @@ public class ProfetaTela extends Screen {
         desenharPoeira(g, l);
         molduraDupla(g, l.x(), l.y(), l.w(), l.h());
         desenharCabecalho(g, l, mouseX, mouseY);
-        desenharRetrato(g, l, mouseX, mouseY);
+        if (!semRetrato(l.w())) desenharRetrato(g, l, mouseX, mouseY);
 
         // som da digitacao
         if (this.modo != Modo.MISSOES) {
@@ -450,8 +459,14 @@ public class ProfetaTela extends Screen {
         if (!missoes.isEmpty()) {
             ProfetaDados.Missao m = missoes.get(Mth.clamp(this.missaoSel, 0, missoes.size() - 1));
             int dx = detalhe.x() + 10;
-            int dy = detalhe.y() + 9;
+            if (this.missaoMostrada != this.missaoSel) {
+                this.missaoMostrada = this.missaoSel;
+                this.rolagemDetalhe = 0;
+            }
+            int topoTexto = detalhe.y() + 9 - (int) this.rolagemDetalhe;
+            int dy = topoTexto;
             int largura = detalhe.w() - 20;
+            g.enableScissor(detalhe.x() + 1, detalhe.y() + 1, detalhe.x() + detalhe.w() - 1, detalhe.y() + detalhe.h() - 1);
             for (FormattedCharSequence linha : this.font.split(Component.literal(m.titulo()), largura)) {
                 g.drawString(this.font, linha, dx, dy, OURO_CLARO, true);
                 dy += 11;
@@ -466,7 +481,16 @@ public class ProfetaTela extends Screen {
             }
             if (!m.recompensa().isEmpty()) {
                 g.drawString(this.font, t("gui.csmp.profeta.recompensa"), dx, dy, OURO, false);
-                escrever(g, m.recompensa(), dx, dy + 11, largura, TEXTO);
+                dy = escrever(g, m.recompensa(), dx, dy + 11, largura, TEXTO) + 4;
+            }
+            g.disableScissor();
+            this.maxDetalhe = Math.max(0, dy - topoTexto + 12 - detalhe.h());
+            this.rolagemDetalhe = Mth.clamp(this.rolagemDetalhe, 0, this.maxDetalhe);
+            if (this.maxDetalhe > 0) {
+                int trilha = detalhe.h() - 4;
+                int barra = Math.max(14, trilha * detalhe.h() / (detalhe.h() + this.maxDetalhe));
+                int topoBarra = detalhe.y() + 2 + (int) ((trilha - barra) * (this.rolagemDetalhe / this.maxDetalhe));
+                g.fill(detalhe.x() + detalhe.w() - 4, topoBarra, detalhe.x() + detalhe.w() - 2, topoBarra + barra, OURO);
             }
         }
 
@@ -577,6 +601,10 @@ public class ProfetaTela extends Screen {
     public boolean mouseScrolled(double mx, double my, double rolagemX, double rolagemY) {
         if (this.modo == Modo.MISSOES) {
             Layout l = layout();
+            if (areaDetalhe(l).contem(mx, my)) {
+                this.rolagemDetalhe = Mth.clamp(this.rolagemDetalhe - rolagemY * 18.0, 0, this.maxDetalhe);
+                return true;
+            }
             this.rolagem = Mth.clamp(this.rolagem - rolagemY * 18.0, 0, maxRolagem(l));
             return true;
         }

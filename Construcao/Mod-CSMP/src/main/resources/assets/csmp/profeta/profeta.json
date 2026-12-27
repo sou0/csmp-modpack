@@ -5,7 +5,7 @@
   "missoes": [
     {
       "titulo": "O primeiro erudito",
-      "descricao": "O Profeta ainda nao sente a energia de nenhum Erudito. Quando sentir, ele dira por onde procurar.",
+      "descricao": "O Profeta ainda não sente a energia de nenhum Erudito. Quando sentir, ele dirá por onde procurar.",
       "objetivo": "Libertar 1 erudito",
       "recompensa": "A confiança do Profeta",
       "estado": "bloqueada"
@@ -107,7 +107,7 @@
       ]
     },
     "eruditos": {
-      "fala": "Sao oito. Cada um guarda uma parte da Pluma do Acaso. Mas, por enquanto, nao sinto a energia de nenhum deles... o sculk os esconde bem demais. Quando um deles se mexer, eu saberei.",
+      "fala": "São oito. Cada um guarda uma parte da Pluma do Acaso. Mas, por enquanto, não sinto a energia de nenhum deles... o sculk os esconde bem demais. Quando um deles se mexer, eu saberei.",
       "opcoes": [
         {
           "texto": "Onde encontro um deles?",
@@ -120,7 +120,7 @@
       ]
     },
     "onde": {
-      "fala": "Ainda nao sei. Nao sinto nada vindo deles. Volte mais tarde; quando eu sentir, digo por onde comecar.",
+      "fala": "Ainda não sei. Não sinto nada vindo deles. Volte mais tarde; quando eu sentir, digo por onde começar.",
       "opcoes": [
         {
           "texto": "Obrigado.",

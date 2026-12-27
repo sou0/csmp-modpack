@@ -141,6 +141,7 @@ public final class EstatuaNoMundo {
         e.moveTo(j.getX(), j.getY(), j.getZ(), j.yBodyRot, 0.0F);
         Property pele = j.getGameProfile().getProperties().get("textures").stream().findFirst().orElse(null);
         e.dono(j.getUUID(), j.getGameProfile().getName(), pele == null ? "" : pele.value());
+        e.cabeca(net.minecraft.util.Mth.wrapDegrees(j.getYRot() - j.yBodyRot), j.getXRot());
         nivel.addFreshEntity(e);
         g.entidade = e.getUUID();
         d.setDirty();
@@ -191,7 +192,8 @@ public final class EstatuaNoMundo {
     public static void clicar(PlayerInteractEvent.EntityInteract evento) {
         if (!(evento.getTarget() instanceof ServerPlayer alvo) || !(evento.getEntity() instanceof ServerPlayer j)
                 || evento.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || j == alvo
-                || !EstatuaSculk.preso(alvo.getUUID()) || EstatuaSculk.semMaos(j.getUUID())) {
+                || !EstatuaSculk.preso(alvo.getUUID()) || EstatuaSculk.semMaos(j.getUUID())
+                || evento.getItemStack().is(CsmpRegistro.FRASCO_DE_LUZ.get())) {   // o frasco cura, nao saqueia
             return;
         }
         evento.setCanceled(true);

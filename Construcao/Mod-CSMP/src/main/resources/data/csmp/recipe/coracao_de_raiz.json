@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FFF",
+    "FFF",
+    "FCF"
+  ],
+  "key": {
+    "F": {
+      "item": "csmp:fragmento_sculk"
+    },
+    "C": {
+      "item": "minecraft:sculk_catalyst"
+    }
+  },
+  "result": {
+    "id": "csmp:coracao_de_raiz",
+    "count": 1
+  }
+}

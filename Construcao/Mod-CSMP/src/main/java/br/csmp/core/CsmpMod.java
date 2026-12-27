@@ -90,6 +90,7 @@ public class CsmpMod {
             event.accept(CsmpRegistro.FRASCO_DE_LUZ.get());
             event.accept(CsmpRegistro.LAMINA_PURIFICADORA.get());
             event.accept(CsmpRegistro.FRAGMENTO_SCULK.get());
+            event.accept(CsmpRegistro.ALMAS_PURIFICADAS.get());
             event.accept(CsmpRegistro.ITEM_MARCO_PUREZA.get());
             event.accept(CsmpRegistro.ITEM_MESA_DAS_CARTAS.get());
             event.accept(CsmpRegistro.CARTA_PORTATIL.get());

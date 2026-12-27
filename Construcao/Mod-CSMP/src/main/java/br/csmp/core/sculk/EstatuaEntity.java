@@ -26,6 +26,11 @@ public class EstatuaEntity extends Entity {
             SynchedEntityData.defineId(EstatuaEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> TEXTURA =
             SynchedEntityData.defineId(EstatuaEntity.class, EntityDataSerializers.STRING);
+    /** Para onde a cabeca ficou virada: giro (em relacao ao corpo) e inclinacao. */
+    private static final EntityDataAccessor<Float> GIRO =
+            SynchedEntityData.defineId(EstatuaEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> INCLINA =
+            SynchedEntityData.defineId(EstatuaEntity.class, EntityDataSerializers.FLOAT);
 
     public EstatuaEntity(EntityType<? extends EstatuaEntity> tipo, Level mundo) {
         super(tipo, mundo);
@@ -37,6 +42,21 @@ public class EstatuaEntity extends Entity {
         b.define(DONO, Optional.empty());
         b.define(NOME, "");
         b.define(TEXTURA, "");
+        b.define(GIRO, 0.0F);
+        b.define(INCLINA, 0.0F);
+    }
+
+    void cabeca(float giro, float inclina) {
+        this.entityData.set(GIRO, net.minecraft.util.Mth.clamp(giro, -75.0F, 75.0F));
+        this.entityData.set(INCLINA, net.minecraft.util.Mth.clamp(inclina, -90.0F, 90.0F));
+    }
+
+    float giro() {
+        return this.entityData.get(GIRO);
+    }
+
+    float inclina() {
+        return this.entityData.get(INCLINA);
     }
 
     void dono(UUID id, String nome, String textura) {
@@ -71,6 +91,12 @@ public class EstatuaEntity extends Entity {
     public InteractionResult interact(Player jogador, InteractionHand mao) {
         if (mao != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (!level().isClientSide()) {
+            net.minecraft.world.item.ItemStack item = jogador.getItemInHand(mao);
+            if (item.is(br.csmp.core.CsmpRegistro.FRASCO_DE_LUZ.get()) && jogador instanceof net.minecraft.server.level.ServerPlayer j
+                    && dono() != null && EstatuaSculk.curarComFrasco(j, dono())) {
+                item.consume(1, jogador);
+                return InteractionResult.CONSUME;
+            }
             EstatuaNoMundo.saquear(jogador, this);
         }
         return InteractionResult.sidedSuccess(level().isClientSide());
@@ -101,6 +127,7 @@ public class EstatuaEntity extends Entity {
         if (tag.hasUUID("Dono")) {
             dono(tag.getUUID("Dono"), tag.getString("Nome"), tag.getString("Textura"));
         }
+        cabeca(tag.getFloat("Giro"), tag.getFloat("Inclina"));
     }
 
     @Override
@@ -110,6 +137,8 @@ public class EstatuaEntity extends Entity {
             tag.putUUID("Dono", id);
             tag.putString("Nome", nome());
             tag.putString("Textura", textura());
+            tag.putFloat("Giro", giro());
+            tag.putFloat("Inclina", inclina());
         }
     }
 }

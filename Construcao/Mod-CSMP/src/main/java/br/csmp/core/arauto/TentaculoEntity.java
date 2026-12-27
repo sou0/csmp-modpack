@@ -26,8 +26,14 @@ import net.minecraft.world.phys.Vec3;
 @net.neoforged.fml.common.EventBusSubscriber(modid = br.csmp.core.CsmpMod.ID)
 public class TentaculoEntity extends Entity {
     // estados, na ordem em que acontecem; as duracoes (em ticks) sao as das animacoes do lider
-    static final int TREME = 0, EMERGE = 1, PROCURA = 2, ACORDA = 3, ATACA = 4, ACERTO = 5, ERRO = 6, VIGIA = 7, RECUA = 8;
-    private static final int[] DURACAO = {20, 32, 0, 28, 13, 20, 14, 0, 12};
+    static final int TREME = 0, EMERGE = 1, PROCURA = 2, ACORDA = 3, ATACA = 4, ACERTO = 5, ERRO = 6, VIGIA = 7, RECUA = 8,
+            AGARRA = 9, ESMAGA = 10;
+    private static final int[] DURACAO = {20, 32, 0, 28, 13, 20, 14, 0, 12, Laco.ERGUE, 0};
+    /** Esmagando: um aperto a cada tantos ticks, com este dano (armadura nao segura), ate matar (ou derrubar, com o mod de reviver). */
+    static final int APERTO = 16;
+    private static final float DANO_DO_APERTO = 4.0F;
+    /** Teto de seguranca: solta depois disto (quem tem totem ou se cura muito). */
+    private static final int SEGURA_ATE = 20 * 30;
     /** O golpe bate no chao neste tick da animacao de ataque. */
     private static final int GOLPE = 8;
     /** Percebe quem chega a esta distancia, mesmo agachado e em silencio. */
@@ -51,6 +57,11 @@ public class TentaculoEntity extends Entity {
             net.minecraft.network.syncher.SynchedEntityData.defineId(TentaculoEntity.class,
                     net.minecraft.network.syncher.EntityDataSerializers.BYTE);
 
+    /** Agarrou debaixo de um teto baixo: esmaga perto do chao. */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> BAIXO =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(TentaculoEntity.class,
+                    net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+
     /** Ticks desde a ultima troca de estado (nos dois lados). */
     int tempo;
     private java.util.UUID alvo;
@@ -68,6 +79,7 @@ public class TentaculoEntity extends Entity {
     @Override
     protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder b) {
         b.define(ESTADO, (byte) TREME);
+        b.define(BAIXO, false);
     }
 
     int estado() {
@@ -82,7 +94,103 @@ public class TentaculoEntity extends Entity {
     /** Aceso: percebeu alguem. */
     boolean aceso() {
         int e = estado();
-        return e >= ACORDA && e <= VIGIA;
+        return e >= ACORDA && e <= VIGIA || segurando();
+    }
+
+    boolean segurando() {
+        int e = estado();
+        return e == AGARRA || e == ESMAGA;
+    }
+
+    boolean baixo() {
+        return this.entityData.get(BAIXO);
+    }
+
+    // ------------------------------------------------------------------ agarrar e esmagar
+
+    /** Onde a pessoa estava quando foi pega: ela vai dali para o meio do laco enquanto ele fecha. */
+    private Vec3 pegaEm;
+
+    /** Os pes de quem esta no laco neste instante. */
+    private Vec3 noLaco(boolean esmagando, int tempo, boolean baixo) {
+        Vec3 m = Laco.meio(Laco.angulos(esmagando, tempo, baixo));
+        float giro = (float) Math.toRadians(getYRot());
+        double c = net.minecraft.util.Mth.cos(giro), s = net.minecraft.util.Mth.sin(giro);
+        // a cintura fica na altura do laco
+        return new Vec3(getX() + m.x * c - m.z * s, Math.max(getY(), getY() + m.y - 0.95D), getZ() + m.x * s + m.z * c);
+    }
+
+    private static boolean cabe(ServerLevel sm, ServerPlayer p, Vec3 pes) {
+        return sm.noCollision(p, p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(pes));
+    }
+
+    /** Enrola em {@code p}; falso se nao ha espaco nem rente ao chao. */
+    private boolean agarrar(ServerLevel sm, ServerPlayer p) {
+        boolean baixo = !cabe(sm, p, noLaco(true, 0, false));
+        if (baixo && !cabe(sm, p, noLaco(true, 0, true))) {
+            return false;
+        }
+        p.stopRiding();
+        if (!p.startRiding(this, true)) {
+            return false;
+        }
+        this.entityData.set(BAIXO, baixo);
+        sm.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.HOSTILE, 2.0F, 0.5F);
+        sm.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.WARDEN_TENDRIL_CLICKS, SoundSource.HOSTILE, 2.0F, 0.5F);
+        mudar(AGARRA);
+        return true;
+    }
+
+    private void apertar(ServerLevel sm, Entity preso) {
+        preso.invulnerableTime = 0;
+        preso.hurt(sm.damageSources().cramming(), DANO_DO_APERTO);
+        sm.playSound(null, preso.getX(), preso.getY(), preso.getZ(), SoundEvents.SCULK_BLOCK_BREAK, SoundSource.HOSTILE, 1.6F, 0.5F);
+        sm.playSound(null, preso.getX(), preso.getY(), preso.getZ(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 1.0F, 0.5F);
+        sm.sendParticles(ParticleTypes.SCULK_CHARGE_POP, preso.getX(), preso.getY() + 0.9D, preso.getZ(), 10, 0.4D, 0.3D, 0.4D, 0.03D);
+    }
+
+    @Override
+    protected void addPassenger(Entity quem) {
+        this.pegaEm = quem.position();
+        super.addPassenger(quem);
+    }
+
+    @Override
+    protected void positionRider(Entity quem, Entity.MoveFunction mover) {
+        boolean esmagando = estado() == ESMAGA;
+        Vec3 v = noLaco(esmagando, this.tempo, baixo());
+        if (!esmagando && this.pegaEm != null && this.tempo < Laco.FECHA) {
+            v = this.pegaEm.lerp(v, Laco.suave(this.tempo / (float) Laco.FECHA));
+        }
+        mover.accept(quem, v.x, v.y, v.z);
+    }
+
+    @Override
+    public boolean shouldRiderSit() {
+        return false;
+    }
+
+    /** Solta onde a pessoa esta, e nao em cima do tentaculo. */
+    @Override
+    public Vec3 getDismountLocationForPassenger(LivingEntity quem) {
+        return quem.position();
+    }
+
+    /** Agachar nao solta do laco. */
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void aoDescer(net.neoforged.neoforge.event.entity.EntityMountEvent evento) {
+        if (evento.isDismounting() && evento.getEntityBeingMounted() instanceof TentaculoEntity t && !t.isRemoved() && t.segurando()
+                && !t.level().isClientSide() && evento.getEntityMounting() instanceof ServerPlayer p && p.isShiftKeyDown() && serve(p)) {
+            evento.setCanceled(true);
+        }
+    }
+
+    /** Preso no laco nao usa nada nem bate. */
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void aoUsar(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem evento) {
+        if (evento.getEntity().getVehicle() instanceof TentaculoEntity) {
+            evento.setCanceled(true);
+        }
     }
 
     @Override
@@ -188,7 +296,7 @@ public class TentaculoEntity extends Entity {
         if (this.tickCount == 2) {
             sm.playSound(null, getX(), getY(), getZ(), SoundEvents.WARDEN_DIG, SoundSource.HOSTILE, 1.5F, 1.2F);
         }
-        if (estado != RECUA && this.tickCount > VIDA) {
+        if (estado != RECUA && this.tickCount > VIDA && !segurando()) {
             recuar(sm);
             return;
         }
@@ -245,10 +353,27 @@ public class TentaculoEntity extends Entity {
                     }
                 }
             }
+            case AGARRA, ESMAGA -> {
+                Entity preso = getFirstPassenger();
+                if (!(preso instanceof ServerPlayer p) || !serve(p) || this.tempo > SEGURA_ATE) {
+                    mudar(ACERTO);
+                    ejectPassengers();
+                    return;
+                }
+                this.semVerAlvo = 0;
+                if (estado == AGARRA && acabou) {
+                    mudar(ESMAGA);
+                } else if (estado == ESMAGA && this.tempo % APERTO == 0) {
+                    apertar(sm, p);
+                }
+            }
             case ATACA -> {
                 // a mira trava quando o golpe comeca: da para sair da frente
                 if (this.tempo == GOLPE) {
                     this.acertou = golpe(sm);
+                    if (segurando()) {
+                        return;
+                    }
                 }
                 if (acabou) {
                     if (this.acertou) {
@@ -292,10 +417,10 @@ public class TentaculoEntity extends Entity {
         return Math.hypot(e.getX() - getX(), e.getZ() - getZ());
     }
 
-    /** Quem ele caca: Puros vivos, em sobrevivencia, que nao sao estatua. */
+    /** Quem ele caca: Puros vivos, em sobrevivencia, que nao sao estatua nem estao caidos (o mod de reviver derruba em vez de matar). */
     private static boolean serve(ServerPlayer p) {
         return p.isAlive() && !p.isSpectator() && !p.isCreative() && !Arauto.eh(p)
-                && !br.csmp.core.sculk.EstatuaSculk.semPernas(p.getUUID());
+                && !br.csmp.core.sculk.EstatuaSculk.semPernas(p.getUUID()) && !br.csmp.core.compat.QuedaRevive.caido(p);
     }
 
     private ServerPlayer maisPerto(ServerLevel sm, double raio) {
@@ -378,6 +503,11 @@ public class TentaculoEntity extends Entity {
             double ao = rel.dot(frente);
             double lado = rel.subtract(frente.scale(ao)).length();
             if (ao < PERTO || ao > LONGE || lado > LARGURA) {
+                continue;
+            }
+            // o primeiro Puro que ele alcanca fica no laco; os outros sao jogados longe
+            if (getPassengers().isEmpty() && e instanceof ServerPlayer p && serve(p) && agarrar(sm, p)) {
+                pegou = true;
                 continue;
             }
             e.hurt(sm.damageSources().magic(), 7.0F);

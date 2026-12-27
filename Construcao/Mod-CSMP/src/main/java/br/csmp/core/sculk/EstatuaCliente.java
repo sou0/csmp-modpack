@@ -31,7 +31,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.CalculatePlayerTurnEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -47,7 +46,6 @@ public final class EstatuaCliente {
 
     private static final Map<UUID, PoseDeEstatua> POSES = new HashMap<>();
     private static final Map<UUID, Integer> GRAVADAS = new HashMap<>();
-    private static float[] olharTravado;
     private static int itemTravado = -1;
 
     private EstatuaCliente() {}
@@ -154,22 +152,11 @@ public final class EstatuaCliente {
         GRAVADAS.clear();
     }
 
-    /** O mouse nao vira a camera nem a cabeca: sensibilidade que da giro zero. */
-    @SubscribeEvent
-    public static void mouse(CalculatePlayerTurnEvent evento) {
-        if (euPreso()) {
-            evento.setMouseSensitivity(-1.0D / 3.0D);
-            evento.setCinematicCameraEnabled(false);
-        }
-    }
-
-    /** Garantia: o olhar fica onde estava quando endureceu (contra o que mais tente girar a camera). */
+    /** Com os bracos tomados, o que esta na mao nao troca. */
     @SubscribeEvent
     public static void olhar(ClientTickEvent.Pre evento) {
         Minecraft mc = Minecraft.getInstance();
-        int minha = minhaEtapa();
-        // com os bracos tomados, o que esta na mao nao troca
-        if (minha >= 2) {
+        if (minhaEtapa() >= 2) {
             if (itemTravado < 0) {
                 itemTravado = mc.player.getInventory().selected;
             }
@@ -177,28 +164,15 @@ public final class EstatuaCliente {
         } else {
             itemTravado = -1;
         }
-        if (minha < 3) {
-            olharTravado = null;
-            limitarPescoco();
-            return;
-        }
-        if (olharTravado == null) {
-            olharTravado = new float[] {mc.player.getYRot(), mc.player.getXRot()};
-        }
-        mc.player.setYRot(olharTravado[0]);
-        mc.player.setXRot(olharTravado[1]);
-        mc.player.yRotO = olharTravado[0];
-        mc.player.xRotO = olharTravado[1];
+        limitarPescoco();
     }
 
     @SubscribeEvent
     public static void quadro(RenderFrameEvent.Pre evento) {
-        if (minhaEtapa() < 3) {
-            limitarPescoco();
-        }
+        limitarPescoco();
     }
 
-    /** Com o corpo duro, so o pescoco vira: ate 75 graus para cada lado. */
+    /** Com o corpo duro (mesmo a estatua completa), so o pescoco vira: ate 75 graus para cada lado. */
     private static void limitarPescoco() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
@@ -269,7 +243,7 @@ public final class EstatuaCliente {
         }
     }
 
-    /** O tronco para com as pernas; os golpes com os bracos; a cabeca por ultimo. (Braços e pernas: no modelo.) */
+    /** O tronco para com as pernas; os golpes com os bracos; a cabeca continua virando. (Braços e pernas: no modelo.) */
     @SubscribeEvent
     public static void corpo(RenderPlayerEvent.Pre evento) {
         PoseDeEstatua p = pose(evento.getEntity().getUUID(), 1);
@@ -278,6 +252,10 @@ public final class EstatuaCliente {
         }
         int etapa = etapa(j.getUUID());
         j.yBodyRot = j.yBodyRotO = p.corpo();
+        var passo = (br.csmp.core.mixin.PassoAcessor) (Object) j.walkAnimation;
+        passo.csmp$velocidadeAntes(p.forcaDoPasso());
+        passo.csmp$velocidade(p.forcaDoPasso());
+        passo.csmp$posicao(p.passo());
         var modelo = evento.getRenderer().getModel();
         modelo.crouching = p.postura() == Pose.CROUCHING.ordinal();
         if (etapa >= 2) {
@@ -286,9 +264,6 @@ public final class EstatuaCliente {
             HumanoidModel.ArmPose[] bracos = HumanoidModel.ArmPose.values();
             modelo.rightArmPose = bracos[Math.min(p.bracoDireito(), bracos.length - 1)];
             modelo.leftArmPose = bracos[Math.min(p.bracoEsquerdo(), bracos.length - 1)];
-        }
-        if (etapa >= 3) {
-            j.yHeadRot = j.yHeadRotO = p.cabeca();
         }
     }
 

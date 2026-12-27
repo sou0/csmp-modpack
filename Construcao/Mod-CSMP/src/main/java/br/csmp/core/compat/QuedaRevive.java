@@ -15,7 +15,28 @@ public final class QuedaRevive {
     /** caido -> jogador que derrubou */
     private static final Map<UUID, UUID> DERRUBADOS = new ConcurrentHashMap<>();
 
+    /** DownedManager.blocksHeal: verdadeiro para quem esta caido, esperando ser levantado. Nulo sem o mod. */
+    private static final java.lang.reflect.Method CAIDO = achar();
+
     private QuedaRevive() {}
+
+    private static java.lang.reflect.Method achar() {
+        try {
+            return Class.forName("com.raiiiden.ragdollifiedpr.DownedManager")
+                    .getMethod("blocksHeal", net.minecraft.world.entity.LivingEntity.class);
+        } catch (ReflectiveOperationException | LinkageError semMod) {
+            return null;
+        }
+    }
+
+    /** Esta caido no chao (o mod de reviver derruba em vez de matar)? */
+    public static boolean caido(Player jogador) {
+        try {
+            return CAIDO != null && Boolean.TRUE.equals(CAIDO.invoke(null, jogador));
+        } catch (ReflectiveOperationException erro) {
+            return false;
+        }
+    }
 
     public static void derrubado(ServerPlayer caido, DamageSource causa) {
         Player autor = null;

@@ -204,12 +204,12 @@ public final class Juizo {
         }
     }
 
-    /** O Frasco e a Lamina so existem durante o Juizo. */
+    /** A Lamina so existe durante o Juizo (o Frasco agora tambem se fabrica: fica com quem tem). */
     private static void recolher(ServerPlayer p) {
         var inv = p.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack s = inv.getItem(i);
-            if (s.is(CsmpRegistro.FRASCO_DE_LUZ.get()) || s.is(CsmpRegistro.LAMINA_PURIFICADORA.get())) {
+            if (s.is(CsmpRegistro.LAMINA_PURIFICADORA.get())) {
                 inv.setItem(i, ItemStack.EMPTY);
             }
         }

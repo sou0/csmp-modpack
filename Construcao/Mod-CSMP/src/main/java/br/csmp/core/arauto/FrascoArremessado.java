@@ -51,6 +51,15 @@ public class FrascoArremessado extends ThrowableItemProjectile {
                 Juizo.purificar(alvo, quem);
             }
         }
+        // estatuas de sculk, de quem esta no jogo ou nao
+        for (ServerPlayer alvo : mundo.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(RAIO_PURIFICAR))) {
+            br.csmp.core.sculk.EstatuaSculk.curarComFrasco(quem, alvo.getUUID());
+        }
+        for (var estatua : mundo.getEntitiesOfClass(br.csmp.core.sculk.EstatuaEntity.class, getBoundingBox().inflate(RAIO_PURIFICAR))) {
+            if (estatua.dono() != null) {
+                br.csmp.core.sculk.EstatuaSculk.curarComFrasco(quem, estatua.dono());
+            }
+        }
         br.csmp.core.mundo.ManchasDeSculk.purificar(mundo, blockPosition(), quem);
         // a onda de luz no chao, ate onde a cura e na hora
         for (int i = 0; i < 72; i++) {

@@ -8,9 +8,14 @@
     "P": {
       "item": "csmp:peca_rachada"
     },
-    "M": {
-      "item": "csmp:minerio_sculk"
-    }
+    "M": [
+      {
+        "item": "csmp:minerio_sculk"
+      },
+      {
+        "item": "csmp:fragmento_sculk"
+      }
+    ]
   },
   "result": {
     "id": "csmp:amuleto",

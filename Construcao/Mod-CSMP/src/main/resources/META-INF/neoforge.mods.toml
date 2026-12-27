@@ -93,3 +93,19 @@ type = "optional"
 versionRange = "[0,)"
 ordering = "AFTER"
 side = "BOTH"
+
+# Carrega depois dele para as nossas receitas vazias (itens tirados pelo lider) valerem.
+[[dependencies.csmp]]
+modId = "toms_storage"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# Carrega depois dele para as nossas receitas vazias (itens tirados pelo lider) valerem.
+[[dependencies.csmp]]
+modId = "immersive_aircraft"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"

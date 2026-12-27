@@ -339,6 +339,7 @@ public final class ArenaSculk {
         s.setDirty();
         p.server.overworld().getDataStorage().save();   // em disco antes de o primeiro bloco mudar
         ARENAS.add(a);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new ArautoPayloads.Gesto(p.getId(), 0));
 
         som(a, SoundEvents.WARDEN_ROAR, 4.0F, 0.6F);
         som(a, SoundEvents.SCULK_CATALYST_BLOOM, 4.0F, 0.5F);

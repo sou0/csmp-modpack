@@ -44,7 +44,8 @@
     "VentoSemCrateraMixin",
     "VentoSemEstilhacoMixin",
     "VentoSemDesgasteMixin",
-    "VentoNaoDerrubaMixin"
+    "VentoNaoDerrubaMixin",
+    "ArautoComidaMixin"
   ],
   "client": [
     "ClientLevelMixin",
@@ -76,7 +77,10 @@
     "CorBrilhoArautoMixin",
     "NoiteMonolitoMixin",
     "ArmaduraArautoMixin",
-    "EstatuaSemRelevoMixin"
+    "EstatuaSemRelevoMixin",
+    "NomeDeJogadorMixin",
+    "PassoAcessor",
+    "NevoaDaNuvemMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -144,6 +144,18 @@ public final class ArautoPayloads {
         }
     }
 
+    /** Animacao do corpo de um Arauto: 0 erguer a arena, 1 canhao sonico. */
+    public record Gesto(int jogador, int qual) implements CustomPacketPayload {
+        public static final Type<Gesto> TYPE = tipo("arauto_gesto");
+        public static final StreamCodec<FriendlyByteBuf, Gesto> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Gesto::jogador, ByteBufCodecs.VAR_INT, Gesto::qual, Gesto::new);
+
+        @Override
+        public Type<Gesto> type() {
+            return TYPE;
+        }
+    }
+
     /** O casulo da transformacao comeca neste jogador ({@code comeca} falso: foi interrompido). */
     public record Casca(int jogador, boolean comeca) implements CustomPacketPayload {
         public static final Type<Casca> TYPE = tipo("arauto_casulo");
@@ -196,6 +208,8 @@ public final class ArautoPayloads {
                 (p, ctx) -> ctx.enqueueWork(() -> MundoCliente.monolitos(p)));
         registro.playToClient(Aurora.TYPE, Aurora.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> MundoCliente.aurora(p.ticks())));
+        registro.playToClient(Gesto.TYPE, Gesto.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> Gestos.receber(p.jogador(), p.qual())));
         registro.playToClient(Caidos.TYPE, Caidos.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> MundoCliente.caidos(p.ids())));
         registro.playToClient(Casca.TYPE, Casca.CODEC,

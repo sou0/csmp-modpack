@@ -7,7 +7,6 @@ import java.util.Map;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,7 +21,6 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
  */
 @EventBusSubscriber(modid = CsmpMod.ID, value = Dist.CLIENT)
 public final class QuedaCliente {
-    private static final float CAIR = 16.0F, LEVANTAR = 12.0F;
     /** id -> idade (tickCount) em que caiu, ou em que comecou a levantar. */
     private static final Map<Integer, Integer> CAIU = new HashMap<>();
     private static final Map<Integer, Integer> LEVANTA = new HashMap<>();
@@ -77,51 +75,51 @@ public final class QuedaCliente {
         devolverCamera(Minecraft.getInstance());
     }
 
-    /** 0 = de pe, 1 = de joelhos. */
-    public static float quanto(LivingEntity quem, float idade) {
-        if (CAIU.isEmpty() && LEVANTA.isEmpty()) {
-            return 0.0F;
+    /** Caido, caindo ou levantando. */
+    static boolean ativa(LivingEntity quem) {
+        if (CAIU.containsKey(quem.getId())) {
+            return true;
         }
+        Integer t = LEVANTA.get(quem.getId());
+        if (t == null) {
+            return false;
+        }
+        int foi = quem.tickCount - t;
+        if (foi < 0 || foi > Gestos.LEVANTAR) {
+            LEVANTA.remove(quem.getId());
+            return false;
+        }
+        return true;
+    }
+
+    /** Cai em etapas, fica de joelhos respirando pesado e levanta em etapas (os quadros estao em {@link Gestos}). */
+    static void posar(HumanoidModel<?> m, LivingEntity quem, float idade) {
         Integer t = CAIU.get(quem.getId());
-        float f;
         if (t != null) {
-            f = Mth.clamp((idade - t) / CAIR, 0.0F, 1.0F);
-        } else {
-            t = LEVANTA.get(quem.getId());
-            if (t == null) {
-                return 0.0F;
-            }
-            f = 1.0F - Mth.clamp((idade - t) / LEVANTAR, 0.0F, 1.0F);
-            if (f <= 0.0F) {
-                LEVANTA.remove(quem.getId());
-            }
+            float tempo = Math.max(0.0F, idade - t);
+            float[] v = Gestos.cair(tempo);
+            float f = Mth.clamp((tempo - Gestos.CAIR) / 10.0F, 0.0F, 1.0F) * Mth.sin(idade * 0.11F);
+            v[3] += 0.05F * f;
+            v[4] += 0.06F * f;
+            Gestos.por(m, v, Laco.suave(tempo / 4.0F));
+            return;
         }
-        return f * f * (3.0F - 2.0F * f);
+        t = LEVANTA.get(quem.getId());
+        if (t != null) {
+            float tempo = Mth.clamp(idade - t, 0.0F, Gestos.LEVANTAR);
+            Gestos.por(m, Gestos.levantar(tempo), Laco.suave((Gestos.LEVANTAR - tempo) / 7.0F));
+        }
     }
 
-    /** Poe o modelo de joelhos. As medidas sao em pixels do modelo (o chao e y = 24, para baixo e positivo). */
-    public static void ajoelhar(HumanoidModel<?> m, float f, float idade) {
-        float folego = Mth.sin(idade * 0.11F);
-        float curva = 0.62F + 0.05F * folego;
-        // o quadril fica logo acima das pernas dobradas; o tronco sobe dele, curvado para a frente (-z)
-        float quadrilY = 21.5F, quadrilZ = 2.0F;
-        float ombroY = quadrilY - 12.0F * Mth.cos(curva), ombroZ = quadrilZ - 12.0F * Mth.sin(curva);
-        por(m.body, f, 0.0F, ombroY, ombroZ, curva, 0.0F, 0.0F);
-        por(m.head, f, 0.0F, ombroY, ombroZ, 0.95F + 0.06F * folego, 0.0F, 0.06F);
-        float bracoY = ombroY + 2.0F * Mth.cos(curva), bracoZ = ombroZ + 2.0F * Mth.sin(curva);
-        por(m.rightArm, f, -5.0F, bracoY, bracoZ, -0.12F, 0.0F, 0.12F);
-        por(m.leftArm, f, 5.0F, bracoY, bracoZ, -0.22F, 0.0F, -0.10F);
-        por(m.rightLeg, f, -2.1F, quadrilY, quadrilZ, 1.50F, 0.10F, 0.0F);
-        por(m.leftLeg, f, 2.1F, quadrilY, quadrilZ, 1.50F, -0.10F, 0.0F);
-        m.hat.copyFrom(m.head);
-    }
-
-    private static void por(ModelPart p, float f, float x, float y, float z, float rx, float ry, float rz) {
-        p.x = Mth.lerp(f, p.x, x);
-        p.y = Mth.lerp(f, p.y, y);
-        p.z = Mth.lerp(f, p.z, z);
-        p.xRot = Mth.lerp(f, p.xRot, rx);
-        p.yRot = Mth.lerp(f, Mth.wrapDegrees(p.yRot * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD, ry);
-        p.zRot = Mth.lerp(f, p.zRot, rz);
+    /** Enquanto se levanta nao anda (os pes escorregariam). */
+    @SubscribeEvent
+    public static void movimento(net.neoforged.neoforge.client.event.MovementInputUpdateEvent evento) {
+        Integer t = LEVANTA.get(evento.getEntity().getId());
+        if (t != null && evento.getEntity().tickCount - t < 26) {
+            var i = evento.getInput();
+            i.forwardImpulse = 0.0F;
+            i.leftImpulse = 0.0F;
+            i.up = i.down = i.left = i.right = i.jumping = i.shiftKeyDown = false;
+        }
     }
 }

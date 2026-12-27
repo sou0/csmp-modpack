@@ -48,6 +48,8 @@ public final class Raiz {
     /** Raio final do Coracao de Raiz (missao 2 cumprida quando chega aqui). */
     static final int RAIO_CORACAO = 50;
     static final int RAIO_SEMENTE = 6;
+    /** Caos do Coracao de Raiz, em centesimos de ponto: 1 ao plantar e 0,1 a cada passo que o sculk avanca (6 no total). */
+    private static final int CAOS_AO_PLANTAR = 100, CAOS_POR_PASSO = 10;
     private static final int PASSO = 240;
     private static final int UPDATE = Block.UPDATE_CLIENTS;
 
@@ -59,6 +61,8 @@ public final class Raiz {
         int raio;
         int raioMax;
         boolean secando;
+        /** Ate que raio ela ja somou caos (encolher e crescer de novo nao soma outra vez). */
+        int contado;
         long proximo;
         final Map<Long, Integer> originais = new LinkedHashMap<>();
         final List<BlockState> paleta = new ArrayList<>();
@@ -99,6 +103,7 @@ public final class Raiz {
                 t.putInt("raio", u.raio);
                 t.putInt("raioMax", u.raioMax);
                 t.putBoolean("secando", u.secando);
+                t.putInt("contado", u.contado);
                 long[] pos = new long[u.originais.size()];
                 int[] idx = new int[pos.length];
                 int i = 0;
@@ -133,6 +138,7 @@ public final class Raiz {
                 u.raio = t.getInt("raio");
                 u.raioMax = t.getInt("raioMax");
                 u.secando = t.getBoolean("secando");
+                u.contado = t.contains("contado") ? t.getInt("contado") : u.raio;
                 ListTag paleta = t.getList("paleta", Tag.TAG_COMPOUND);
                 for (int i = 0; i < paleta.size(); i++) {
                     u.paleta.add(NbtUtils.readBlockState(blocos, paleta.getCompound(i)));
@@ -167,7 +173,30 @@ public final class Raiz {
         Salvas s = Salvas.de(mundo.getServer());
         s.todas.add(u);
         s.setDirty();
+        if (tipo == TIPO_CORACAO) {
+            br.csmp.core.ServerCaos.ajustar(mundo.getServer(), CAOS_AO_PLANTAR);
+        }
         return u;
+    }
+
+    /** A raiz deste Arauto plantada neste ponto, se ainda esta viva. */
+    static Uma em(MinecraftServer servidor, UUID dono, int tipo, BlockPos pos) {
+        for (Uma u : Salvas.de(servidor).todas) {
+            if (!u.secando && u.tipo == tipo && dono.equals(u.dono) && u.pos.equals(pos)) {
+                return u;
+            }
+        }
+        return null;
+    }
+
+    /** Este Arauto tem uma raiz deste tipo que ainda nao chegou ao tamanho final? (Uma de cada vez.) */
+    static boolean crescendo(MinecraftServer servidor, UUID dono, int tipo) {
+        for (Uma u : Salvas.de(servidor).todas) {
+            if (!u.secando && u.tipo == tipo && dono.equals(u.dono) && u.raio < Math.min(u.raioMax, Progresso.raioMaximo(servidor))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** A raiz deste Arauto (do tipo pedido) que ainda esta viva. */
@@ -282,6 +311,10 @@ public final class Raiz {
                 if (u.raio < limite) {
                     u.raio++;
                     anel(mundo, u, u.raio);
+                    if (u.tipo == TIPO_CORACAO && u.raio > u.contado) {
+                        u.contado = u.raio;
+                        br.csmp.core.ServerCaos.ajustar(mundo.getServer(), CAOS_POR_PASSO);
+                    }
                     s.setDirty();
                 }
                 pulsar(mundo, u);

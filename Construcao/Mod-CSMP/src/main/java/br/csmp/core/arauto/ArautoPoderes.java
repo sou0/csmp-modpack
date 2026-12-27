@@ -40,7 +40,6 @@ import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.VanillaGameEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
-import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -54,8 +53,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   <li>1, O Despertar: ve no escuro; os passos (e tudo que ele faz) nao chegam aos sensores de sculk nem aos Wardens.
  *       Leva +25% de dano de Puros e se queima na Luz da Pureza.</li>
  *   <li>2, O Toque: mao vazia bate forte e rouba vida e fome; quebra pedra mais rapido.</li>
- *   <li>3, A Corrupcao: ecolocalizacao (no cliente), regenera em cima de sculk. Comida comum nao sustenta mais (so a
- *       experiencia); viaja ate um farol de sculk da staff ({@link FarolSculk}); aldeoes fogem e nao negociam, golens atacam. Um som grave denuncia a posicao a cada 25 a 45 s.</li>
+ *   <li>3, A Corrupcao: ecolocalizacao (no cliente), regenera em cima de sculk. Comida comum so mata metade da fome (a
+ *       experiencia tambem alimenta); viaja ate um farol de sculk da staff ({@link FarolSculk}); aldeoes fogem e nao negociam, golens atacam. Um som grave denuncia a posicao a cada 25 a 45 s.</li>
  *   <li>4, O Receptaculo: grito sonico (tecla, atravessa armadura e escudo), arena de sculk ({@link ArenaSculk}) e Resistencia II. Os Puros veem a aura
  *       (no cliente).</li>
  * </ul>
@@ -270,17 +269,13 @@ public final class ArautoPoderes {
 
     // ------------------------------------------------------------------ comida
 
-    /** 3: comida comum nao entra. */
-    @SubscribeEvent
-    public static void comer(LivingEntityUseItemEvent.Start evento) {
-        if (evento.getEntity() instanceof ServerPlayer p && Arauto.nivel(p) >= 3) {
-            ItemStack item = evento.getItem();
-            if (item.getFoodProperties(p) != null) {
-                evento.setCanceled(true);
-                p.displayClientMessage(Component.literal("Seu corpo recusa isso.")
-                        .withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.ITALIC), true);
-            }
+    /** 3: a comida comum mata so metade da fome (chamado pelo ArautoComidaMixin). */
+    public static net.minecraft.world.food.FoodProperties comida(Player p, net.minecraft.world.food.FoodProperties inteira) {
+        if (Arauto.nivel(p) < 3 || inteira.nutrition() <= 0) {
+            return inteira;
         }
+        return new net.minecraft.world.food.FoodProperties(Math.max(1, inteira.nutrition() / 2), inteira.saturation() / 2.0F,
+                inteira.canAlwaysEat(), inteira.eatSeconds(), inteira.usingConvertsTo(), inteira.effects());
     }
 
     /** 3: a experiencia vira alimento. */
@@ -340,6 +335,8 @@ public final class ArautoPoderes {
         }
         RECARGA.put(jogador.getUUID(), agora + Progresso.recargaDoGrito(jogador.server, GRITO_RECARGA));
         CARREGANDO.put(jogador.getUUID(), agora + GRITO_CARGA);
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(jogador,
+                new ArautoPayloads.Gesto(jogador.getId(), 1));
         jogador.serverLevel().playSound(null, jogador.getX(), jogador.getY(), jogador.getZ(), SoundEvents.WARDEN_SONIC_CHARGE,
                 SoundSource.PLAYERS, 2.0F, 1.1F);
     }

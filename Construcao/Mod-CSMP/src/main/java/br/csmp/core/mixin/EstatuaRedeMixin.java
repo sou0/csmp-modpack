@@ -68,6 +68,17 @@ public abstract class EstatuaRedeMixin {
     private void csmp$semMexer(ServerboundMovePlayerPacket p, CallbackInfo info) {
         if (csmp$estatua()) {
             info.cancel();
+            // a estatua nao sai do lugar, mas a cabeca vira
+            if (p.hasRotation() && this.player.server != null) {
+                float yaw = p.getYRot(this.player.getYRot());
+                float pitch = p.getXRot(this.player.getXRot());
+                if (Float.isFinite(yaw) && Float.isFinite(pitch)) {
+                    this.player.server.execute(() -> {
+                        this.player.setYRot(net.minecraft.util.Mth.wrapDegrees(yaw));
+                        this.player.setXRot(net.minecraft.util.Mth.clamp(pitch, -90.0F, 90.0F));
+                    });
+                }
+            }
         }
     }
 

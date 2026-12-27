@@ -48,7 +48,9 @@ public class EstatuaRenderer extends EntityRenderer<EstatuaEntity> {
         falso.setYRot(estatua.getYRot());
         falso.yRotO = estatua.getYRot();
         falso.yBodyRot = falso.yBodyRotO = estatua.getYRot();
-        falso.yHeadRot = falso.yHeadRotO = estatua.getYRot();
+        falso.yHeadRot = falso.yHeadRotO = estatua.getYRot() + estatua.giro();
+        falso.setXRot(estatua.inclina());
+        falso.xRotO = estatua.inclina();
         mc.getEntityRenderDispatcher().getRenderer(falso).render(falso, estatua.getYRot(), parcial, pilha, buffers, luz);
     }
 
