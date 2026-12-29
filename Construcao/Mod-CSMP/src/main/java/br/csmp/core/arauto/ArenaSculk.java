@@ -148,7 +148,7 @@ public final class ArenaSculk {
 
     private ArenaSculk() {}
 
-    static boolean dentro(ServerPlayer p) {
+    public static boolean dentro(ServerPlayer p) {
         return de(p) != null;
     }
 

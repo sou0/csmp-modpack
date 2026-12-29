@@ -1,3 +1,12 @@
+# 29/12/2026 | Receitas no JEI
+
+## Mods
+- O **Field Guide** e o complemento dele (**Recipes 'n' Structures**) saíram por enquanto. As receitas voltam a aparecer no **JEI**, no painel ao lado do inventário.
+
+## Jogo
+- O quadro que aparece à esquerda da tela ficou menor e mais limpo.
+- Ajustes e correções no mod do CSMP.
+
 # 27/12/2026 | Nuvens e receitas
 
 ## Mods

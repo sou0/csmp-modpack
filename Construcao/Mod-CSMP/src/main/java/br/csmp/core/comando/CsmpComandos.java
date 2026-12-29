@@ -128,6 +128,12 @@ public final class CsmpComandos {
                 new Uso("arauto missao <jogador> cancelar", "Tira a missao (e a Vigilia)"),
                 new Uso("arauto missao <jogador> reiniciar", "Recomeca a missao do nivel atual"),
                 new Uso("arauto missao <jogador> plantar", "Planta a Semente ou o Coracao da missao sob ele"))));
+        AJUDA.put("puro", new Secao("Puro", "O time da Pureza: niveis 1 a 4 (0 = pessoa comum)", List.of(
+                new Uso("puro escolher <jogador>", "A Pureza escolhe a pessoa: animacao e nivel 1"),
+                new Uso("puro nivel <jogadores> <0-4>", "Muda o nivel (o 4 tem a animacao maior; 0 tira do time)"),
+                new Uso("puro ver <jogador>", "Mostra o nivel dele"),
+                new Uso("puro lista", "Puros online"),
+                new Uso("puro recarga <jogador>", "Zera a espera de todos os poderes dele"))));
         AJUDA.put("monolito", new Secao("Monolito", "Onde se faz o pacto (o admin escolhe o lugar)", List.of(
                 new Uso("monolito criar <nome>", "Ergue um Monolito onde voce esta, virado para onde olha"),
                 new Uso("monolito desfazer <nome>", "Desfaz aos poucos e devolve o terreno"),
@@ -183,6 +189,7 @@ public final class CsmpComandos {
                 .then(br.csmp.core.bau.BauSculk.comando())
                 .then(br.csmp.core.cartas.Cartas.comando())
                 .then(br.csmp.core.arauto.Arauto.comando())
+                .then(br.csmp.core.pureza.Puro.comando())
                 .then(br.csmp.core.arauto.Monolito.comando())
                 .then(br.csmp.core.paz.ServerPaz.comando())
                 .then(Commands.literal("permissao")

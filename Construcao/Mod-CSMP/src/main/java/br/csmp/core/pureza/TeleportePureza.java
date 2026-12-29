@@ -164,7 +164,7 @@ public final class TeleportePureza {
     }
 
     /** O chao firme com dois blocos de espaco mais perto do ponto pedido; null se so houver pedra. */
-    private static Vec3 lugarLivre(ServerLevel nivel, Vec3 p) {
+    static Vec3 lugarLivre(ServerLevel nivel, Vec3 p) {
         BlockPos base = BlockPos.containing(p.x, p.y + 0.01D, p.z);
         nivel.getChunk(base);
         for (int raio = 0; raio <= 3; raio++) {
@@ -395,7 +395,7 @@ public final class TeleportePureza {
         v.nivelDestino.getChunkSource().addRegionTicket(TICKET, c, 3, c);
     }
 
-    private static CarregadorDeLuz montar(ServerLevel nivel, Vec3 p, ServerPlayer j) {
+    static CarregadorDeLuz montar(ServerLevel nivel, Vec3 p, ServerPlayer j) {
         CarregadorDeLuz c = CsmpRegistro.CARREGADOR_DE_LUZ.get().create(nivel);
         if (c == null) {
             return null;

@@ -24,7 +24,23 @@ public final class Brilho {
                     .setLayeringState(RenderStateShard.VIEW_OFFSET_Z_LAYERING)
                     .createCompositeState(false)));
 
+    /** A mesma pele de sculk, mas que aceita ficar transparente (as marcas sumindo no disfarce). */
+    private static final Function<ResourceLocation, RenderType> SOME = Util.memoize(textura -> RenderType.create("csmp_marca_some",
+            DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true, RenderType.CompositeState.builder()
+                    .setShaderState(RenderStateShard.RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
+                    .setTextureState(new RenderStateShard.TextureStateShard(textura, false, false))
+                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(RenderStateShard.NO_CULL)
+                    .setLightmapState(RenderStateShard.LIGHTMAP)
+                    .setOverlayState(RenderStateShard.OVERLAY)
+                    .setLayeringState(RenderStateShard.VIEW_OFFSET_Z_LAYERING)
+                    .createCompositeState(true)));
+
     private Brilho() {}
+
+    public static RenderType some(ResourceLocation textura) {
+        return SOME.apply(textura);
+    }
 
     public static RenderType de(ResourceLocation textura) {
         return TIPO.apply(textura);

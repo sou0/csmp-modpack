@@ -5,6 +5,7 @@ import de.maxhenkel.voicechat.api.VoicechatConnection;
 import de.maxhenkel.voicechat.api.VoicechatServerApi;
 import de.maxhenkel.voicechat.api.audiochannel.AudioChannel;
 import de.maxhenkel.voicechat.api.audiochannel.LocationalAudioChannel;
+import de.maxhenkel.voicechat.api.audiochannel.StaticAudioChannel;
 import de.maxhenkel.voicechat.api.events.MicrophonePacketEvent;
 import de.maxhenkel.voicechat.api.opus.OpusDecoder;
 import de.maxhenkel.voicechat.api.opus.OpusEncoder;
@@ -185,6 +186,12 @@ public final class RedeDeRadio {
         if (t != null) {
             fechar(t);
         }
+        // quem saiu volta com outra conexao: os canais que iam para ele nao servem mais
+        for (Transmissao outra : TRANSMISSOES.values()) {
+            synchronized (outra) {
+                outra.canais.remove("m:" + jogador);
+            }
+        }
     }
 
     private static void fechar(Transmissao t) {
@@ -214,6 +221,29 @@ public final class RedeDeRadio {
         if (quem == null || quem.transmite() < 0) {
             return;
         }
+        falar(voz, s, r, quem, evento);
+    }
+
+    /** No lugar da frequencia: a telepatia dos Arautos. */
+    private static final int MENTE = -7;
+
+    /** A voz de um Arauto com a telepatia ligada vai so para os outros Arautos. Devolve true se foi por aqui. */
+    public static boolean telepatia(VoicechatServerApi voz, MicrophonePacketEvent evento) {
+        VoicechatConnection origem = evento.getSenderConnection();
+        MinecraftServer s = servidor;
+        if (voz == null || origem == null || s == null) {
+            return false;
+        }
+        UUID id = origem.getPlayer().getUuid();
+        if (!br.csmp.core.arauto.Telepatia.ligada(id)) {
+            return false;
+        }
+        falar(voz, s, retrato, new Ouvinte(id, Level.OVERWORLD, 0.0D, 0.0D, 0.0D, MENTE), evento);
+        return true;
+    }
+
+    private static void falar(VoicechatServerApi voz, MinecraftServer s, Retrato r, Ouvinte quem, MicrophonePacketEvent evento) {
+        UUID id = quem.id();
         byte[] opus = evento.getPacket().getOpusEncodedData();
         if (opus == null || opus.length == 0) {
             return;
@@ -238,15 +268,20 @@ public final class RedeDeRadio {
             }
             short[] saida = efeito(t, entrada, comeco);
             byte[] pronto = t.codificador.encode(saida);
-            enviar(voz, s, r, t, quem, pronto);
+            if (t.freq == MENTE) {
+                enviarMente(voz, t, pronto);
+            } else {
+                enviar(voz, s, r, t, quem, pronto);
+            }
             if (agora - t.avisouMs > 1500L) {
                 t.avisouMs = agora;
                 int freq = t.freq;
                 s.execute(() -> {
                     ServerPlayer j = s.getPlayerList().getPlayer(id);
                     if (j != null) {
-                        j.displayClientMessage(Component.literal("✦ Sua voz passa pela luz · " + Frequencia.texto(freq))
-                                .withStyle(ChatFormatting.GOLD), true);
+                        j.displayClientMessage(freq == MENTE
+                                ? Component.literal("Só os Arautos ouvem você.").withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.ITALIC)
+                                : Component.literal("✦ Sua voz passa pela luz · " + Frequencia.texto(freq)).withStyle(ChatFormatting.GOLD), true);
                     }
                 });
             }
@@ -285,6 +320,35 @@ public final class RedeDeRadio {
                 alto.setDistance(ALCANCE_DO_ALTO_FALANTE);
                 alto.setCategory(CATEGORIA);
                 canal = alto;
+                t.canais.put(chave, canal);
+            }
+            canal.send(opus);
+        }
+    }
+
+    /** Direto na cabeca de cada Arauto, sem lugar de onde vem. */
+    private static void enviarMente(VoicechatServerApi voz, Transmissao t, byte[] opus) {
+        t.destinos.clear();
+        for (UUID outro : br.csmp.core.arauto.Telepatia.ouvintes()) {
+            if (outro.equals(t.id)) {
+                continue;
+            }
+            VoicechatConnection conexao = voz.getConnectionOf(outro);
+            if (conexao == null || !conexao.isConnected() || conexao.isDisabled()) {
+                continue;
+            }
+            String chave = "m:" + outro;
+            t.destinos.add(chave);
+            AudioChannel canal = t.canais.get(chave);
+            if (canal == null || canal.isClosed()) {
+                StaticAudioChannel mente = voz.createStaticAudioChannel(idDoCanal(t.id, chave));
+                if (mente == null) {
+                    continue;
+                }
+                mente.addTarget(conexao);
+                mente.setBypassGroupIsolation(true);
+                mente.setCategory(CATEGORIA);
+                canal = mente;
                 t.canais.put(chave, canal);
             }
             canal.send(opus);

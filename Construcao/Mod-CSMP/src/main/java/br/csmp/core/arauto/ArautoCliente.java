@@ -46,7 +46,13 @@ public final class ArautoCliente {
             "key.categories.csmp");
     public static final KeyMapping FAROL = new KeyMapping("key.csmp.farol", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N,
             "key.categories.csmp");
-    public static final KeyMapping ARENA = new KeyMapping("key.csmp.arena", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y,
+    /** O nome mudou junto com a tecla (Y e U sao do Xaero): com o antigo, quem ja jogou ficaria com o Y salvo. */
+    public static final KeyMapping ARENA = new KeyMapping("key.csmp.arena_sculk", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_MINUS,
+            "key.categories.csmp");
+    /** As teclas de baixo servem aos dois times, que nunca se misturam na mesma pessoa. */
+    public static final KeyMapping DISFARCE = new KeyMapping("key.csmp.disfarce", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_PERIOD,
+            "key.categories.csmp");
+    public static final KeyMapping MENTE = new KeyMapping("key.csmp.mente", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_SEMICOLON,
             "key.categories.csmp");
     private static final ResourceLocation CAMADA = ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "arauto");
     private static final ResourceLocation ANIMACAO = ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "arauto_pacto");
@@ -81,6 +87,52 @@ public final class ArautoCliente {
         return p == null ? 0 : niveis.getOrDefault(p.getUUID(), 0);
     }
 
+    // ------------------------------------------------------------------ disfarce
+
+    private static final long SOME_MS = 3000L;
+    /** Quem esta com as marcas escondidas; e, de quem mudou ha pouco, quando. */
+    private static java.util.Set<UUID> disfarcados = java.util.Set.of();
+    private static final Map<UUID, Long> MUDOU = new HashMap<>();
+    private static boolean primeiraLista = true;
+
+    static void disfarces(java.util.List<UUID> lista) {
+        java.util.Set<UUID> novos = new java.util.HashSet<>(lista);
+        if (!primeiraLista) {
+            long agora = System.currentTimeMillis();
+            for (UUID id : novos) {
+                if (!disfarcados.contains(id)) {
+                    MUDOU.put(id, agora);
+                }
+            }
+            for (UUID id : disfarcados) {
+                if (!novos.contains(id)) {
+                    MUDOU.put(id, agora);
+                }
+            }
+        }
+        disfarcados = novos;
+        primeiraLista = false;
+    }
+
+    /** Quanto das marcas do sculk aparece: 1 tudo, 0 escondidas. */
+    static float marcas(Player p) {
+        if (nivel(p) >= 4 || disfarcados.isEmpty() && MUDOU.isEmpty()) {
+            return 1.0F;
+        }
+        boolean some = disfarcados.contains(p.getUUID());
+        Long quando = MUDOU.get(p.getUUID());
+        float f = quando == null ? 1.0F : Mth.clamp((System.currentTimeMillis() - quando) / (float) SOME_MS, 0.0F, 1.0F);
+        return some ? 1.0F - f : f;
+    }
+
+    @SubscribeEvent
+    public static void saiu(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut evento) {
+        niveis = new HashMap<>();
+        disfarcados = java.util.Set.of();
+        MUDOU.clear();
+        primeiraLista = true;
+    }
+
     // ------------------------------------------------------------------ brilho atraves das paredes
 
     /** -1: sem brilho. Senao, a cor do contorno desta entidade para quem esta jogando. */
@@ -100,7 +152,7 @@ public final class ArautoCliente {
                 && outro.distanceToSqr(eu) < AURA_ALCANCE * AURA_ALCANCE) {
             return COR_AURA;
         }
-        return -1;
+        return br.csmp.core.pureza.PuroCliente.corDoBrilho(e);
     }
 
     // ------------------------------------------------------------------ tick
@@ -110,6 +162,8 @@ public final class ArautoCliente {
         evento.register(GRITO);
         evento.register(FAROL);
         evento.register(ARENA);
+        evento.register(DISFARCE);
+        evento.register(MENTE);
     }
 
     /** Ticks que faltam desde que o Arauto apertou o grito: o livro de receitas usa a mesma tecla e nao pode abrir por cima. */
@@ -131,6 +185,10 @@ public final class ArautoCliente {
 
     private static void gritar() {
         Minecraft mc = Minecraft.getInstance();
+        if (br.csmp.core.pureza.PuroCliente.nivel(mc.player) > 0) {
+            br.csmp.core.pureza.PuroCliente.usar(br.csmp.core.pureza.PuroPoderes.RAIO);
+            return;
+        }
         if (mc.player != null && mc.screen == null && nivel(mc.player) >= 4) {
             gritou = 4;
             PacketDistributor.sendToServer(new ArautoPayloads.Grito());
@@ -167,11 +225,27 @@ public final class ArautoCliente {
             if (meu >= 3 && mc.screen == null) {
                 PacketDistributor.sendToServer(new ArautoPayloads.Poder(0));
             }
+            br.csmp.core.pureza.PuroCliente.usar(br.csmp.core.pureza.PuroPoderes.TELEPORTE);
         }
         while (ARENA.consumeClick()) {
             if (meu >= 4 && mc.screen == null) {
                 PacketDistributor.sendToServer(new ArautoPayloads.Poder(1));
             }
+            br.csmp.core.pureza.PuroCliente.usar(br.csmp.core.pureza.PuroPoderes.CEU);
+        }
+        // um servidor com o mod antigo tomaria estes dois pela arena: so vao para quem conhece os recados novos
+        boolean conhece = mc.player.connection.hasChannel(br.csmp.core.pureza.PuroPayloads.Poder.TYPE);
+        while (DISFARCE.consumeClick()) {
+            if (meu >= 1 && mc.screen == null && conhece) {
+                PacketDistributor.sendToServer(new ArautoPayloads.Poder(2));
+            }
+            br.csmp.core.pureza.PuroCliente.usar(br.csmp.core.pureza.PuroPoderes.RASTRO);
+        }
+        while (MENTE.consumeClick()) {
+            if (meu >= 1 && mc.screen == null && conhece) {
+                PacketDistributor.sendToServer(new ArautoPayloads.Poder(3));
+            }
+            br.csmp.core.pureza.PuroCliente.usar(br.csmp.core.pureza.PuroPoderes.VISAO);
         }
         long agora = mc.level.getGameTime();
         // ecolocalizacao (nivel 3+)
@@ -200,7 +274,7 @@ public final class ArautoCliente {
                     p.yBodyRotO = yaw;
                 }
             }
-            if (nivel(p) < 2 || p.tickCount % 6 != 0 || (p == mc.player && mc.options.getCameraType().isFirstPerson())) {
+            if (nivel(p) < 2 || marcas(p) < 1.0F || p.tickCount % 6 != 0 || (p == mc.player && mc.options.getCameraType().isFirstPerson())) {
                 continue;
             }
             ItemStack item = p.getMainHandItem();
@@ -308,7 +382,8 @@ public final class ArautoCliente {
     public static void braco(RenderArmEvent evento) {
         AbstractClientPlayer p = evento.getPlayer();
         int n = nivel(p);
-        if (n < 2) {
+        float marcas = marcas(p);
+        if (n < 2 || marcas <= 0.0F) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -335,13 +410,13 @@ public final class ArautoCliente {
         }
         var modelo = desenho.getModel();
         String tipo = p.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM ? "fino" : "largo";
-        var cor = Tubo.pincel(buffers, RenderType.entityCutoutNoCullZOffset(ArautoCamada.textura(tipo, n, false)));
+        var cor = Tubo.pincel(buffers, ArautoCamada.pele(ArautoCamada.textura(tipo, n, false), marcas));
         var brilho = Tubo.pincel(buffers, Brilho.de(ArautoCamada.textura(tipo, n, true)));
         var braco = direito ? modelo.rightArm : modelo.leftArm;
         var manga = direito ? modelo.rightSleeve : modelo.leftSleeve;
-        braco.render(pilha, cor, luz, OverlayTexture.NO_OVERLAY);
-        manga.render(pilha, cor, luz, OverlayTexture.NO_OVERLAY);
-        int b = ArautoCamada.pulso(p.tickCount + mc.getTimer().getGameTimeDeltaPartialTick(false));
+        braco.render(pilha, cor, luz, OverlayTexture.NO_OVERLAY, ArautoCamada.alfa(marcas));
+        manga.render(pilha, cor, luz, OverlayTexture.NO_OVERLAY, ArautoCamada.alfa(marcas));
+        int b = ArautoCamada.pulso(p.tickCount + mc.getTimer().getGameTimeDeltaPartialTick(false), marcas);
         braco.render(pilha, brilho, 0xF000F0, OverlayTexture.NO_OVERLAY, b);
         manga.render(pilha, brilho, 0xF000F0, OverlayTexture.NO_OVERLAY, b);
     }

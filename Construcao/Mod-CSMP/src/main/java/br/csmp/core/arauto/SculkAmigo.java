@@ -25,6 +25,12 @@ public final class SculkAmigo {
 
     private SculkAmigo() {}
 
+    /** Uma das criaturas de sculk da lista. */
+    public static boolean criatura(Entity e) {
+        return e.getType().is(CRIATURAS) || e.getType().is(br.csmp.core.sanidade.ServerSanidade.SCULK_FORTE)
+                || e.getType().is(br.csmp.core.sanidade.ServerSanidade.SCULK_FRACO);
+    }
+
     public static boolean ignora(Entity e) {
         return e instanceof Player p && Arauto.eh(p);
     }

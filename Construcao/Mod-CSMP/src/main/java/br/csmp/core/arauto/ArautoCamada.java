@@ -52,7 +52,7 @@ public class ArautoCamada extends RenderLayer<AbstractClientPlayer, PlayerModel<
     /** No nivel 4 a skin do jogador some por inteiro (olhos, rosto, roupa): so a pele do Arauto aparece. */
     @net.neoforged.bus.api.SubscribeEvent
     public static void antes(net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre evento) {
-        if (ArautoCliente.nivel(evento.getEntity()) < 4 || evento.getEntity().isInvisible()) {
+        if (ArautoCliente.nivel(evento.getEntity()) < 4 && !br.csmp.core.pureza.PuroCliente.soLuz(evento.getEntity()) || evento.getEntity().isInvisible()) {
             return;
         }
         var ps = partes(evento.getRenderer().getModel());
@@ -75,40 +75,66 @@ public class ArautoCamada extends RenderLayer<AbstractClientPlayer, PlayerModel<
         guardado = null;
     }
 
+    /** Traz as partes de volta para desenhar a pele por cima; verdadeiro se depois e preciso {@link #esconder}. */
+    public static boolean mostrar(PlayerModel<?> modelo) {
+        if (guardado == null) {
+            return false;
+        }
+        var ps = partes(modelo);
+        for (int i = 0; i < ps.length; i++) {
+            ps[i].visible = guardado[i];
+        }
+        return true;
+    }
+
+    public static void esconder(PlayerModel<?> modelo) {
+        for (var parte : partes(modelo)) {
+            parte.visible = false;
+        }
+    }
+
+    /** O pulso enfraquecido pelo disfarce. */
+    static int pulso(float t, float marcas) {
+        int v = (int) ((pulso(t) & 255) * marcas);
+        return 0xFF000000 | v << 16 | v << 8 | v;
+    }
+
+    /** A pele de sculk cheia ou, no meio do disfarce, meio transparente. */
+    static RenderType pele(ResourceLocation textura, float marcas) {
+        return marcas >= 1.0F ? RenderType.entityCutoutNoCullZOffset(textura) : Brilho.some(textura);
+    }
+
+    static int alfa(float marcas) {
+        return (int) (marcas * 255.0F) << 24 | 0xFFFFFF;
+    }
+
     @Override
     public void render(PoseStack pilha, MultiBufferSource buffers, int luz, AbstractClientPlayer jogador, float balanco,
                        float forcaBalanco, float parcial, float idade, float yawCabeca, float pitchCabeca) {
         int nivel = ArautoCliente.nivel(jogador);
-        if (nivel <= 0 || jogador.isInvisible()) {
+        float marcas = ArautoCliente.marcas(jogador);
+        if (nivel <= 0 || marcas <= 0.0F || jogador.isInvisible()) {
             return;
         }
         PlayerModel<AbstractClientPlayer> modelo = this.getParentModel();
-        boolean[] escondido = guardado;
-        var ps = partes(modelo);
-        if (escondido != null) {
-            for (int i = 0; i < ps.length; i++) {
-                ps[i].visible = escondido[i];
-            }
-        }
-        VertexConsumer cor = Tubo.pincel(buffers, RenderType.entityCutoutNoCullZOffset(textura(tipo, nivel, false)));
-        modelo.renderToBuffer(pilha, cor, luz, OverlayTexture.NO_OVERLAY);
+        boolean escondido = mostrar(modelo);
+        VertexConsumer cor = Tubo.pincel(buffers, pele(textura(tipo, nivel, false), marcas));
+        modelo.renderToBuffer(pilha, cor, luz, OverlayTexture.NO_OVERLAY, alfa(marcas));
         VertexConsumer brilho = Tubo.pincel(buffers, Brilho.de(textura(tipo, nivel, true)));
-        modelo.renderToBuffer(pilha, brilho, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pulso(idade));
+        modelo.renderToBuffer(pilha, brilho, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pulso(idade, marcas));
         if (nivel < 4) {
-            OlhosDoArauto.Par olhos = OlhosDoArauto.de(jogador);
+            OlhosDoArauto.Par olhos = OlhosDoArauto.de(jogador, false);
             if (olhos != null) {
-                VertexConsumer c = Tubo.pincel(buffers, RenderType.entityCutoutNoCullZOffset(olhos.cor()));
-                modelo.head.render(pilha, c, luz, OverlayTexture.NO_OVERLAY);
-                modelo.hat.render(pilha, c, luz, OverlayTexture.NO_OVERLAY);
+                VertexConsumer c = Tubo.pincel(buffers, pele(olhos.cor(), marcas));
+                modelo.head.render(pilha, c, luz, OverlayTexture.NO_OVERLAY, alfa(marcas));
+                modelo.hat.render(pilha, c, luz, OverlayTexture.NO_OVERLAY, alfa(marcas));
                 VertexConsumer b = Tubo.pincel(buffers, Brilho.de(olhos.brilho()));
-                modelo.head.render(pilha, b, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pulso(idade));
-                modelo.hat.render(pilha, b, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pulso(idade));
+                modelo.head.render(pilha, b, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pulso(idade, marcas));
+                modelo.hat.render(pilha, b, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pulso(idade, marcas));
             }
         }
-        if (escondido != null) {
-            for (var parte : ps) {
-                parte.visible = false;
-            }
+        if (escondido) {
+            esconder(modelo);
         }
         if (nivel >= 4) {
             sensores(pilha, buffers, luz, modelo, idade);

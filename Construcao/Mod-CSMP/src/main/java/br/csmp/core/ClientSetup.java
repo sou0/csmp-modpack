@@ -53,6 +53,7 @@ public final class ClientSetup {
                 desenho.addLayer(new br.csmp.core.gelo.GeloCamada(desenho));
                 desenho.addLayer(new br.csmp.core.pureza.PurezaCamada(desenho));
                 desenho.addLayer(new br.csmp.core.arauto.ArautoCamada(desenho, skin));
+                desenho.addLayer(new br.csmp.core.pureza.PuroCamada(desenho));
             }
         }
         // a casca de gelo do Cristal de Gelo em todo mob que usa o desenho normal de entidade viva

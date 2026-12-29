@@ -4,6 +4,8 @@ import br.csmp.core.CsmpMod;
 import br.csmp.core.CsmpRegistro;
 import br.csmp.core.paz.PortalPazEntity;
 import br.csmp.core.pureza.CarregadorDeLuz;
+import br.csmp.core.pureza.PuroCliente;
+import br.csmp.core.pureza.PuroPoderes;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,32 +27,54 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * O quadro de poderes, no canto esquerdo: o que quem joga pode usar agora e como. Para os Puros, o que carregam da Pureza e
- * os teleportes (portal da Paz perto, ou a luz levando); para os Arautos, as teclas com a recarga. Cada um so ve o seu. Uma
+ * os teleportes (portal da Paz perto, ou a luz levando); para os dois times escolhidos, um quadro com o nivel e, em cada
+ * tecla, quanto falta para voltar ou quanto ainda dura. Cada um so ve o seu. Uma
  * tecla (virgula) esconde e mostra.
  */
 @EventBusSubscriber(modid = CsmpMod.ID, value = Dist.CLIENT)
 public final class HudPoderes {
     public static final KeyMapping QUADRO = new KeyMapping("key.csmp.quadro", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_COMMA,
             "key.categories.csmp");
-    private static final int LARGURA = 136;
-    private static final int LINHA = 24;
     private static final int RECARGA_GRITO = 20 * 12;
     private static final int RECARGA_FAROL = FarolSculk.RECARGA;
     private static final int RECARGA_ARENA = 20 * 60 * 30;
 
-    /** {@code falta} em ticks (0 = pronto); {@code total}: a recarga cheia. */
+    /** Um item: {@code falta} em ticks (0 = pronto); {@code total}: a recarga cheia. */
     private record Linha(ItemStack icone, String tecla, String nome, String dica, int falta, int total) {}
+
+    /** Um poder de tecla. {@code ativo}: ticks que ainda dura. {@code estado}: o que dizer quando esta pronto. */
+    private record Poder(String tecla, String nome, int falta, int total, int ativo, int dura, String estado) {}
+
 
     private static boolean visivel = true;
     private static ArautoPayloads.Recargas recargas = new ArautoPayloads.Recargas(0, 0, 0, "");
     private static int desde;
     private static List<Linha> linhas = List.of();
+    private static List<Poder> poderes = List.of();
+    private static final String[] ROMANO = {"", "I", "II", "III", "IV"};
+    private static String titulo = "";
+    private static ArautoPayloads.Oculto oculto = new ArautoPayloads.Oculto(0, 0, false, 0);
+    private static int desdeOculto;
 
     private HudPoderes() {}
 
     static void recargas(ArautoPayloads.Recargas r) {
         recargas = r;
         desde = 0;
+    }
+
+    static void oculto(ArautoPayloads.Oculto o) {
+        oculto = o;
+        desdeOculto = 0;
+    }
+
+    @SubscribeEvent
+    public static void saiu(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut evento) {
+        oculto = new ArautoPayloads.Oculto(0, 0, false, 0);
+        recargas = new ArautoPayloads.Recargas(0, 0, 0, "");
+        poderes = List.of();
+        linhas = List.of();
+        titulo = "";
     }
 
     @SubscribeEvent
@@ -63,14 +87,21 @@ public final class HudPoderes {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) {
             linhas = List.of();
+            poderes = List.of();
+            titulo = "";
             return;
         }
         while (QUADRO.consumeClick()) {
             visivel = !visivel;
         }
         desde++;
+        desdeOculto++;
         if (visivel && mc.player.tickCount % 5 == 0) {
-            linhas = mc.player.isSpectator() ? List.of() : ArautoCliente.nivel(mc.player) > 0 ? doArauto(mc.player) : doPuro(mc.player);
+            int arauto = ArautoCliente.nivel(mc.player), puro = PuroCliente.nivel(mc.player);
+            boolean ve = !mc.player.isSpectator();
+            linhas = ve && arauto == 0 ? doPuro(mc.player) : List.of();
+            poderes = !ve ? List.of() : arauto > 0 ? doArauto(arauto) : puro > 0 ? daPureza(puro) : List.of();
+            titulo = !ve ? "" : arauto > 0 ? "Arauto " + ROMANO[arauto] : puro > 0 ? "Pureza " + ROMANO[puro] : "";
         }
     }
 
@@ -78,7 +109,7 @@ public final class HudPoderes {
 
     private static List<Linha> doPuro(LocalPlayer p) {
         List<Linha> l = new ArrayList<>();
-        if (p.getVehicle() instanceof CarregadorDeLuz) {
+        if (p.getVehicle() instanceof CarregadorDeLuz && !PuroCliente.agindo(p)) {
             l.add(new Linha(new ItemStack(CsmpRegistro.ITEM_MARCO_PUREZA.get()), "", "Teleporte da Pureza", "a luz está te levando", 0, 0));
         }
         PortalPazEntity portal = null;
@@ -115,19 +146,36 @@ public final class HudPoderes {
         }
     }
 
-    private static List<Linha> doArauto(LocalPlayer p) {
-        List<Linha> l = new ArrayList<>();
-        int nivel = ArautoCliente.nivel(p);
+    private static List<Poder> doArauto(int nivel) {
+        List<Poder> l = new ArrayList<>();
+        if (nivel <= Disfarce.NIVEL_MAXIMO) {
+            int ativo = Math.max(0, oculto.disfarce() - desdeOculto);
+            l.add(new Poder(tecla(ArautoCliente.DISFARCE), ativo > 0 ? "Escondido" : "Esconder marcas",
+                    Math.max(0, oculto.recarga() - desdeOculto), Disfarce.RECARGA, ativo, Disfarce.DURA, ""));
+        }
+        l.add(new Poder(tecla(ArautoCliente.MENTE), "Telepatia", 0, 0, oculto.telepatia() ? 1 : 0, 0,
+                oculto.telepatia() ? "ligada" : ""));
         if (nivel >= FarolSculk.NIVEL) {
             String farol = recargas.nomeFarol();
-            l.add(new Linha(new ItemStack(CsmpRegistro.ITEM_FAROL_DE_SCULK.get()), tecla(ArautoCliente.FAROL), "Teleporte",
-                    farol.isEmpty() ? "nenhum farol te chama" : "ir para " + farol, resta(recargas.farol()), RECARGA_FAROL));
+            l.add(new Poder(tecla(ArautoCliente.FAROL), farol.isEmpty() ? "Farol" : "Farol: " + farol, resta(recargas.farol()),
+                    RECARGA_FAROL, 0, 0, farol.isEmpty() ? "nenhum" : ""));
         }
         if (nivel >= 4) {
-            l.add(new Linha(ItemStack.EMPTY, tecla(ArautoCliente.GRITO), "Grito sônico", "acerta quem está na mira",
-                    resta(recargas.grito()), RECARGA_GRITO));
-            l.add(new Linha(ItemStack.EMPTY, tecla(ArautoCliente.ARENA), "Arena", "prende quem está perto",
-                    resta(recargas.arena()), RECARGA_ARENA));
+            l.add(new Poder(tecla(ArautoCliente.GRITO), "Grito sônico", resta(recargas.grito()), RECARGA_GRITO, 0, 0, ""));
+            l.add(new Poder(tecla(ArautoCliente.ARENA), "Arena", resta(recargas.arena()), RECARGA_ARENA, 0, 0, ""));
+        }
+        return l;
+    }
+
+    private static List<Poder> daPureza(int nivel) {
+        List<Poder> l = new ArrayList<>();
+        KeyMapping[] teclas = {ArautoCliente.DISFARCE, ArautoCliente.ARENA, ArautoCliente.FAROL, ArautoCliente.MENTE, ArautoCliente.GRITO};
+        String[] nomes = {"Rastro de luz", "Raio do céu", "Teleporte", "Visão", "Raio de luz"};
+        for (int i = 0; i < nomes.length; i++) {
+            if (nivel >= PuroPoderes.nivelDe(i)) {
+                l.add(new Poder(tecla(teclas[i]), nomes[i], PuroCliente.recarga(i), PuroPoderes.recargaDe(i), PuroCliente.ativo(i),
+                        PuroPoderes.duraDe(i), ""));
+            }
         }
         return l;
     }
@@ -142,62 +190,86 @@ public final class HudPoderes {
 
     // ------------------------------------------------------------------ desenho
 
+    /** Medidas em pixels do quadro (ele tem a propria escala, menor que a da tela). */
+    private static final int LARGURA = 104, MARGEM = 5, LINHA_PODER = 12, LINHA_ITEM = 19, TITULO = 12;
+
+    /** Uma folha so, sem caixas: o time, uma linha por poder e o tempo so quando ha tempo correndo. */
     public static void desenhar(GuiGraphics g, DeltaTracker tempo) {
         Minecraft mc = Minecraft.getInstance();
-        if (!visivel || linhas.isEmpty() || mc.player == null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) {
+        if (!visivel || linhas.isEmpty() && titulo.isEmpty() || mc.player == null || mc.options.hideGui
+                || mc.getDebugOverlay().showDebugScreen()) {
             return;
         }
         boolean arauto = ArautoCliente.nivel(mc.player) > 0;
-        int fundo = arauto ? 0xB00A1216 : 0xB0261E12;
-        int borda = arauto ? 0xFF138A8C : 0xFFD9AE4C;
-        int claro = arauto ? 0xFF8FF2EA : 0xFFFFF0C4;
-        int fraco = arauto ? 0xFF7FA3A6 : 0xFFCDBF9E;
+        int cor = arauto ? 0xFF4FD8CE : 0xFFF0C868;
         Font fonte = mc.font;
-        int x = 4;
-        int y = Math.max(4, (g.guiHeight() - linhas.size() * (LINHA + 2)) / 2 - 10);
+        int alto = 6 + (titulo.isEmpty() ? 0 : TITULO + poderes.size() * LINHA_PODER) + linhas.size() * LINHA_ITEM;
+        // metade da interface, sempre em pixels inteiros da tela para a letra ficar nitida
+        double tela = mc.getWindow().getGuiScale();
+        float escala = (float) (Math.max(Math.min(2.0D, tela), Math.ceil(tela * 0.5D)) / tela);
+        escala = Math.min(escala, (g.guiHeight() - 8) / (float) alto);
+        g.pose().pushPose();
+        g.pose().translate(4.0F, (g.guiHeight() - alto * escala) / 2.0F, 0.0F);
+        g.pose().scale(escala, escala, 1.0F);
+        g.fill(0, 0, LARGURA, alto, 0x98000000);
+        g.fill(0, 0, 1, alto, cor);
+        int y = 4;
+        if (!titulo.isEmpty()) {
+            g.drawString(fonte, titulo, MARGEM, y, cor, false);
+            y += TITULO;
+            for (Poder p : poderes) {
+                poder(g, fonte, p, y, cor);
+                y += LINHA_PODER;
+            }
+        }
         for (Linha l : linhas) {
-            boolean pronto = l.falta <= 0;
-            g.fill(x, y, x + LARGURA, y + LINHA, fundo);
-            g.fill(x, y, x + 2, y + LINHA, pronto ? borda : 0xFF555555);
-            int tx = x + 24;
-            if (!l.icone.isEmpty()) {
-                g.renderItem(l.icone, x + 5, y + 4);
-                g.renderItemDecorations(fonte, l.icone, x + 5, y + 4);
-            } else {
-                caixaDaTecla(g, fonte, l.tecla, x + 13, y + 7, pronto ? borda : 0xFF555555, claro);
-            }
-            g.drawString(fonte, l.nome, tx, y + 3, pronto ? claro : 0xFF9A9A9A, true);
-            int sobra = LARGURA - 24 - 4;
-            if (pronto || l.total == 100) {
-                pequeno(g, fonte, l.dica, tx, y + 14, sobra, fraco);
-            } else {
-                int s = (l.falta + 19) / 20;
-                pequeno(g, fonte, "volta em " + (s >= 60 ? s / 60 + "min " : "") + s % 60 + "s", tx, y + 14, sobra, 0xFF9A9A9A);
-            }
-            if (!l.icone.isEmpty() && !l.tecla.isEmpty()) {
-                caixaDaTecla(g, fonte, l.tecla, x + LARGURA - 5 - fonte.width(l.tecla) / 2, y + 3, pronto ? borda : 0xFF555555, claro);
-            }
-            if (!pronto && l.total > 0) {
-                float f = 1.0F - Math.min(1.0F, l.falta / (float) l.total);
-                g.fill(x + 2, y + LINHA - 1, x + LARGURA, y + LINHA, 0xFF303030);
-                g.fill(x + 2, y + LINHA - 1, x + 2 + Math.round((LARGURA - 2) * f), y + LINHA, borda);
-            }
-            y += LINHA + 2;
+            item(g, fonte, l, y, cor);
+            y += LINHA_ITEM;
+        }
+        g.pose().popPose();
+    }
+
+    private static void poder(GuiGraphics g, Font fonte, Poder p, int y, int cor) {
+        boolean ligado = p.ativo > 0, espera = !ligado && p.falta > 0;
+        String estado = ligado && p.dura > 0 ? tempo(p.ativo) : espera ? tempo(p.falta) : p.estado;
+        int w = fonte.width(estado);
+        g.fill(MARGEM - 1, y - 1, MARGEM + 9, y + 9, 0x30FFFFFF);
+        g.drawString(fonte, p.tecla, MARGEM + 4 - fonte.width(p.tecla) / 2, y, espera ? 0xFFB4B4B4 : cor, false);
+        texto(g, fonte, p.nome, MARGEM + 12, y, LARGURA - MARGEM * 2 - 14 - w, espera ? 0xFFB4B4B4 : 0xFFFFFFFF);
+        g.drawString(fonte, estado, LARGURA - 4 - w, y, ligado ? cor : 0xFFB4B4B4, false);
+        if (ligado && p.dura > 0) {
+            // so o que esta ligado tem barra: ela encurta ate acabar
+            int cheio = LARGURA - MARGEM - 16;
+            g.fill(MARGEM + 12, y + 9, MARGEM + 12 + Math.round(cheio * Math.min(1.0F, p.ativo / (float) p.dura)), y + 10, cor);
         }
     }
 
-    private static void caixaDaTecla(GuiGraphics g, Font fonte, String tecla, int meio, int y, int borda, int cor) {
-        int w = Math.max(9, fonte.width(tecla) + 4);
-        g.fill(meio - w / 2 - 1, y - 2, meio - w / 2 + w, y + 10, borda);
-        g.fill(meio - w / 2, y - 1, meio - w / 2 + w - 1, y + 9, 0xFF101418);
-        g.drawString(fonte, tecla, meio - fonte.width(tecla) / 2, y, cor, false);
+    private static void item(GuiGraphics g, Font fonte, Linha l, int y, int cor) {
+        boolean pronto = l.falta <= 0;
+        g.pose().pushPose();
+        g.pose().translate(MARGEM - 1.0F, y + 1.0F, 0.0F);
+        g.pose().scale(0.75F, 0.75F, 0.75F);
+        g.renderItem(l.icone, 0, 0);
+        g.renderItemDecorations(fonte, l.icone, 0, 0);
+        g.pose().popPose();
+        int x = MARGEM + 15, cabe = LARGURA - x - 4;
+        texto(g, fonte, l.nome, x, y, cabe, pronto ? 0xFFFFFFFF : 0xFFB4B4B4);
+        texto(g, fonte, l.dica, x, y + 9, cabe, 0xFFC8C8C8);
+        if (!pronto && l.total > 0) {
+            g.fill(x, y + 17, x + Math.round(cabe * (1.0F - Math.min(1.0F, l.falta / (float) l.total))), y + 18, cor);
+        }
     }
 
-    /** Texto menor, encolhido se nao couber. */
-    private static void pequeno(GuiGraphics g, Font fonte, String texto, int x, int y, int cabe, int cor) {
-        float e = Math.min(0.8F, cabe / (float) Math.max(1, fonte.width(texto)));
+    private static String tempo(int ticks) {
+        int s = (ticks + 19) / 20;
+        return s >= 60 ? s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60 : s + "s";
+    }
+
+    /** Encolhe so se nao couber. */
+    private static void texto(GuiGraphics g, Font fonte, String texto, int x, int y, int cabe, int cor) {
+        float e = Math.min(1.0F, cabe / (float) Math.max(1, fonte.width(texto)));
         g.pose().pushPose();
-        g.pose().translate(x, y, 0.0F);
+        g.pose().translate(x, y + (1.0F - e) * 4.0F, 0.0F);
         g.pose().scale(e, e, 1.0F);
         g.drawString(fonte, texto, 0, 0, cor, false);
         g.pose().popPose();

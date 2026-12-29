@@ -63,7 +63,7 @@ public final class ArautoPayloads {
         }
     }
 
-    /** Cliente -> servidor: a tecla do farol (0) ou da arena (1). O servidor confere nivel e recarga. */
+    /** Cliente -> servidor: a tecla do farol (0), da arena (1), do disfarce (2) ou da telepatia (3). O servidor confere nivel e recarga. */
     public record Poder(int qual) implements CustomPacketPayload {
         public static final Type<Poder> TYPE = tipo("arauto_poder");
         public static final StreamCodec<FriendlyByteBuf, Poder> CODEC =
@@ -193,6 +193,39 @@ public final class ArautoPayloads {
         }
     }
 
+    /** Quem esta com as marcas escondidas agora. Vai sempre a lista inteira. */
+    public record Disfarces(java.util.List<UUID> quem) implements CustomPacketPayload {
+        public static final Type<Disfarces> TYPE = tipo("arauto_disfarces");
+        public static final StreamCodec<FriendlyByteBuf, Disfarces> CODEC = StreamCodec.of(
+                (buf, p) -> buf.writeCollection(p.quem, (b, id) -> b.writeUUID(id)),
+                buf -> new Disfarces(buf.readList(b -> b.readUUID())));
+
+        @Override
+        public Type<Disfarces> type() {
+            return TYPE;
+        }
+    }
+
+    /** So para o quadro do proprio Arauto: ticks de disfarce que restam, da recarga dele, e a telepatia. */
+    public record Oculto(int disfarce, int recarga, boolean telepatia, int ouvintes) implements CustomPacketPayload {
+        public static final Type<Oculto> TYPE = tipo("arauto_oculto");
+        public static final StreamCodec<FriendlyByteBuf, Oculto> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Oculto::disfarce, ByteBufCodecs.VAR_INT, Oculto::recarga,
+                ByteBufCodecs.BOOL, Oculto::telepatia, ByteBufCodecs.VAR_INT, Oculto::ouvintes, Oculto::new);
+
+        @Override
+        public Type<Oculto> type() {
+            return TYPE;
+        }
+    }
+
+    /** Manda so a quem ja tem uma versao do mod que conhece este recado. */
+    public static void enviar(net.minecraft.server.level.ServerPlayer p, CustomPacketPayload recado) {
+        if (p.connection != null && p.connection.hasChannel(recado.type())) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, recado);
+        }
+    }
+
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> tipo(String nome) {
         return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, nome));
     }
@@ -218,12 +251,18 @@ public final class ArautoPayloads {
                 (p, ctx) -> ctx.enqueueWork(() -> HudPoderes.recargas(p)));
         registro.playToClient(TrilhaArena.TYPE, TrilhaArena.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> br.csmp.core.ClientMusicaCaos.arena(p.qual())));
+        registro.playToClient(Disfarces.TYPE, Disfarces.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> ArautoCliente.disfarces(p.quem())));
+        registro.playToClient(Oculto.TYPE, Oculto.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> HudPoderes.oculto(p)));
         registro.playToServer(Poder.TYPE, Poder.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer jogador) {
-                if (p.qual() == 0) {
-                    FarolSculk.tecla(jogador);
-                } else {
-                    ArenaSculk.tecla(jogador);
+                switch (p.qual()) {
+                    case 0 -> FarolSculk.tecla(jogador);
+                    case 1 -> ArenaSculk.tecla(jogador);
+                    case 2 -> Disfarce.tecla(jogador);
+                    case 3 -> Telepatia.tecla(jogador);
+                    default -> { }
                 }
             }
         }));

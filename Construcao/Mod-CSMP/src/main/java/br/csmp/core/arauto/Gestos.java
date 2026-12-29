@@ -96,6 +96,9 @@ public final class Gestos {
         if (agarrado(p) != null || QuedaCliente.ativa(p)) {
             return true;
         }
+        if (br.csmp.core.pureza.PuroCliente.agindo(p)) {
+            return true;
+        }
         int[] g = TOCANDO.get(p.getId());
         if (g == null) {
             return false;
@@ -126,6 +129,9 @@ public final class Gestos {
             QuedaCliente.posar(m, p, idade);
             return;
         }
+        if (br.csmp.core.pureza.PuroCliente.posar(m, p, idade)) {
+            return;
+        }
         if (!TOCANDO.isEmpty() && mexendo(p)) {
             int[] g = TOCANDO.get(p.getId());
             float tempo = Math.max(0.0F, idade - g[1]);
@@ -148,7 +154,7 @@ public final class Gestos {
         }
     }
 
-    static float peso(float t, float dura, float entra, float sai) {
+    public static float peso(float t, float dura, float entra, float sai) {
         return Laco.suave(Math.min(t / entra, (dura - t) / sai));
     }
 
@@ -205,7 +211,7 @@ public final class Gestos {
         por(m, v, 1.0F);
     }
 
-    static void por(HumanoidModel<?> m, float[] v, float f) {
+    public static void por(HumanoidModel<?> m, float[] v, float f) {
         float quadrilY = v[1], quadrilZ = v[2], curva = v[3];
         float cos = Mth.cos(curva), sen = Mth.sin(curva);
         float ombroY = quadrilY - 12.0F * cos, ombroZ = quadrilZ - 12.0F * sen;

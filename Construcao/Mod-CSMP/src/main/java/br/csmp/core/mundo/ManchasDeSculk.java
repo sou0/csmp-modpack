@@ -112,7 +112,7 @@ public final class ManchasDeSculk {
             () -> AttachmentType.builder(() -> new Registro()).serialize(Registro.CODEC).build());
 
     /** Lugar purificado ha pouco: o sculk nao entra nele ate a luz se apagar. */
-    private record Luz(ServerLevel mundo, BlockPos centro, long ate) {}
+    private record Luz(ServerLevel mundo, BlockPos centro, long ate, int raio) {}
 
     /** A cura que se espalha: os blocos que faltam, na ordem. */
     private static final class Onda {
@@ -161,7 +161,7 @@ public final class ManchasDeSculk {
     /** A luz de um frasco ainda protege este lugar? */
     static boolean protegido(ServerLevel mundo, BlockPos p) {
         for (Luz l : LUZES) {
-            if (l.mundo == mundo && l.centro.distSqr(p) <= RAIO_MAXIMO * RAIO_MAXIMO) {
+            if (l.mundo == mundo && l.centro.distSqr(p) <= l.raio * l.raio) {
                 return true;
             }
         }
@@ -197,7 +197,7 @@ public final class ManchasDeSculk {
                 longe.add(p.immutable());
             }
         }
-        LUZES.add(new Luz(mundo, centro.immutable(), mundo.getGameTime() + LUZ_DURA));
+        LUZES.add(new Luz(mundo, centro.immutable(), mundo.getGameTime() + LUZ_DURA, RAIO_MAXIMO));
         // de fora para dentro: quem precisa olhar o vizinho para saber o que era encontra terreno limpo
         perto.sort(Comparator.comparingDouble(p -> -p.distSqr(centro)));
         boolean achou = false;
@@ -229,6 +229,36 @@ public final class ManchasDeSculk {
         if (achou && quem != null) {
             defender(mundo, quem);
         }
+    }
+
+    /**
+     * A luz de um Puro (o rastro e o raio das maos) cura na hora o sculk em volta de um ponto. Ao contrario do frasco, nao
+     * chama tentaculo. Devolve quantos blocos curou.
+     */
+    public static int purificarPerto(ServerLevel mundo, net.minecraft.world.phys.Vec3 centro, double raio) {
+        List<BlockPos> perto = new ArrayList<>();
+        int r = (int) Math.ceil(raio);
+        BlockPos meio = BlockPos.containing(centro);
+        for (BlockPos p : BlockPos.betweenClosed(meio.offset(-r, -r, -r), meio.offset(r, r, r))) {
+            if (p.getCenter().distanceToSqr(centro) <= raio * raio && !mundo.isOutsideBuildHeight(p) && chunk(mundo, p) != null) {
+                BlockState b = mundo.getBlockState(p);
+                if (sculk(b) || enfeite(b)) {
+                    perto.add(p.immutable());
+                }
+            }
+        }
+        perto.sort(Comparator.comparingDouble(p -> -p.distSqr(meio)));
+        int n = 0;
+        for (BlockPos p : perto) {
+            if (curar(mundo, p)) {
+                brilho(mundo, p);
+                n++;
+            }
+        }
+        if (n > 0 && LUZES.stream().noneMatch(l -> l.mundo == mundo && l.raio >= r + 2 && l.centro.distSqr(meio) <= 4.0D)) {
+            LUZES.add(new Luz(mundo, meio, mundo.getGameTime() + LUZ_DURA, r + 3));
+        }
+        return n;
     }
 
     private static void brilho(ServerLevel mundo, BlockPos p) {

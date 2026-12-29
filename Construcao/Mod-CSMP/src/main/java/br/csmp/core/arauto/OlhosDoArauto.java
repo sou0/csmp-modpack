@@ -18,25 +18,28 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import org.lwjgl.opengl.GL11;
 
 /**
- * Os olhos acesos do Arauto (niveis 1 a 3), pintados em cima dos olhos da skin de cada jogador: a textura da skin e lida
+ * Os olhos acesos do Arauto (niveis 1 a 3) e do Puro (dourados), pintados em cima dos olhos da skin de cada jogador: a textura da skin e lida
  * uma vez, {@link AcharOlhos} diz onde eles estao e sai daqui uma textura so com eles. Skin sem olhos a vista (mascara,
  * capacete) fica sem: melhor nada do que olhos no lugar errado.
  */
 @EventBusSubscriber(modid = CsmpMod.ID, value = Dist.CLIENT)
-final class OlhosDoArauto {
+public final class OlhosDoArauto {
     /** As duas texturas de uma skin; as duas nulas quando nao se achou olho nenhum. */
-    record Par(int textura, ResourceLocation cor, ResourceLocation brilho) {}
+    public record Par(int textura, ResourceLocation cor, ResourceLocation brilho) {}
+
+    /** Cada time tem as suas cores, entao a mesma skin pode ter dois pares. */
+    private record Chave(ResourceLocation skin, boolean puro) {}
 
     private static final int MAXIMO = 128;
-    private static final Map<ResourceLocation, Par> PRONTOS = new HashMap<>();
-    private static final Map<ResourceLocation, Long> TENTAR_EM = new HashMap<>();
+    private static final Map<Chave, Par> PRONTOS = new HashMap<>();
+    private static final Map<Chave, Long> TENTAR_EM = new HashMap<>();
 
     private OlhosDoArauto() {}
 
     /** null: ainda nao da (a skin esta carregando) ou esta skin nao mostra os olhos. */
-    static Par de(AbstractClientPlayer jogador) {
-        ResourceLocation skin = jogador.getSkin().texture();
-        AbstractTexture textura = Minecraft.getInstance().getTextureManager().getTexture(skin);
+    public static Par de(AbstractClientPlayer jogador, boolean puro) {
+        Chave skin = new Chave(jogador.getSkin().texture(), puro);
+        AbstractTexture textura = Minecraft.getInstance().getTextureManager().getTexture(skin.skin);
         Par par = PRONTOS.get(skin);
         if (par != null && par.textura == textura.getId()) {
             return par.cor == null ? null : par;
@@ -53,7 +56,7 @@ final class OlhosDoArauto {
             PRONTOS.remove(skin);
         }
         try {
-            par = ler(textura.getId());
+            par = ler(textura.getId(), puro);
         } catch (RuntimeException e) {
             Arauto.LOG.warn("Nao deu para ler a skin {}", skin, e);
             par = new Par(textura.getId(), null, null);
@@ -67,7 +70,7 @@ final class OlhosDoArauto {
     }
 
     /** null se a textura ainda esta vazia. */
-    private static Par ler(int id) {
+    private static Par ler(int id, boolean puro) {
         GlStateManager._bindTexture(id);
         int largura = GlStateManager._getTexLevelParameter(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
         int altura = GlStateManager._getTexLevelParameter(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
@@ -104,8 +107,11 @@ final class OlhosDoArauto {
         NativeImage cor = new NativeImage(64, 64, true);
         NativeImage brilho = new NativeImage(64, 64, true);
         for (AcharOlhos.Ponto p : olhos) {
-            pintar(cor, porFora, p.x(), p.y(), 0x062A30);
-            pintar(brilho, porFora, p.x(), p.y(), p.claro() ? 0xA8FFF8 : 0x1FB9BF);
+            pintar(cor, porFora, p.x(), p.y(), puro ? 0xFFC247 : 0x062A30);
+            pintar(brilho, porFora, p.x(), p.y(), puro ? p.claro() ? 0xFFF6CC : 0xFFB62E : p.claro() ? 0xA8FFF8 : 0x1FB9BF);
+            if (puro) {
+                continue;
+            }
             // uma veia escorre do canto de fora de cada olho
             boolean canto = olhos.stream().noneMatch(o -> o.y() == p.y() && (p.x() < 4 ? o.x() < p.x() : o.x() > p.x()));
             int baixo = olhos.stream().filter(o -> o.x() < 4 == p.x() < 4).mapToInt(AcharOlhos.Ponto::y).max().orElse(7);

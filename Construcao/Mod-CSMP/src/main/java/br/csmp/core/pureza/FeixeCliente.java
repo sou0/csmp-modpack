@@ -43,15 +43,22 @@ public final class FeixeCliente {
 
     private static final class Feixe {
         final PurezaPayloads.Feixe p;
+        final float grosso;
         int idade;
 
-        Feixe(PurezaPayloads.Feixe p) {
+        Feixe(PurezaPayloads.Feixe p, float grosso) {
             this.p = p;
+            this.grosso = grosso;
         }
     }
 
     public static void feixe(PurezaPayloads.Feixe p) {
-        FEIXES.add(new Feixe(p));
+        feixe(p, 1.0F);
+    }
+
+    /** {@code grosso}: quantas vezes mais largo que o do teleporte. */
+    static void feixe(PurezaPayloads.Feixe p, float grosso) {
+        FEIXES.add(new Feixe(p, grosso));
     }
 
     public static void piscar(int ticks) {
@@ -90,9 +97,9 @@ public final class FeixeCliente {
                 continue;
             }
             if (f.idade >= DESCIDA) {
-                for (int i = 0; i < 3; i++) {
+                for (int i = 0; i < Math.max(3, Math.round(f.grosso * 4.0F)); i++) {
                     double a = sorte.nextDouble() * Math.PI * 2.0D;
-                    double r = 0.7D + sorte.nextDouble() * 2.4D;
+                    double r = (0.7D + sorte.nextDouble() * 2.4D) * f.grosso;
                     mc.level.addParticle(i == 0 ? ParticleTypes.WAX_ON : ParticleTypes.END_ROD,
                             f.p.x() + Math.cos(a) * r, f.p.base() + 0.1D, f.p.z() + Math.sin(a) * r,
                             0.0D, 0.05D + sorte.nextDouble() * 0.12D, 0.0D);
@@ -119,10 +126,10 @@ public final class FeixeCliente {
             float base = ALTURA * (1.0F - desceu);
             pilha.pushPose();
             pilha.translate(f.p.x() - cam.x, f.p.base() - cam.y, f.p.z() - cam.z);
-            float pulso = 1.0F + 0.06F * Mth.sin(idade * 0.45F);
+            float pulso = f.grosso * (1.0F + 0.06F * Mth.sin(idade * 0.45F));
             // quem esta dentro (ou colado) ve o feixe mais transparente, para nao ficar tudo branco
             float perto = (float) Math.hypot(cam.x - f.p.x(), cam.z - f.p.z());
-            float forte = some * Mth.clamp(perto / 8.0F, 0.55F, 1.0F);
+            float forte = some * Mth.clamp(perto / (8.0F * Math.max(1.0F, f.grosso)), 0.55F, 1.0F);
             // o miolo gira num sentido e o halo no outro; a textura corre para baixo
             RenderType luz = RenderType.eyes(FEIXE);
             VertexConsumer vc = buffers.getBuffer(luz);
@@ -130,18 +137,36 @@ public final class FeixeCliente {
             cilindro(pilha.last(), vc, 0.55F * pulso * some, base, ALTURA, idade * 0.11F, idade * 0.045F, 1.0F * forte);
             cilindro(pilha.last(), vc, 0.62F * pulso * some, base, ALTURA, -idade * 0.09F, idade * 0.05F, 0.8F * forte);
             cilindro(pilha.last(), vc, 1.05F * pulso * some, base, ALTURA, -idade * 0.06F, idade * 0.028F, 0.65F * forte);
-            cilindro(pilha.last(), vc, 1.75F * some, base, ALTURA, idade * 0.02F, idade * 0.012F, 0.35F * forte);
-            cilindro(pilha.last(), vc, 2.6F * some, base, ALTURA, -idade * 0.015F, idade * 0.01F, 0.14F * forte);
+            cilindro(pilha.last(), vc, 1.75F * f.grosso * some, base, ALTURA, idade * 0.02F, idade * 0.012F, 0.35F * forte);
+            cilindro(pilha.last(), vc, 2.6F * f.grosso * some, base, ALTURA, -idade * 0.015F, idade * 0.01F, 0.14F * forte);
             buffers.endBatch(luz);
             RenderType chao = RenderType.eyes(ANEL);
             VertexConsumer anel = buffers.getBuffer(chao);
-            float cresce = Mth.clamp(idade / 26.0F, 0.0F, 1.0F);
+            float cresce = Mth.clamp(idade / 26.0F, 0.0F, 1.0F) * f.grosso;
             anel(pilha.last(), anel, 3.6F * cresce, 0.06F, idade * 0.025F, some);
             anel(pilha.last(), anel, 3.6F * cresce, 0.07F, idade * 0.025F, some);
             anel(pilha.last(), anel, 2.0F * cresce, 0.09F, -idade * 0.055F, some * 0.8F);
             buffers.endBatch(chao);
             pilha.popPose();
         }
+    }
+
+    /** O raio das maos de um Puro: a pilha ja esta na mao, com o y apontado para o alvo. */
+    static void raio(PoseStack pilha, MultiBufferSource.BufferSource buffers, float longe, float t, float forte, float grosso) {
+        RenderType luz = RenderType.eyes(FEIXE);
+        VertexConsumer vc = buffers.getBuffer(luz);
+        float g = grosso * forte * (1.0F + 0.08F * Mth.sin(t * 1.3F));
+        cilindro(pilha.last(), vc, 0.10F * g, 0.0F, longe, t * 0.30F, t * 0.09F, forte);
+        cilindro(pilha.last(), vc, 0.17F * g, 0.0F, longe, -t * 0.24F, t * 0.12F, 0.8F * forte);
+        cilindro(pilha.last(), vc, 0.30F * g, 0.0F, longe, t * 0.15F, t * 0.07F, 0.45F * forte);
+        cilindro(pilha.last(), vc, 0.52F * g, 0.0F, longe, -t * 0.10F, t * 0.05F, 0.18F * forte);
+        buffers.endBatch(luz);
+        // o clarao no ponto em que bate
+        RenderType fim = RenderType.eyes(ANEL);
+        VertexConsumer a = buffers.getBuffer(fim);
+        anel(pilha.last(), a, 0.9F * g, longe - 0.06F, t * 0.2F, forte);
+        anel(pilha.last(), a, 0.5F * g, longe - 0.08F, -t * 0.3F, forte);
+        buffers.endBatch(fim);
     }
 
     private static void cilindro(PoseStack.Pose pose, VertexConsumer vc, float raio, float base, float topo,

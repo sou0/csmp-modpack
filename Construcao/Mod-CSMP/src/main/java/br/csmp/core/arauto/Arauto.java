@@ -64,6 +64,9 @@ public final class Arauto {
         int antes = nivel(jogador);
         nivel = Math.max(0, Math.min(MAXIMO, nivel));
         jogador.getPersistentData().putInt(CHAVE, nivel);
+        if (nivel > 0) {
+            br.csmp.core.pureza.Puro.perder(jogador);
+        }
         time(jogador);
         if (nivel < antes) {
             ArautoPoderes.tirarEfeitos(jogador, nivel);

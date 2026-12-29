@@ -80,6 +80,11 @@ public class CsmpVoz implements VoicechatPlugin {
             if (quem != null && br.csmp.core.sculk.EstatuaSculk.preso(quem.getPlayer().getUuid())) {
                 evento.cancel();
             } else {
+                br.csmp.core.voz.VozDeNivel.microfone(api, evento);
+                if (br.csmp.core.radio.RedeDeRadio.telepatia(api, evento)) {
+                    evento.cancel(); // so os Arautos ouvem
+                    return;
+                }
                 microfone(evento);
                 br.csmp.core.radio.RedeDeRadio.microfone(api, evento);
             }
@@ -87,6 +92,7 @@ public class CsmpVoz implements VoicechatPlugin {
         registro.registerEvent(PlayerDisconnectedEvent.class, evento -> {
             esquecer(evento.getPlayerUuid());
             br.csmp.core.radio.RedeDeRadio.esquecer(evento.getPlayerUuid());
+            br.csmp.core.voz.VozDeNivel.esquecer(evento.getPlayerUuid());
         });
     }
 

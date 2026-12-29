@@ -10,7 +10,7 @@ import org.joml.Vector3f;
  * Desenha tubos (ossos, tentaculos, dedos) ao longo de uma linha de pontos, com grossura variando. A textura da a
  * volta no tubo (u) e se repete ao longo dele (v). Tambem desenha cubos e quadrados soltos para o Nucleo.
  */
-final class Tubo {
+public final class Tubo {
     static final int LADOS = 6;
 
     private Tubo() {}
@@ -19,7 +19,7 @@ final class Tubo {
      * Um pincel que pede o buffer de novo a cada vertice: pode-se alternar entre varios tipos de desenho (osso, sculk,
      * brilho) sem que um feche o outro no meio.
      */
-    static VertexConsumer pincel(net.minecraft.client.renderer.MultiBufferSource fonte, net.minecraft.client.renderer.RenderType tipo) {
+    public static VertexConsumer pincel(net.minecraft.client.renderer.MultiBufferSource fonte, net.minecraft.client.renderer.RenderType tipo) {
         return new VertexConsumer() {
             private VertexConsumer atual;
 

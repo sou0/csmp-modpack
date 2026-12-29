@@ -56,7 +56,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   <li>3, A Corrupcao: ecolocalizacao (no cliente), regenera em cima de sculk. Comida comum so mata metade da fome (a
  *       experiencia tambem alimenta); viaja ate um farol de sculk da staff ({@link FarolSculk}); aldeoes fogem e nao negociam, golens atacam. Um som grave denuncia a posicao a cada 25 a 45 s.</li>
  *   <li>4, O Receptaculo: grito sonico (tecla, atravessa armadura e escudo), arena de sculk ({@link ArenaSculk}) e Resistencia II. Os Puros veem a aura
- *       (no cliente).</li>
+ *       (no cliente). A insanidade o fortalece e a voz dele fica demoniaca ({@link br.csmp.core.voz.VozDeNivel}).</li>
  * </ul>
  */
 @EventBusSubscriber(modid = CsmpMod.ID)
@@ -85,7 +85,7 @@ public final class ArautoPoderes {
 
     private ArautoPoderes() {}
 
-    private static MobEffectInstance oculto(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> efeito, int ticks, int forca) {
+    public static MobEffectInstance oculto(net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> efeito, int ticks, int forca) {
         return new MobEffectInstance(efeito, ticks, forca, true, false, false);
     }
 
@@ -99,7 +99,7 @@ public final class ArautoPoderes {
         }
     }
 
-    private static void tirarSeOculto(ServerPlayer jogador, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> efeito) {
+    public static void tirarSeOculto(ServerPlayer jogador, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> efeito) {
         MobEffectInstance e = jogador.getEffect(efeito);
         if (e != null && e.isAmbient() && !e.isVisible()) {
             jogador.removeEffect(efeito);
@@ -153,6 +153,7 @@ public final class ArautoPoderes {
         // 4: resistencia alta
         if (nivel >= 4) {
             jogador.addEffect(oculto(MobEffects.DAMAGE_RESISTANCE, 60, 1));
+            forcaDaInsanidade(jogador);
         }
         // 3 em diante: o som grave que denuncia a posicao, a cada 25 a 45 segundos
         if (nivel >= 3) {
@@ -165,6 +166,23 @@ public final class ArautoPoderes {
                 mundo.playSound(null, jogador.getX(), jogador.getY(), jogador.getZ(), SoundEvents.WARDEN_AMBIENT,
                         SoundSource.PLAYERS, 3.0F, 0.45F);
             }
+        }
+    }
+
+    /**
+     * 4: a insanidade vira forca (tabela do lider, 28/12). 25: Velocidade I. 50: Velocidade II e Pressa I. 75: Velocidade II,
+     * Pressa II e Forca I. 100: Velocidade I, Resistencia I e Forca I (a Resistencia II do nivel 4 ja cobre a dele).
+     */
+    private static void forcaDaInsanidade(ServerPlayer jogador) {
+        int faixa = br.csmp.core.sanidade.ServerSanidade.faixa(br.csmp.core.sanidade.Sanidade.efetiva(jogador));
+        if (faixa >= 1) {
+            jogador.addEffect(oculto(MobEffects.MOVEMENT_SPEED, 50, faixa == 2 || faixa == 3 ? 1 : 0));
+        }
+        if (faixa == 2 || faixa == 3) {
+            jogador.addEffect(oculto(MobEffects.DIG_SPEED, 50, faixa - 2));
+        }
+        if (faixa >= 3) {
+            jogador.addEffect(oculto(MobEffects.DAMAGE_BOOST, 50, 0));
         }
     }
 

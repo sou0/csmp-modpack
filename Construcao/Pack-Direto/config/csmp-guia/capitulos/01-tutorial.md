@@ -278,19 +278,11 @@ O mundo do CSMP é grande e variado. Vale sair de casa, mas sempre com luz, comi
 
 - **Luki's Ancient Cities**: cidades antigas novas no Deep Dark.
 - **Ancient Remnants**: monólitos misteriosos com poderes escondidos.
-- **Recipes & Structures**: estruturas que entram no seu Field Guide quando descobertas.
 
 ## Dimensões
 
 - **Deeper and Darker**: além das cidades antigas existe o **Otherside**, uma dimensão de sculk. Muito perigosa.
 - **The Beyond**: um End muito maior e cheio de novidades.
-
-## Field Guide
-
-O **Field Guide** é um diário de explorador. Abra com {tecla:key.fieldguide.open}.
-
-- Olhe uma planta, animal ou monstro com a [[minecraft:spyglass]] e segure {tecla:key.fieldguide.scan} para anotar.
-- Cada descoberta vira uma página com informações.
 
 ## Fotografia e arte
 
@@ -343,7 +335,6 @@ Com o inventário aberto, passe o mouse sobre um item e aperte:
 ## Mundo
 
 - Mapa: {tecla:gui.xaero_open_map}.
-- Field Guide: {tecla:key.fieldguide.open}.
 - Explicação do Create: segure {tecla:key.ponder.ponder}.
 - Mostrar a interface escondida: {tecla:key.autohud.peek-hud}. O **Auto HUD** esconde a barra de vida e afins quando você não precisa delas.
 
