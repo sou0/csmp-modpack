@@ -18,11 +18,11 @@ mods/fancy-entity-renderer-neoforge-1.21-0.4.9.jar
 mods/GEODE-v1.0.5-RP1.118.0-mc1.18-26.4.jar
 mods/Hide_Nameplates-neoforge-1.21.1-1.0.jar
 mods/immersiveoverlays-1.8.10-1.21.1-neoforge.jar
-mods/InventoryInteractions-2.4.0-1.21.1-neoforge.jar
-mods/InventoryParticles-5.1.0-1.21.1-neoforge.jar
+mods/InventoryInteractions-2.5.0-1.21.1-neoforge.jar
+mods/InventoryParticles-5.2.0-1.21.1-neoforge.jar
 mods/lambdynamiclights-4.8.12-1.21.1.jar
 mods/let-them-talk-1.0.3+1.21.1+neoforge.jar
-mods/MossyLib-2.2.0-1.21.1-neoforge.jar
+mods/MossyLib-2.3.0-1.21.1-neoforge.jar
 mods/MouseTweaks-neoforge-mc1.21-2.26.1.jar
 mods/notenoughanimations-neoforge-1.12.8-mc1.21.1.jar
 mods/particular-1.21.1-NeoForge-1.6.3.jar

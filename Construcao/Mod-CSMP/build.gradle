@@ -33,14 +33,14 @@ dependencies {
     compileOnly files('../Pack-Direto/mods/tremor-neoforge-1.21.1-2.0.0.jar')
     compileOnly files('../Pack-Direto/mods/voicechat-neoforge-1.21.1-2.6.28.jar')
     // Create: Atmospherics (MIT): so para avisar o cache da costa quando um bloco muda
-    compileOnly files('../Pack-Direto/mods/create_atmospherics-2.1.0.jar')
+    compileOnly files('../Pack-Direto/mods/create_atmospherics-2.1.1.jar')
     // JEI: so para devolver a ele as receitas do jogo que o EMI tira (livro do Cinematic)
     compileOnly files('../Pack-Direto/mods/jei-1.21.1-neoforge-19.76.1.484.jar')
     // Player Animator: so para tocar a animacao de arrancar a venda (feita no Blockbench, exportada pelo GeckoLib)
     compileOnly files('../Pack-Direto/mods/player-animation-lib-forge-2.0.4+1.21.1.jar')
     compileOnly files('../Pack-Direto/mods/entity_model_features-3.3.17-1.21-neoforge.jar')
     compileOnly files('../Pack-Direto/mods/entity_texture_features-7.2.11-1.21-neoforge.jar')
-    compileOnly files('../Pack-Direto/mods/Jade-1.21.1-NeoForge-15.10.6.jar')
+    compileOnly files('../Pack-Direto/mods/Jade-1.21.1-NeoForge-15.11.0.jar')
 }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

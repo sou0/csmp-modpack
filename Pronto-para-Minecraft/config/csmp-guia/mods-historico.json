@@ -1,5 +1,36 @@
 [
   {
+    "versao": "2026-12-29 18:08",
+    "entraram": [],
+    "sairam": [],
+    "atualizados": [
+      "Asphodel API",
+      "BadOptimizations",
+      "Contraption Lights",
+      "Create Controlling",
+      "Create: Atmospherics",
+      "Create: Loconautics",
+      "Diegesis",
+      "Fancy World Animations",
+      "Hands-On Delight",
+      "HPSlib",
+      "ImmediatelyFast",
+      "Immersive Aircraft",
+      "Immersive Paintings",
+      "Inventory Interactions",
+      "Inventory Particles",
+      "Jade",
+      "kotlinforforge",
+      "Malisis Doors (Reborn)",
+      "ModernFix",
+      "Moonlight Lib",
+      "MossyLib",
+      "Rustling Leaves",
+      "The Illusioner",
+      "Veil"
+    ]
+  },
+  {
     "versao": "2026-12-29 16:27",
     "entraram": [],
     "sairam": [

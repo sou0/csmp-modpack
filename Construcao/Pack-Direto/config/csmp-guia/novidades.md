@@ -1,3 +1,8 @@
+# 29/12/2026 | Mods atualizados
+
+## Mods
+- **24 mods** foram para versões mais novas, entre eles Immersive Aircraft, The Illusioner, Hands On Delight, Jade e Immersive Paintings.
+
 # 29/12/2026 | Ajustes da noite
 
 ## Jogo
