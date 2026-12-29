@@ -120,7 +120,7 @@ public final class VozDeNivel {
             f.aberta = false;
             if (p == null || voz == null || f.codificador == null || f.codificador.isClosed() || p.isSpectator()
                     || br.csmp.core.arauto.Telepatia.ligada(p.getUUID()) || br.csmp.core.fantasma.Fantasma.vanished(p)
-                    || br.csmp.core.sculk.EstatuaSculk.preso(p.getUUID())) {
+                    || br.csmp.core.sculk.EstatuaSculk.mudo(p.getUUID())) {
                 return;
             }
             VoicechatConnection c = voz.getConnectionOf(p.getUUID());

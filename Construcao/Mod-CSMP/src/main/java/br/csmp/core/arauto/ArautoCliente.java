@@ -236,7 +236,11 @@ public final class ArautoCliente {
         // um servidor com o mod antigo tomaria estes dois pela arena: so vao para quem conhece os recados novos
         boolean conhece = mc.player.connection.hasChannel(br.csmp.core.pureza.PuroPayloads.Poder.TYPE);
         while (DISFARCE.consumeClick()) {
-            if (meu >= 1 && mc.screen == null && conhece) {
+            if (Formas.forma(mc.player) == Formas.RAPINA) {
+                if (mc.screen == null) {
+                    PacketDistributor.sendToServer(new FormaPayloads.Modo());
+                }
+            } else if (meu >= 1 && mc.screen == null && conhece) {
                 PacketDistributor.sendToServer(new ArautoPayloads.Poder(2));
             }
             br.csmp.core.pureza.PuroCliente.usar(br.csmp.core.pureza.PuroPoderes.RASTRO);

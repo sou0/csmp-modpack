@@ -67,11 +67,18 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 @EventBusSubscriber(modid = CsmpMod.ID)
 public final class EstatuaSculk {
-    private static final int DURACAO = 20 * 20;
+    private static final int DURACAO = 20 * 14;
     private static final int FASES = 16;
     /** Em que tick o sculk fecha as pernas e os bracos (o desenho das fases 7 e 12). */
-    private static final int PERNAS_EM = 175;
-    private static final int BRACOS_EM = 300;
+    private static final int PERNAS_EM = 122;
+    private static final int BRACOS_EM = 210;
+    /** O jeito rapido (/csmp estatua ... rapido e a mordida do Carniceiro): a pessoa ja para na hora e se fecha em 2 s. */
+    private static final int PASSO_RAPIDO = DURACAO / 40;
+    /** Libertar: em que ticks o sculk racha, a fase do desenho que sobra depois de cada vez, e quando estoura. */
+    private static final int[] RACHA = {18, 34, 50}, SOBRA = {8, 5, 2};
+    static final int LIVRE = 66;
+    /** A cabeca da estatua: como sempre (olha, nao fala), solta (olha e fala) ou congelada (nem uma coisa nem outra). */
+    static final int CABECA_OLHA = 0, CABECA_SOLTA = 1, CABECA_DURA = 2;
     private static final String ARQUIVO = "csmp_estatuas_de_sculk";
     private static final ResourceLocation TRAVA = ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "estatua_sculk");
 
@@ -79,6 +86,8 @@ public final class EstatuaSculk {
     private static final Set<UUID> SEM_PERNAS = ConcurrentHashMap.newKeySet();
     private static final Set<UUID> SEM_MAOS = ConcurrentHashMap.newKeySet();
     private static final Set<UUID> PRESOS = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> FALAM = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> DUROS = ConcurrentHashMap.newKeySet();
 
     private EstatuaSculk() {}
 
@@ -89,6 +98,10 @@ public final class EstatuaSculk {
         PoseDeEstatua pose;
         int etapa;
         int gravada;
+        boolean rapido;
+        int cabeca;
+        /** Ticks desde que comecou a se libertar. */
+        int cura;
         int faseEnviada = -2;
         int etapaEnviada = -1;
     }
@@ -102,7 +115,9 @@ public final class EstatuaSculk {
                 CompoundTag c = (CompoundTag) t;
                 Registro r = new Registro();
                 r.nome = c.getString("nome");
-                r.ticks = c.getInt("ticks");
+                r.ticks = Math.min(DURACAO, c.getInt("ticks"));
+                r.rapido = c.getBoolean("rapido");
+                r.cabeca = c.getInt("cabeca");
                 r.curando = c.getBoolean("curando");
                 r.etapa = c.getInt("etapa");
                 r.gravada = c.getInt("gravada");
@@ -120,6 +135,8 @@ public final class EstatuaSculk {
                 c.putUUID("id", id);
                 c.putString("nome", r.nome);
                 c.putInt("ticks", r.ticks);
+                c.putBoolean("rapido", r.rapido);
+                c.putInt("cabeca", r.cabeca);
                 c.putBoolean("curando", r.curando);
                 c.putInt("etapa", r.etapa);
                 c.putInt("gravada", r.gravada);
@@ -152,7 +169,7 @@ public final class EstatuaSculk {
 
     private static SculkPayloads.Estatua recado(UUID id, Registro r) {
         int fase = Math.min(FASES - 1, (int) (r.ticks / (float) DURACAO * FASES));
-        return new SculkPayloads.Estatua(id, fase, r.curando ? 0 : r.etapa, r.gravada, Optional.ofNullable(r.pose));
+        return new SculkPayloads.Estatua(id, fase, r.etapa, r.gravada, Optional.ofNullable(r.pose));
     }
 
     /** A etapa de quem esta virando (ou virou) estatua, mesmo fora do jogo; -1 se nao esta ou ja se curando. */
@@ -161,7 +178,17 @@ public final class EstatuaSculk {
         return r == null || r.curando ? -1 : r.etapa;
     }
 
-    /** Estatua por inteiro (so a cabeca ainda vira; nao fala). */
+    /** Estatua que nao fala (nem no chat nem na voz): por inteiro e sem a cabeca solta. */
+    public static boolean mudo(UUID id) {
+        return PRESOS.contains(id) && !FALAM.contains(id);
+    }
+
+    /** A cabeca tambem esta congelada. */
+    public static boolean cabecaDura(UUID id) {
+        return PRESOS.contains(id) && DUROS.contains(id);
+    }
+
+    /** Estatua por inteiro (so a cabeca ainda vira). */
     public static boolean preso(UUID id) {
         return PRESOS.contains(id);
     }
@@ -193,7 +220,11 @@ public final class EstatuaSculk {
     public static LiteralArgumentBuilder<CommandSourceStack> comandoEstatua() {
         return Commands.literal("estatua")
                 .then(Commands.argument("jogadores", EntityArgument.players())
-                        .executes(ctx -> virar(ctx.getSource(), EntityArgument.getPlayers(ctx, "jogadores"))));
+                        .executes(ctx -> virar(ctx.getSource(), EntityArgument.getPlayers(ctx, "jogadores"), false))
+                        .then(Commands.literal("rapido")
+                                .executes(ctx -> virar(ctx.getSource(), EntityArgument.getPlayers(ctx, "jogadores"), true)))
+                        .then(Commands.literal("cabeca")
+                                .executes(ctx -> cabeca(ctx.getSource(), EntityArgument.getPlayers(ctx, "jogadores")))));
     }
 
     public static LiteralArgumentBuilder<CommandSourceStack> comandoCurar() {
@@ -204,30 +235,84 @@ public final class EstatuaSculk {
                         .executes(ctx -> curar(ctx.getSource(), GameProfileArgument.getGameProfiles(ctx, "jogadores"))));
     }
 
-    private static int virar(CommandSourceStack fonte, Collection<ServerPlayer> jogadores) {
+    /** O sculk comeca a tomar esta pessoa. Falso se ja esta tomando (ou tomou). */
+    public static boolean comecar(ServerPlayer j, boolean rapido) {
+        Dados d = dados(j.server);
+        Registro r = d.todos.get(j.getUUID());
+        if (r != null && !r.curando) {
+            return false;
+        }
+        if (r == null) {
+            r = new Registro();
+            d.todos.put(j.getUUID(), r);
+        }
+        r.nome = j.getGameProfile().getName();
+        r.curando = false;
+        r.cura = 0;
+        r.rapido = rapido;
+        r.cabeca = CABECA_OLHA;
+        r.pose = null;
+        r.etapa = 0;
+        r.gravada = 0;
+        r.etapaEnviada = -1;
+        cabecaDe(j.getUUID(), r.cabeca);
+        PacketDistributor.sendToAllPlayers(new SculkPayloads.Cabeca(j.getUUID(), r.cabeca, false));
+        j.serverLevel().playSound(null, j.blockPosition(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 1.0F, rapido ? 1.0F : 0.7F);
+        j.displayClientMessage(Component.literal(rapido ? "O sculk te prendeu." : "O sculk está atrás de você...").withColor(0x6FE6E0), true);
+        d.setDirty();
+        return true;
+    }
+
+    private static void cabecaDe(UUID id, int cabeca) {
+        marcar(FALAM, id, cabeca == CABECA_SOLTA);
+        marcar(DUROS, id, cabeca == CABECA_DURA);
+    }
+
+    /** Solta a cabeca da estatua (olha e fala); de novo, congela ela onde estiver. */
+    private static int cabeca(CommandSourceStack fonte, Collection<ServerPlayer> jogadores) {
         Dados d = dados(fonte.getServer());
         int n = 0;
         for (ServerPlayer j : jogadores) {
+            String nome = j.getGameProfile().getName();
             Registro r = d.todos.get(j.getUUID());
-            if (r != null && !r.curando) {
-                Msg.erro(fonte, j.getGameProfile().getName() + " ja esta virando sculk.");
+            if (r == null || r.curando || r.etapa < 3) {
+                Msg.erro(fonte, nome + (r == null || r.curando ? " não é estátua de sculk." : " ainda não virou estátua por inteiro."));
                 continue;
             }
-            if (r == null) {
-                r = new Registro();
-                d.todos.put(j.getUUID(), r);
+            boolean solta = r.cabeca != CABECA_SOLTA;
+            r.cabeca = solta ? CABECA_SOLTA : CABECA_DURA;
+            if (!solta && r.pose != null) {
+                r.pose = r.pose.comCabeca(j.getYRot(), j.getXRot());
+                PacketDistributor.sendToAllPlayers(recado(j.getUUID(), r));
             }
-            r.nome = j.getGameProfile().getName();
-            r.curando = false;
-            r.pose = null;
-            r.etapa = 0;
-            r.gravada = 0;
-            r.etapaEnviada = -1;
-            j.serverLevel().playSound(null, j.blockPosition(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 1.0F, 0.7F);
-            j.displayClientMessage(Component.literal("O sculk está atrás de você...").withColor(0x6FE6E0), true);
+            cabecaDe(j.getUUID(), r.cabeca);
+            PacketDistributor.sendToAllPlayers(new SculkPayloads.Cabeca(j.getUUID(), r.cabeca, true));
+            ServerLevel m = j.serverLevel();
+            double y = j.getEyeY();
+            m.playSound(null, j.blockPosition(), solta ? SoundEvents.SCULK_BLOCK_BREAK : SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.PLAYERS, 1.6F, 0.7F);
+            m.playSound(null, j.blockPosition(), solta ? SoundEvents.DEEPSLATE_BREAK : SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.PLAYERS, 1.4F, 0.8F);
+            m.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, Blocks.SCULK.defaultBlockState()),
+                    j.getX(), y, j.getZ(), solta ? 45 : 15, 0.25D, 0.25D, 0.25D, 0.12D);
+            m.sendParticles(ParticleTypes.SCULK_SOUL, j.getX(), y, j.getZ(), 6, 0.2D, 0.2D, 0.2D, 0.03D);
+            j.displayClientMessage(Component.literal(solta ? "Sua cabeça está livre: você pode olhar e falar."
+                    : "O sculk fechou a sua cabeça de novo.").withColor(0x6FE6E0), true);
+            Msg.ok(fonte, solta ? "A cabeça de " + nome + " está livre: olha e fala. Use de novo para congelar."
+                    : "A cabeça de " + nome + " congelou de novo.", true);
             n++;
         }
         d.setDirty();
+        return n;
+    }
+
+    private static int virar(CommandSourceStack fonte, Collection<ServerPlayer> jogadores, boolean rapido) {
+        int n = 0;
+        for (ServerPlayer j : jogadores) {
+            if (!comecar(j, rapido)) {
+                Msg.erro(fonte, j.getGameProfile().getName() + " já está virando sculk.");
+                continue;
+            }
+            n++;
+        }
         if (n > 0) {
             Msg.ok(fonte, "O sculk está tomando {" + n + "} " + (n == 1 ? "jogador" : "jogadores")
                     + ". Para soltar: /csmp curar <nome>.", true);
@@ -251,11 +336,14 @@ public final class EstatuaSculk {
     }
 
     private static void soltar(MinecraftServer servidor, UUID id, Registro r) {
+        if (r.curando) {
+            return;
+        }
+        // quem ja esta preso continua preso ate o sculk estourar (ver libertar)
         r.curando = true;
-        r.etapa = 0;
-        r.gravada = 0;
-        r.pose = null;
-        marcar(id, 0);
+        r.cura = 0;
+        cabecaDe(id, CABECA_OLHA);
+        r.cabeca = CABECA_OLHA;
         ServerPlayer online = servidor.getPlayerList().getPlayer(id);
         if (online != null) {
             online.serverLevel().playSound(null, online.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, 1.6F);
@@ -312,35 +400,41 @@ public final class EstatuaSculk {
     /** Um tick de um jogador; false quando ele terminou de se curar. */
     private static boolean passo(ServerPlayer j, Registro r) {
         ServerLevel nivel = j.serverLevel();
-        if (r.curando) {
+        if (r.curando && r.etapa >= 1) {
+            if (libertar(nivel, j, r)) {
+                return false;
+            }
+        } else if (r.curando) {
             r.ticks = Math.max(0, r.ticks - 5);
             if (j.tickCount % 3 == 0) {
                 nivel.sendParticles(ParticleTypes.END_ROD, j.getX(), j.getY() + 1.0D, j.getZ(), 3, 0.35D, 0.7D, 0.35D, 0.02D);
             }
             if (r.ticks == 0) {
-                marcar(j.getUUID(), 0);
-                travar(j, false);
-                nivel.playSound(null, j.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.6F, 1.2F);
-                PacketDistributor.sendToAllPlayers(new SculkPayloads.Estatua(j.getUUID(), -1, 0, 0, Optional.empty()));
-                j.displayClientMessage(Component.literal("Você está livre do sculk.").withColor(0xFFE08A), true);
+                acabou(nivel, j);
                 return false;
             }
         } else if (r.ticks < DURACAO) {
-            r.ticks++;
-            if (r.ticks == 1) {
+            r.ticks = Math.min(DURACAO, r.ticks + (r.rapido ? PASSO_RAPIDO : 1));
+            if (r.ticks <= PASSO_RAPIDO) {
                 j.stopRiding();
             }
         }
         float p = r.ticks / (float) DURACAO;
         int alvo = r.ticks >= DURACAO ? 3 : r.ticks >= BRACOS_EM ? 2 : r.ticks >= PERNAS_EM ? 1 : 0;
+        if (r.rapido) {
+            alvo = Math.max(2, alvo);
+        }
         // as pernas so travam com os pes em algum lugar; o resto vem no seu tempo
-        if (!r.curando && alvo > r.etapa && (r.etapa > 0 || j.onGround() || j.isInWater() || j.isPassenger())) {
+        while (!r.curando && alvo > r.etapa && (r.rapido || r.etapa > 0 || j.onGround() || j.isInWater() || j.isPassenger())) {
             r.etapa++;
             travou(nivel, j, r.etapa);
+            if (!r.rapido) {
+                break;
+            }
         }
-        marcar(j.getUUID(), r.curando ? 0 : r.etapa);
-        travar(j, !r.curando && r.etapa >= 1);
-        if (!r.curando && r.etapa >= 1) {
+        marcar(j.getUUID(), r.etapa);
+        travar(j, r.etapa >= 1);
+        if (r.etapa >= 1) {
             j.getFoodData().setFoodLevel(20);
             j.setAirSupply(j.getMaxAirSupply());
             j.clearFire();
@@ -350,7 +444,7 @@ public final class EstatuaSculk {
             }
         }
         int fase = Math.min(FASES - 1, (int) (p * FASES));
-        int etapa = r.curando ? 0 : r.etapa;
+        int etapa = r.etapa;
         if (fase != r.faseEnviada || etapa != r.etapaEnviada || j.tickCount % 100 == 0) {
             r.faseEnviada = fase;
             r.etapaEnviada = etapa;
@@ -378,6 +472,55 @@ public final class EstatuaSculk {
         } else if (!r.curando && j.tickCount % 40 == 0) {
             nivel.sendParticles(ParticleTypes.SCULK_SOUL, j.getX(), j.getY() + 1.4D, j.getZ(), 1, 0.25D, 0.2D, 0.25D, 0.02D);
         }
+        return true;
+    }
+
+    /** A pessoa ficou livre: tira as travas e avisa todo mundo. */
+    private static void acabou(ServerLevel nivel, ServerPlayer j) {
+        marcar(j.getUUID(), 0);
+        cabecaDe(j.getUUID(), CABECA_OLHA);
+        travar(j, false);
+        nivel.playSound(null, j.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.6F, 1.2F);
+        PacketDistributor.sendToAllPlayers(new SculkPayloads.Estatua(j.getUUID(), -1, 0, 0, Optional.empty()));
+        j.displayClientMessage(Component.literal("Você está livre do sculk.").withColor(0xFFE08A), true);
+    }
+
+    /**
+     * A libertacao: a estatua treme com luz saindo das rachaduras (o desenho e do cliente), o sculk cai aos pedacos em tres
+     * vezes, da cabeca para os pes, e no fim estoura em luz. So ai a pessoa se mexe. Verdadeiro quando acabou.
+     */
+    private static boolean libertar(ServerLevel nivel, ServerPlayer j, Registro r) {
+        r.cura++;
+        double x = j.getX(), y = j.getY(), z = j.getZ();
+        if (r.cura == 1) {
+            PacketDistributor.sendToAllPlayers(new SculkPayloads.Cura(j.getUUID()));
+        }
+        var pedacos = new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, Blocks.SCULK.defaultBlockState());
+        // uma espiral de luz sobe em volta
+        double ang = r.cura * 0.42D, sobe = (r.cura % 33) / 33.0D * 2.1D;
+        for (int i = 0; i < 2; i++) {
+            nivel.sendParticles(ParticleTypes.END_ROD, x + Math.cos(ang + i * Math.PI) * 0.75D, y + sobe, z + Math.sin(ang + i * Math.PI) * 0.75D,
+                    1, 0.0D, 0.0D, 0.0D, 0.0D);
+        }
+        for (int i = 0; i < RACHA.length; i++) {
+            if (r.cura == RACHA[i]) {
+                r.ticks = Math.min(r.ticks, DURACAO * SOBRA[i] / FASES);
+                double alto = y + 1.6D - i * 0.55D;
+                nivel.playSound(null, j.blockPosition(), SoundEvents.DEEPSLATE_BREAK, SoundSource.PLAYERS, 1.6F, 0.7F + i * 0.15F);
+                nivel.playSound(null, j.blockPosition(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1.4F, 0.8F + i * 0.2F);
+                nivel.sendParticles(pedacos, x, alto, z, 35, 0.3D, 0.2D, 0.3D, 0.1D);
+                nivel.sendParticles(ParticleTypes.END_ROD, x, alto, z, 10, 0.25D, 0.2D, 0.25D, 0.06D);
+            }
+        }
+        if (r.cura < LIVRE) {
+            return false;
+        }
+        nivel.sendParticles(ParticleTypes.FLASH, x, y + 1.0D, z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        nivel.sendParticles(pedacos, x, y + 0.9D, z, 90, 0.35D, 0.7D, 0.35D, 0.3D);
+        nivel.sendParticles(ParticleTypes.END_ROD, x, y + 1.0D, z, 45, 0.2D, 0.5D, 0.2D, 0.16D);
+        nivel.playSound(null, j.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.4F, 0.7F);
+        nivel.playSound(null, j.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0F, 1.5F);
+        acabou(nivel, j);
         return true;
     }
 
@@ -475,11 +618,18 @@ public final class EstatuaSculk {
             return;
         }
         Dados d = dados(j.server);
-        d.todos.forEach((id, r) -> PacketDistributor.sendToPlayer(j, recado(id, r)));
+        d.todos.forEach((id, r) -> {
+            PacketDistributor.sendToPlayer(j, recado(id, r));
+            if (r.cabeca != CABECA_OLHA) {
+                PacketDistributor.sendToPlayer(j, new SculkPayloads.Cabeca(id, r.cabeca, false));
+            }
+        });
         Registro r = d.todos.get(j.getUUID());
         if (r != null) {
             r.faseEnviada = -2;
-            if (!r.curando && r.etapa >= 1) {
+            r.cura = 0;
+            cabecaDe(j.getUUID(), r.cabeca);
+            if (r.etapa >= 1) {
                 // ja entra travado, sem um tick de folga
                 marcar(j.getUUID(), r.etapa);
                 travar(j, true);
@@ -490,6 +640,7 @@ public final class EstatuaSculk {
     @SubscribeEvent
     public static void saiu(PlayerEvent.PlayerLoggedOutEvent evento) {
         marcar(evento.getEntity().getUUID(), 0);
+        cabecaDe(evento.getEntity().getUUID(), CABECA_OLHA);
     }
 
     @SubscribeEvent
@@ -497,6 +648,8 @@ public final class EstatuaSculk {
         SEM_PERNAS.clear();
         SEM_MAOS.clear();
         PRESOS.clear();
+        FALAM.clear();
+        DUROS.clear();
     }
 
     // ------------------------------------------------------------------ estatua nao faz nada e nao morre
@@ -566,7 +719,7 @@ public final class EstatuaSculk {
 
     @SubscribeEvent
     public static void falar(ServerChatEvent evento) {
-        if (preso(evento.getPlayer().getUUID())) {
+        if (mudo(evento.getPlayer().getUUID())) {
             evento.setCanceled(true);
         }
     }

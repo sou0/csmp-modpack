@@ -37,6 +37,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   <li>Transmite quem fala a ate {@link #PERTO_DO_MICROFONE} blocos de uma base com o microfone aberto. O microfone
  *       e aberto no painel da base e fecha sozinho quando nao ha ninguem perto dela (nem depois de reiniciar).</li>
  *   <li>Cada base da frequencia toca o que passa no alto-falante (som de posicao, ate 14 blocos).</li>
+ *   <li>Os operadores ouvem todas as frequencias, onde estiverem (pedido do lider, 29/12).</li>
  * </ul>
  * A voz sai limpa e clara, com um eco longo de templo. Ao comecar toca um sininho e, ao soltar, o eco termina com
  * outro, mais grave.
@@ -62,10 +63,10 @@ public final class RedeDeRadio {
     private record Antena(ResourceKey<Level> dim, BlockPos pos, int freq, boolean ouvida) {
     }
 
-    private record Retrato(Map<UUID, Ouvinte> jogadores, List<Antena> bases) {
+    private record Retrato(Map<UUID, Ouvinte> jogadores, List<Antena> bases, List<Ouvinte> operadores) {
     }
 
-    private static volatile Retrato retrato = new Retrato(Map.of(), List.of());
+    private static volatile Retrato retrato = new Retrato(Map.of(), List.of(), List.of());
     private static volatile MinecraftServer servidor;
     private static volatile boolean categoriaRegistrada;
 
@@ -120,7 +121,13 @@ public final class RedeDeRadio {
         }
         Map<UUID, Ouvinte> jogadores = MICROFONES.isEmpty() ? Map.of() : quemTransmite(s);
         List<Antena> bases = new ArrayList<>();
+        List<Ouvinte> operadores = new ArrayList<>();
         if (!jogadores.isEmpty()) {
+            for (ServerPlayer j : s.getPlayerList().getPlayers()) {
+                if (j.hasPermissions(2)) {
+                    operadores.add(new Ouvinte(j.getUUID(), j.level().dimension(), j.getX(), j.getEyeY(), j.getZ(), -1));
+                }
+            }
             for (BasesDeRadio.Base b : BasesDeRadio.de(s).todas()) {
                 ServerLevel nivel = s.getLevel(b.dimensao());
                 boolean ouvida = false;
@@ -136,7 +143,7 @@ public final class RedeDeRadio {
                 bases.add(new Antena(b.dimensao(), b.pos(), b.freq(), ouvida));
             }
         }
-        retrato = new Retrato(Map.copyOf(jogadores), List.copyOf(bases));
+        retrato = new Retrato(Map.copyOf(jogadores), List.copyOf(bases), List.copyOf(operadores));
         fecharSilenciosas();
     }
 
@@ -176,7 +183,7 @@ public final class RedeDeRadio {
         }
         TRANSMISSOES.clear();
         MICROFONES.clear();
-        retrato = new Retrato(Map.of(), List.of());
+        retrato = new Retrato(Map.of(), List.of(), List.of());
         servidor = null;
         categoriaRegistrada = false;
     }
@@ -324,35 +331,63 @@ public final class RedeDeRadio {
             }
             canal.send(opus);
         }
+        for (Ouvinte op : r.operadores()) {
+            if (!jaOuve(r, freq, quem, op)) {
+                paraCabeca(voz, t, op.id(), opus);
+            }
+        }
     }
 
-    /** Direto na cabeca de cada Arauto, sem lugar de onde vem. */
+    /** O operador ao lado de quem fala, ou de um cristal que toca esta fala, ja ouve: direto na cabeca ficaria dobrado. */
+    private static boolean jaOuve(Retrato r, int freq, Ouvinte quem, Ouvinte op) {
+        if (op.dim() == quem.dim() && perto(op, quem.x(), quem.y(), quem.z(), PERTO_DE_QUEM_FALA)) {
+            return true;
+        }
+        for (Antena a : r.bases()) {
+            if (a.freq() == freq && a.dim() == op.dim() && perto(op, a.pos().getX() + 0.5D, a.pos().getY() + 0.6D,
+                    a.pos().getZ() + 0.5D, ALCANCE_DO_ALTO_FALANTE)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean perto(Ouvinte o, double x, double y, double z, double raio) {
+        double dx = o.x() - x, dy = o.y() - y, dz = o.z() - z;
+        return dx * dx + dy * dy + dz * dz < raio * raio;
+    }
+
+    /** Direto na cabeca de cada Arauto (e dos operadores), sem lugar de onde vem. */
     private static void enviarMente(VoicechatServerApi voz, Transmissao t, byte[] opus) {
         t.destinos.clear();
         for (UUID outro : br.csmp.core.arauto.Telepatia.ouvintes()) {
-            if (outro.equals(t.id)) {
-                continue;
-            }
-            VoicechatConnection conexao = voz.getConnectionOf(outro);
-            if (conexao == null || !conexao.isConnected() || conexao.isDisabled()) {
-                continue;
-            }
-            String chave = "m:" + outro;
-            t.destinos.add(chave);
-            AudioChannel canal = t.canais.get(chave);
-            if (canal == null || canal.isClosed()) {
-                StaticAudioChannel mente = voz.createStaticAudioChannel(idDoCanal(t.id, chave));
-                if (mente == null) {
-                    continue;
-                }
-                mente.addTarget(conexao);
-                mente.setBypassGroupIsolation(true);
-                mente.setCategory(CATEGORIA);
-                canal = mente;
-                t.canais.put(chave, canal);
-            }
-            canal.send(opus);
+            paraCabeca(voz, t, outro, opus);
         }
+    }
+
+    private static void paraCabeca(VoicechatServerApi voz, Transmissao t, UUID outro, byte[] opus) {
+        if (outro.equals(t.id)) {
+            return;
+        }
+        VoicechatConnection conexao = voz.getConnectionOf(outro);
+        if (conexao == null || !conexao.isConnected() || conexao.isDisabled()) {
+            return;
+        }
+        String chave = "m:" + outro;
+        t.destinos.add(chave);
+        AudioChannel canal = t.canais.get(chave);
+        if (canal == null || canal.isClosed()) {
+            StaticAudioChannel mente = voz.createStaticAudioChannel(idDoCanal(t.id, chave));
+            if (mente == null) {
+                return;
+            }
+            mente.addTarget(conexao);
+            mente.setBypassGroupIsolation(true);
+            mente.setCategory(CATEGORIA);
+            canal = mente;
+            t.canais.put(chave, canal);
+        }
+        canal.send(opus);
     }
 
     private static UUID idDoCanal(UUID fonte, String destino) {

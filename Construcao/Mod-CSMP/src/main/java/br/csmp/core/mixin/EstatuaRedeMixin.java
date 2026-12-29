@@ -45,7 +45,7 @@ public abstract class EstatuaRedeMixin {
 
     @Inject(method = "handleChat", at = @At("HEAD"), cancellable = true)
     private void csmp$semChat(ServerboundChatPacket p, CallbackInfo info) {
-        if (csmp$estatua()) {
+        if (EstatuaSculk.mudo(this.player.getUUID())) {
             info.cancel();
         }
     }
@@ -68,8 +68,8 @@ public abstract class EstatuaRedeMixin {
     private void csmp$semMexer(ServerboundMovePlayerPacket p, CallbackInfo info) {
         if (csmp$estatua()) {
             info.cancel();
-            // a estatua nao sai do lugar, mas a cabeca vira
-            if (p.hasRotation() && this.player.server != null) {
+            // a estatua nao sai do lugar, mas a cabeca vira (se nao foi congelada)
+            if (p.hasRotation() && !EstatuaSculk.cabecaDura(this.player.getUUID()) && this.player.server != null) {
                 float yaw = p.getYRot(this.player.getYRot());
                 float pitch = p.getXRot(this.player.getXRot());
                 if (Float.isFinite(yaw) && Float.isFinite(pitch)) {

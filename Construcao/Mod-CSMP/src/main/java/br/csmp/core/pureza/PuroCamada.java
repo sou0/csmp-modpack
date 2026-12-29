@@ -21,7 +21,7 @@ import net.minecraft.util.Mth;
 
 /**
  * O corpo do Puro por cima da skin: 1 os olhos acesos em dourado, 2 os pes de luz, 3 o corpo quase todo de luz, 4 so luz,
- * com a aureola. O que e novo aparece aos poucos ({@link PuroCliente#forca}).
+ * com a coroa de raios atras da nuca. O que e novo aparece aos poucos ({@link PuroCliente#forca}).
  */
 public final class PuroCamada extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     private static final ResourceLocation PES = textura("pes"), CORPO = textura("corpo"), LUZ = textura("luz"), AURA =
@@ -104,17 +104,50 @@ public final class PuroCamada extends RenderLayer<AbstractClientPlayer, PlayerMo
         braco.render(pilha, Tubo.pincel(buffers, Brilho.de(CORPO)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, tom(0.25F * f * respira(idade)));
     }
 
-    /** O anel acima da cabeca: um miolo cheio e dois halos somados a luz. */
+    private static final int RAIOS = 8;
+    private static final float ANEL_DA_COROA = 0.36F, INCLINA = 0.30F;   // 17 graus
+
+    /** A coroa de raios (pedido do lider, 29/12): um anel fino em pe atras da nuca, com pontas de luz como as de um sol. */
     private static void aureola(PoseStack pilha, MultiBufferSource buffers, PlayerModel<?> m, float idade, float f, float r) {
         pilha.pushPose();
         m.head.translateAndRotate(pilha);
-        pilha.translate(0.0F, -0.72F + 0.018F * Mth.sin(idade * 0.07F), 0.02F);
-        pilha.mulPose(com.mojang.math.Axis.XP.rotation(-0.12F));
-        pilha.mulPose(com.mojang.math.Axis.YP.rotation(idade * 0.02F));
-        anel(pilha.last(), Tubo.pincel(buffers, Brilho.some(LUZ)), 0.27F, 0.030F, alfa(f));
-        anel(pilha.last(), Tubo.pincel(buffers, RenderType.eyes(AURA)), 0.27F, 0.055F, cor(0.55F * f * r, 0.44F * f * r, 0.18F * f * r));
-        anel(pilha.last(), Tubo.pincel(buffers, RenderType.eyes(AURA)), 0.27F, 0.095F, cor(0.22F * f * r, 0.17F * f * r, 0.07F * f * r));
+        pilha.translate(0.0F, -0.29F + 0.010F * Mth.sin(idade * 0.07F), 0.38F);
+        // em pe, com o topo caido para tras; o giro e lento, so para a luz nao ficar parada
+        pilha.mulPose(com.mojang.math.Axis.XP.rotation(Mth.HALF_PI - INCLINA));
+        pilha.mulPose(com.mojang.math.Axis.YP.rotation(idade * 0.006F));
+        VertexConsumer cheio = Tubo.pincel(buffers, Brilho.some(LUZ));
+        anel(pilha.last(), cheio, ANEL_DA_COROA, 0.014F, alfa(f));
+        raios(pilha.last(), cheio, idade, f, 0.022F, 0.010F, alfa(f));
+        VertexConsumer brilho = Tubo.pincel(buffers, RenderType.eyes(AURA));
+        int perto = cor(0.50F * f * r, 0.40F * f * r, 0.16F * f * r), longe = cor(0.18F * f * r, 0.14F * f * r, 0.06F * f * r);
+        anel(pilha.last(), brilho, ANEL_DA_COROA, 0.030F, perto);
+        raios(pilha.last(), brilho, idade, f, 0.038F, 0.022F, perto);
+        anel(pilha.last(), brilho, ANEL_DA_COROA, 0.060F, longe);
+        raios(pilha.last(), brilho, idade, f, 0.062F, 0.040F, longe);
         pilha.popPose();
+    }
+
+    /** As pontas: piramides finas que saem do anel, uma longa e uma curta, cada uma pulsando no seu tempo. */
+    private static void raios(PoseStack.Pose pose, VertexConsumer vc, float idade, float f, float largo, float alto, int cor) {
+        float[][] canto = {{-largo, -alto}, {largo, -alto}, {largo, alto}, {-largo, alto}};
+        for (int i = 0; i < RAIOS; i++) {
+            float a = i * Mth.TWO_PI / RAIOS, c = Mth.cos(a), s = Mth.sin(a);
+            float ponta = ANEL_DA_COROA + ((i % 2 == 0 ? 0.30F : 0.17F) + 0.015F * Mth.sin(idade * 0.08F + i * 1.7F)) * f;
+            for (int k = 0; k < 4; k++) {
+                float[] d = canto[k], e = canto[(k + 1) % 4];
+                float[][] q = {{ANEL_DA_COROA, d[0], d[1]}, {ANEL_DA_COROA, e[0], e[1]}, {ponta, 0.0F, 0.0F}, {ponta, 0.0F, 0.0F}};
+                float nt = (d[0] + e[0]) / (2 * largo), ny = (d[1] + e[1]) / (2 * alto);
+                for (int lado = 0; lado < 2; lado++) {
+                    for (int j = 0; j < 4; j++) {
+                        float[] v = q[lado == 0 ? j : 3 - j];
+                        vc.addVertex(pose, c * v[0] - s * v[1], v[2], s * v[0] + c * v[1]).setColor(cor)
+                                .setUv(22.0F / 64.0F + (j == 1 || j == 2 ? 2.0F / 64.0F : 0.0F), 22.0F / 64.0F + (j > 1 ? 2.0F / 64.0F : 0.0F))
+                                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT)
+                                .setNormal(pose, -s * nt, ny, c * nt);
+                    }
+                }
+            }
+        }
     }
 
     private static void anel(PoseStack.Pose pose, VertexConsumer vc, float raio, float meia, int cor) {

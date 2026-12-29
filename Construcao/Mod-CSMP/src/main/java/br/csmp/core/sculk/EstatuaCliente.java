@@ -47,11 +47,59 @@ public final class EstatuaCliente {
     private static final Map<UUID, PoseDeEstatua> POSES = new HashMap<>();
     private static final Map<UUID, Integer> GRAVADAS = new HashMap<>();
     private static int itemTravado = -1;
+    /** A cabeca de cada estatua (0 olha, 1 solta, 2 congelada) e quando mudou, em ms. */
+    private static final Map<UUID, Integer> CABECAS = new HashMap<>();
+    private static final Map<UUID, Long> MUDOU = new HashMap<>();
+    /** Quem esta se libertando, desde quando (ms). */
+    private static final Map<UUID, Long> CURAS = new HashMap<>();
+    private static final float CABECA_MS = 900.0F, CURA_MS = EstatuaSculk.LIVRE * 50.0F;
 
     private EstatuaCliente() {}
 
+    static void cabeca(SculkPayloads.Cabeca p) {
+        CABECAS.put(p.jogador(), p.modo());
+        MUDOU.put(p.jogador(), p.animar() ? System.currentTimeMillis() : 0L);
+    }
+
+    static void cura(UUID id) {
+        CURAS.put(id, System.currentTimeMillis());
+    }
+
+    /** De 0 (acabou de comecar) a 1 (vai estourar); -1 se nao esta se libertando. */
+    private static float cura(UUID id, long agora) {
+        Long desde = CURAS.isEmpty() ? null : CURAS.get(id);
+        return desde == null ? -1.0F : Math.min(1.0F, (agora - desde) / CURA_MS);
+    }
+
+    private static int modoDaCabeca(UUID id) {
+        return CABECAS.getOrDefault(id, 0);
+    }
+
+    /** Quanto da cabeca esta sem sculk: 0 coberta, 1 livre. */
+    private static float cabecaLivre(UUID id) {
+        if (CABECAS.isEmpty() || !CABECAS.containsKey(id)) {
+            return 0.0F;
+        }
+        float f = Mth.clamp((System.currentTimeMillis() - MUDOU.getOrDefault(id, 0L)) / CABECA_MS, 0.0F, 1.0F);
+        return switch (modoDaCabeca(id)) {
+            case 1 -> f;
+            case 2 -> 1.0F - f;
+            default -> 0.0F;
+        };
+    }
+
+    /** Estatua completa? */
+    public static boolean inteira(UUID id) {
+        return etapa(id) >= 3;
+    }
+
     public static void receber(SculkPayloads.Estatua p) {
         UUID id = p.jogador();
+        if (p.fase() < 0) {
+            CABECAS.remove(id);
+            MUDOU.remove(id);
+            CURAS.remove(id);
+        }
         if (p.fase() < 0 || p.etapa() == 0) {
             if (p.fase() < 0) {
                 ESTATUAS.remove(id);
@@ -150,6 +198,9 @@ public final class EstatuaCliente {
         ESTATUAS.clear();
         POSES.clear();
         GRAVADAS.clear();
+        CABECAS.clear();
+        MUDOU.clear();
+        CURAS.clear();
     }
 
     /** Com os bracos tomados, o que esta na mao nao troca. */
@@ -180,6 +231,14 @@ public final class EstatuaCliente {
         }
         PoseDeEstatua p = pose(mc.player.getUUID(), 1);
         if (p == null) {
+            return;
+        }
+        if (euPreso() && modoDaCabeca(mc.player.getUUID()) == 2) {
+            float yaw = mc.player.getYRot() + Mth.wrapDegrees(p.cabeca() - mc.player.getYRot());
+            mc.player.setYRot(yaw);
+            mc.player.yRotO = yaw;
+            mc.player.setXRot(p.inclinacao());
+            mc.player.xRotO = p.inclinacao();
             return;
         }
         float fora = Mth.wrapDegrees(mc.player.getYRot() - p.corpo());
@@ -237,7 +296,7 @@ public final class EstatuaCliente {
 
     @SubscribeEvent
     public static void telaAbrindo(ScreenEvent.Opening evento) {
-        if (euPreso() && evento.getNewScreen() instanceof ChatScreen
+        if (euPreso() && modoDaCabeca(Minecraft.getInstance().player.getUUID()) != 1 && evento.getNewScreen() instanceof ChatScreen
                 || minhaEtapa() >= 2 && evento.getNewScreen() instanceof AbstractContainerScreen<?>) {
             evento.setCanceled(true);
         }
@@ -251,7 +310,10 @@ public final class EstatuaCliente {
             return;
         }
         int etapa = etapa(j.getUUID());
-        j.yBodyRot = j.yBodyRotO = p.corpo();
+        float solta = cura(j.getUUID(), System.currentTimeMillis());
+        // se libertando, a estatua treme cada vez mais
+        float treme = solta < 0.0F ? 0.0F : Mth.sin(System.currentTimeMillis() * 0.09F) * 3.5F * solta * solta;
+        j.yBodyRot = j.yBodyRotO = p.corpo() + treme;
         var passo = (br.csmp.core.mixin.PassoAcessor) (Object) j.walkAnimation;
         passo.csmp$velocidadeAntes(p.forcaDoPasso());
         passo.csmp$velocidade(p.forcaDoPasso());
@@ -276,12 +338,13 @@ public final class EstatuaCliente {
         int w = g.guiWidth();
         int h = g.guiHeight();
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        g.setColor(1.0F, 1.0F, 1.0F, 0.75F);
+        boolean fala = modoDaCabeca(mc.player.getUUID()) == 1;
+        g.setColor(1.0F, 1.0F, 1.0F, fala ? 0.35F : 0.75F);
         g.blit(ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "textures/gui/tela_sculk.png"),
                 -w / 10, -h / 10, w + w / 5, h + h / 5, 0.0F, 0.0F, 384, 216, 384, 216);
         g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         com.mojang.blaze3d.systems.RenderSystem.disableBlend();
-        g.drawCenteredString(mc.font, "Você virou uma estátua de sculk", w / 2, h / 5, 0xFF6FE6E0);
+        g.drawCenteredString(mc.font, fala ? "Sua cabeça está livre: você pode falar" : "Você virou uma estátua de sculk", w / 2, h / 5, 0xFF6FE6E0);
     }
 
     /** O sculk por cima da pele, na fase em que a pessoa esta. */
@@ -301,10 +364,38 @@ public final class EstatuaCliente {
                 return;
             }
             int fase = Math.max(0, Math.min(15, e.fase()));
+            var m = this.getParentModel();
+            float livre = cabecaLivre(jogador.getUUID());
+            boolean cabeca = m.head.visible, chapeu = m.hat.visible;
+            if (livre > 0.0F) {
+                m.head.visible = m.hat.visible = false;
+            }
             VertexConsumer cor = buffers.getBuffer(RenderType.entityCutoutNoCullZOffset(textura("", fase)));
-            this.getParentModel().renderToBuffer(pilha, cor, luz, OverlayTexture.NO_OVERLAY);
+            m.renderToBuffer(pilha, cor, luz, OverlayTexture.NO_OVERLAY);
             VertexConsumer brilho = buffers.getBuffer(br.csmp.core.arauto.Brilho.de(textura("brilho_", fase)));
-            this.getParentModel().renderToBuffer(pilha, brilho, 0xF000F0, OverlayTexture.NO_OVERLAY);
+            m.renderToBuffer(pilha, brilho, 0xF000F0, OverlayTexture.NO_OVERLAY);
+            m.head.visible = cabeca;
+            m.hat.visible = chapeu;
+            if (livre > 0.0F && livre < 1.0F) {
+                // o sculk recua da cabeca (ou volta a subir) pelas mesmas fases do desenho
+                int f = Math.max(8, Math.round(Mth.lerp(livre, fase, 8.0F)));
+                for (boolean luzes : new boolean[] {false, true}) {
+                    VertexConsumer vc = buffers.getBuffer(luzes ? br.csmp.core.arauto.Brilho.de(textura("brilho_", f))
+                            : RenderType.entityCutoutNoCullZOffset(textura("", f)));
+                    m.head.render(pilha, vc, luzes ? 0xF000F0 : luz, OverlayTexture.NO_OVERLAY);
+                    m.hat.render(pilha, vc, luzes ? 0xF000F0 : luz, OverlayTexture.NO_OVERLAY);
+                }
+            }
+            float solta = cura(jogador.getUUID(), System.currentTimeMillis());
+            if (solta >= 0.0F) {
+                // a luz atravessa o sculk: pulsa mais forte e mais depressa ate estourar
+                float v = solta * (0.55F + 0.45F * Mth.sin(solta * solta * 60.0F));
+                int q = (int) (255 * Mth.clamp(0.15F + v, 0.0F, 1.0F));
+                VertexConsumer clarao = buffers.getBuffer(br.csmp.core.arauto.Brilho.de(textura("", fase)));
+                int tinta = 0xFF000000 | q << 16 | q * 235 / 255 << 8 | q * 170 / 255;
+                m.renderToBuffer(pilha, clarao, 0xF000F0, OverlayTexture.NO_OVERLAY, tinta);
+                m.renderToBuffer(pilha, clarao, 0xF000F0, OverlayTexture.NO_OVERLAY, tinta);
+            }
         }
 
         private ResourceLocation textura(String tipo, int fase) {

@@ -46,15 +46,17 @@ public class ProfetaTela extends Screen {
     private static final int PASSO_OPCAO = 20;
     private static final int ALTURA_LINHA_MISSAO = 24;
     private static final long MS_POR_LETRA = 22L;
-    private static final int OURO = 0xFFD9B44A;
-    private static final int OURO_CLARO = 0xFFFFE08A;
-    private static final int OURO_ESCURO = 0xFF7A5F1C;
-    private static final int TEXTO = 0xFFEDE6D6;
-    private static final int APAGADO = 0xFF9A93A8;
-    private static final int FUNDO_TOPO = 0xF21B1030;
-    private static final int FUNDO_BASE = 0xF20B0616;
-    private static final int CAIXA = 0xB0120A20;
-    private static final int VERDE = 0xFF7FD68B;
+    private static final int OURO = 0xFFC9992F;
+    private static final int OURO_CLARO = 0xFFFFE9A8;
+    /** O ouro das letras sobre o marfim. */
+    private static final int OURO_TEXTO = 0xFF8F600C;
+    private static final int OURO_ESCURO = 0xFFA98632;
+    private static final int TEXTO = 0xFF3F3426;
+    private static final int APAGADO = 0xFF85765A;
+    private static final int FUNDO_TOPO = 0xF8FBF5E4;
+    private static final int FUNDO_BASE = 0xF8E9DDBD;
+    private static final int CAIXA = 0xC0FFFCF2;
+    private static final int VERDE = 0xFF4C7F3F;
 
     private final int eruditos;
     private final int entidadeId;
@@ -74,11 +76,19 @@ public class ProfetaTela extends Screen {
     private int missaoMostrada = -1;
 
     public ProfetaTela(int eruditos, int entidadeId) {
+        this(eruditos, entidadeId, false);
+    }
+
+    /** {@code primeira}: a pessoa nunca falou com ele; a primeira fala e outra, uma vez so. */
+    public ProfetaTela(int eruditos, int entidadeId, boolean primeira) {
         super(Component.translatable("entity.csmp.profeta"));
         this.eruditos = eruditos;
         this.entidadeId = entidadeId;
         this.dados = ProfetaDados.carregar();
         irParaMenu();
+        if (primeira) {
+            definirCena(this.dados.primeira(), this.opcoes);
+        }
     }
 
     // ------------------------------------------------------------------ cenas e navegacao
@@ -270,7 +280,7 @@ public class ProfetaTela extends Screen {
         float pulso = 0.5F + 0.5F * Mth.sin(agora() / 380.0F);
         for (int i = 0; i < ServerProfeta.TOTAL_ERUDITOS; i++) {
             boolean livre = i < this.eruditos;
-            int cor = livre ? mistura(OURO, OURO_CLARO, pulso) : 0xFF2A2238;
+            int cor = livre ? mistura(OURO, OURO_CLARO, pulso) : 0xFFD3C5A0;
             gema(g, inicio + i * 13, y + 3, cor, livre ? 0xCCFFFFFF : 0);
         }
         g.drawString(this.font, this.eruditos + "/" + ServerProfeta.TOTAL_ERUDITOS,
@@ -322,7 +332,7 @@ public class ProfetaTela extends Screen {
     }
 
     private void desenharCabecalho(GuiGraphics g, Layout l, int mouseX, int mouseY) {
-        g.fillGradient(l.x() + 3, l.y() + 3, l.x() + l.w() - 3, l.y() + 27, 0xFF2D1B52, 0xFF1A0F30);
+        g.fillGradient(l.x() + 3, l.y() + 3, l.x() + l.w() - 3, l.y() + 27, 0xFF5C7A50, 0xFF3C5639);
         g.fill(l.x() + 3, l.y() + 27, l.x() + l.w() - 3, l.y() + 28, OURO);
         g.pose().pushPose();
         g.pose().translate((float) (l.x() + 14), (float) (l.y() + 8), 0.0F);
@@ -332,13 +342,13 @@ public class ProfetaTela extends Screen {
         g.pose().popPose();
         if (!this.dados.titulo().isEmpty()) {
             int largura = this.font.width(this.dados.titulo());
-            g.drawString(this.font, this.dados.titulo(), l.x() + l.w() - 28 - largura, l.y() + 10, APAGADO, false);
+            g.drawString(this.font, this.dados.titulo(), l.x() + l.w() - 28 - largura, l.y() + 10, 0xFFE3EBD2, false);
         }
         Area fechar = areaFechar(l);
         boolean sobre = fechar.contem(mouseX, mouseY);
-        g.fill(fechar.x(), fechar.y(), fechar.x() + fechar.w(), fechar.y() + fechar.h(), sobre ? 0xFF8C2B2B : 0xFF3A2650);
+        g.fill(fechar.x(), fechar.y(), fechar.x() + fechar.w(), fechar.y() + fechar.h(), sobre ? 0xFF8C2B2B : 0xFF2F4631);
         borda(g, fechar.x(), fechar.y(), fechar.w(), fechar.h(), sobre ? 0xFFFF8A8A : OURO_ESCURO);
-        g.drawString(this.font, "x", fechar.x() + 4, fechar.y() + 3, sobre ? 0xFFFFFFFF : TEXTO, false);
+        g.drawString(this.font, "x", fechar.x() + 4, fechar.y() + 3, 0xFFFFFFFF, false);
     }
 
     private void desenharRetrato(GuiGraphics g, Layout l, int mouseX, int mouseY) {
@@ -346,10 +356,10 @@ public class ProfetaTela extends Screen {
         int ry = l.y() + 34;
         int rw = COL_RETRATO - 8;
         int rh = l.h() - 34 - 8;
-        g.fillGradient(rx, ry, rx + rw, ry + rh, 0xFF241540, 0xFF0F0820);
+        g.fillGradient(rx, ry, rx + rw, ry + rh, 0xFFFFFAEA, 0xFFDFD0A6);
         borda(g, rx, ry, rw, rh, OURO_ESCURO);
         // halo atras do NPC
-        g.fillGradient(rx + 1, ry + 1, rx + rw - 1, ry + rh / 2, 0x33D9B44A, 0x00D9B44A);
+        g.fillGradient(rx + 1, ry + 1, rx + rw - 1, ry + rh / 2, 0x66FFE08A, 0x00FFE08A);
 
         Minecraft mc = Minecraft.getInstance();
         Entity entidade = mc.level == null ? null : mc.level.getEntity(this.entidadeId);
@@ -361,11 +371,11 @@ public class ProfetaTela extends Screen {
         }
         // placa com o nome
         int py = ry + rh - 26;
-        g.fillGradient(rx + 1, py, rx + rw - 1, ry + rh - 1, 0xFF3A2268, 0xFF1A0F30);
+        g.fillGradient(rx + 1, py, rx + rw - 1, ry + rh - 1, 0xFF5C7A50, 0xFF3C5639);
         g.fill(rx + 1, py, rx + rw - 1, py + 1, OURO);
         g.drawCenteredString(this.font, Component.literal(t("entity.csmp.profeta")).withStyle(ChatFormatting.BOLD),
                 rx + rw / 2, py + 5, OURO_CLARO);
-        g.drawCenteredString(this.font, t("gui.csmp.profeta.papel"), rx + rw / 2, py + 15, APAGADO);
+        g.drawCenteredString(this.font, t("gui.csmp.profeta.papel"), rx + rw / 2, py + 15, 0xFFE3EBD2);
     }
 
     private void desenharConversa(GuiGraphics g, Layout l, int mouseX, int mouseY) {
@@ -393,7 +403,7 @@ public class ProfetaTela extends Screen {
         if (!pronto) {
             String dica = t("gui.csmp.profeta.pular");
             g.drawString(this.font, dica, l.cx() + l.cw() - this.font.width(dica) - 8,
-                    l.cy() + l.hFala() - 12, 0xFF6E6680, false);
+                    l.cy() + l.hFala() - 12, 0xFF9A8C70, false);
         }
 
         // respostas (so aparecem quando o texto termina)
@@ -403,14 +413,14 @@ public class ProfetaTela extends Screen {
                 boolean destaque = area.contem(mouseX, mouseY) || i == this.selecionada;
                 if (destaque) {
                     g.fillGradient(area.x(), area.y(), area.x() + area.w(), area.y() + area.h(), 0x66D9B44A, 0x22D9B44A);
-                    g.fill(area.x(), area.y(), area.x() + 2, area.y() + area.h(), OURO_CLARO);
+                    g.fill(area.x(), area.y(), area.x() + 2, area.y() + area.h(), OURO);
                 } else {
-                    g.fill(area.x(), area.y(), area.x() + area.w(), area.y() + area.h(), 0x55120A20);
+                    g.fill(area.x(), area.y(), area.x() + area.w(), area.y() + area.h(), 0x70FFFFFF);
                 }
-                borda(g, area.x(), area.y(), area.w(), area.h(), destaque ? OURO : 0xFF3A2C58);
-                g.drawString(this.font, (i + 1) + ".", area.x() + 7, area.y() + 5, OURO, false);
+                borda(g, area.x(), area.y(), area.w(), area.h(), destaque ? OURO : 0xFFCDBD92);
+                g.drawString(this.font, (i + 1) + ".", area.x() + 7, area.y() + 5, OURO_TEXTO, false);
                 g.drawString(this.font, this.font.plainSubstrByWidth(this.opcoes.get(i).texto(), area.w() - 34),
-                        area.x() + 22, area.y() + 5, destaque ? 0xFFFFFFFF : 0xFFD2CADB, false);
+                        area.x() + 22, area.y() + 5, destaque ? 0xFF33250A : 0xFF5A4B35, false);
             }
         }
         desenharEruditos(g, l.cx(), l.yRodape());
@@ -435,14 +445,14 @@ public class ProfetaTela extends Screen {
             boolean sobre = lista.contem(mouseX, mouseY) && mouseY >= ly && mouseY < ly + ALTURA_LINHA_MISSAO;
             if (sel) {
                 g.fillGradient(lista.x() + 1, ly, lista.x() + lista.w() - 1, ly + ALTURA_LINHA_MISSAO - 1, 0x66D9B44A, 0x22D9B44A);
-                g.fill(lista.x() + 1, ly, lista.x() + 3, ly + ALTURA_LINHA_MISSAO - 1, OURO_CLARO);
+                g.fill(lista.x() + 1, ly, lista.x() + 3, ly + ALTURA_LINHA_MISSAO - 1, OURO);
             } else if (sobre) {
                 g.fill(lista.x() + 1, ly, lista.x() + lista.w() - 1, ly + ALTURA_LINHA_MISSAO - 1, 0x33D9B44A);
             }
             desenharMarca(g, lista.x() + 8, ly + 6, m.estado());
             boolean bloqueada = "bloqueada".equals(m.estado());
             g.drawString(this.font, this.font.plainSubstrByWidth(m.titulo(), lista.w() - 34),
-                    lista.x() + 24, ly + 8, bloqueada ? APAGADO : (sel ? 0xFFFFFFFF : TEXTO), false);
+                    lista.x() + 24, ly + 8, bloqueada ? APAGADO : (sel ? 0xFF33250A : TEXTO), false);
         }
         g.disableScissor();
         double max = maxRolagem(l);
@@ -468,7 +478,7 @@ public class ProfetaTela extends Screen {
             int largura = detalhe.w() - 20;
             g.enableScissor(detalhe.x() + 1, detalhe.y() + 1, detalhe.x() + detalhe.w() - 1, detalhe.y() + detalhe.h() - 1);
             for (FormattedCharSequence linha : this.font.split(Component.literal(m.titulo()), largura)) {
-                g.drawString(this.font, linha, dx, dy, OURO_CLARO, true);
+                g.drawString(this.font, linha, dx, dy, OURO_TEXTO, false);
                 dy += 11;
             }
             g.drawString(this.font, rotuloEstado(m.estado()), dx, dy + 1, corEstado(m.estado()), false);
@@ -476,11 +486,11 @@ public class ProfetaTela extends Screen {
             g.fill(dx, dy - 4, dx + largura, dy - 3, 0x55D9B44A);
             dy = escrever(g, m.descricao(), dx, dy, largura, TEXTO) + 4;
             if (!m.objetivo().isEmpty()) {
-                g.drawString(this.font, t("gui.csmp.profeta.objetivo"), dx, dy, OURO, false);
+                g.drawString(this.font, t("gui.csmp.profeta.objetivo"), dx, dy, OURO_TEXTO, false);
                 dy = escrever(g, m.objetivo(), dx, dy + 11, largura, TEXTO) + 4;
             }
             if (!m.recompensa().isEmpty()) {
-                g.drawString(this.font, t("gui.csmp.profeta.recompensa"), dx, dy, OURO, false);
+                g.drawString(this.font, t("gui.csmp.profeta.recompensa"), dx, dy, OURO_TEXTO, false);
                 dy = escrever(g, m.recompensa(), dx, dy + 11, largura, TEXTO) + 4;
             }
             g.disableScissor();
@@ -498,10 +508,10 @@ public class ProfetaTela extends Screen {
         Area voltar = areaVoltar(l);
         boolean sobre = voltar.contem(mouseX, mouseY);
         g.fillGradient(voltar.x(), voltar.y(), voltar.x() + voltar.w(), voltar.y() + voltar.h(),
-                sobre ? 0x66D9B44A : 0x55120A20, sobre ? 0x22D9B44A : 0x55120A20);
-        borda(g, voltar.x(), voltar.y(), voltar.w(), voltar.h(), sobre ? OURO : 0xFF3A2C58);
+                sobre ? 0x66D9B44A : 0x70FFFFFF, sobre ? 0x22D9B44A : 0x70FFFFFF);
+        borda(g, voltar.x(), voltar.y(), voltar.w(), voltar.h(), sobre ? OURO : 0xFFCDBD92);
         g.drawString(this.font, "< " + t("gui.csmp.profeta.voltar"), voltar.x() + 10, voltar.y() + 4,
-                sobre ? 0xFFFFFFFF : 0xFFD2CADB, false);
+                sobre ? 0xFF33250A : 0xFF5A4B35, false);
         desenharEruditos(g, l.cx() + 96, l.yRodape());
     }
 
@@ -515,7 +525,7 @@ public class ProfetaTela extends Screen {
 
     private void desenharMarca(GuiGraphics g, int x, int y, String estado) {
         int cor = corEstado(estado);
-        g.fill(x, y, x + 12, y + 12, 0xFF1A1030);
+        g.fill(x, y, x + 12, y + 12, 0xFFFFFBEE);
         borda(g, x, y, 12, 12, cor);
         String simbolo = switch (estado) {
             case "concluida" -> "v";
@@ -529,7 +539,7 @@ public class ProfetaTela extends Screen {
         return switch (estado) {
             case "concluida" -> VERDE;
             case "bloqueada" -> APAGADO;
-            default -> OURO_CLARO;
+            default -> OURO_TEXTO;
         };
     }
 

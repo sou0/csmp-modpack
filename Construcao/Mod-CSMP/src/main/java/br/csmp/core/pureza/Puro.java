@@ -81,6 +81,9 @@ public final class Puro {
             ArautoLog.evento("Pureza", p.getGameProfile().getName() + ": nível " + antes + " → " + nivel
                     + (nivel == 0 ? " (deixou o time)" : ""));
         }
+        if (nivel > 0 && antes == 0) {
+            br.csmp.core.paz.ServerPaz.mandarClima(p);
+        }
         sincronizar(p.server);
         return true;
     }

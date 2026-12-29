@@ -1,7 +1,8 @@
 {
   "_aviso": "TEXTOS DE EXEMPLO. O escritor pode trocar tudo aqui. Missões: estado = disponivel, concluida ou bloqueada. Diálogo: cada nó tem 'fala' e 'opcoes' [{texto, vai}]; 'vai' é o id de outro nó, 'menu' (volta ao menu) ou 'fechar'. O nó 'inicio' é obrigatório.",
-  "titulo": "Guardião das Memórias",
+  "titulo": "Memória da Luz",
   "saudacao": "Você chegou. Eu esperava por você. O que deseja saber, viajante?",
+  "primeira_vez": "Salve, homo. Já era hora de um de vocês aparecerem. O mundo está cheio de resquícios e cicatrizes de uma guerra lutada há um bom tempo.",
   "missoes": [
     {
       "titulo": "O primeiro erudito",
@@ -34,7 +35,7 @@
   ],
   "dialogo": {
     "inicio": {
-      "fala": "Pergunte. As respostas que eu tenho custaram caro a quem veio antes de você.",
+      "fala": "Perguntas foram feitas para serem respondidas, ensinar e proteger. Pergunte e talvez encontraremos o caminho.",
       "opcoes": [
         {
           "texto": "Quem é você?",
@@ -55,7 +56,7 @@
       ]
     },
     "quem": {
-      "fala": "Sou o que restou de quem lembrava. Guardo o que o sculk quer apagar: nomes, lugares, promessas.",
+      "fala": "Sou mais que sua mente compreende, sou parte de um mundo que já foi perfeito, parte da bondade e parte de quem já se sacrificou. Vocês nos chamam de pureza, e esse receptáculo de Profeta.",
       "opcoes": [
         {
           "texto": "E por que me ajuda?",
@@ -68,7 +69,7 @@
       ]
     },
     "ajuda": {
-      "fala": "Porque sozinho eu não alcanço os eruditos. Mas você alcança. Cada um libertado me devolve uma parte do que perdi.",
+      "fala": "Pois este mundo pertence a vocês, meros humanos, criativos, lutadores e poderosos. Vocês são quem nos dão a força necessária para vencer o parasita.",
       "opcoes": [
         {
           "texto": "Entendi. Fale dos Eruditos.",
@@ -81,7 +82,7 @@
       ]
     },
     "mundo": {
-      "fala": "O sculk dorme. Dorme, não morreu. Onde ele repousa, a vida murcha: as árvores secam, a grama vira pó.",
+      "fala": "O parasita adormece, o tédio o consumiu, ele e seu líder procuram o que não têm há séculos... Caos.",
       "opcoes": [
         {
           "texto": "Dorme... por quanto tempo?",
@@ -94,7 +95,7 @@
       ]
     },
     "dormente": {
-      "fala": "Enquanto os cacos de eco forem deixados em paz, ele sonha. Se alguém os perturbar do jeito errado, acorda.",
+      "fala": "Assim que começarmos nosso trabalho, seu líder sabe que voltamos, ele ainda não. Procurem os Núcleos... Monólitos quando tiverem as ferramentas e disposição certas.",
       "opcoes": [
         {
           "texto": "Entendi.",
@@ -107,7 +108,7 @@
       ]
     },
     "eruditos": {
-      "fala": "São oito. Cada um guarda uma parte da Pluma do Acaso. Mas, por enquanto, não sinto a energia de nenhum deles... o sculk os esconde bem demais. Quando um deles se mexer, eu saberei.",
+      "fala": "Oito fragmentos, corrompidos, espalhados e escondidos. Ache a fonte de suas forças, parasitas sempre se alimentam de algo.",
       "opcoes": [
         {
           "texto": "Onde encontro um deles?",
@@ -120,7 +121,7 @@
       ]
     },
     "onde": {
-      "fala": "Ainda não sei. Não sinto nada vindo deles. Volte mais tarde; quando eu sentir, digo por onde começar.",
+      "fala": "Vai saber quando for a hora, eles vão se distrair e nos revelar suas verdades.",
       "opcoes": [
         {
           "texto": "Obrigado.",

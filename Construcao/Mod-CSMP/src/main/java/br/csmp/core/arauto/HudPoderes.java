@@ -35,6 +35,10 @@ import org.lwjgl.glfw.GLFW;
 public final class HudPoderes {
     public static final KeyMapping QUADRO = new KeyMapping("key.csmp.quadro", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_COMMA,
             "key.categories.csmp");
+    /** No lugar da tecla: o desenho de um mouse com o botao direito aceso. */
+    private static final String RATO = "\u0000";
+    private static final net.minecraft.resources.ResourceLocation ENFEITE =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "textures/gui/hud_sculk.png");
     private static final int RECARGA_GRITO = 20 * 12;
     private static final int RECARGA_FAROL = FarolSculk.RECARGA;
     private static final int RECARGA_ARENA = 20 * 60 * 30;
@@ -101,7 +105,8 @@ public final class HudPoderes {
             boolean ve = !mc.player.isSpectator();
             linhas = ve && arauto == 0 ? doPuro(mc.player) : List.of();
             poderes = !ve ? List.of() : arauto > 0 ? doArauto(arauto) : puro > 0 ? daPureza(puro) : List.of();
-            titulo = !ve ? "" : arauto > 0 ? "Arauto " + ROMANO[arauto] : puro > 0 ? "Pureza " + ROMANO[puro] : "";
+            int forma = Formas.forma(mc.player);
+            titulo = !ve ? "" : arauto > 0 ? "Arauto " + ROMANO[arauto] + (forma > 0 ? " · " + Formas.NOMES[forma] : "") : puro > 0 ? "Pureza " + ROMANO[puro] : "";
         }
     }
 
@@ -161,6 +166,15 @@ public final class HudPoderes {
                     RECARGA_FAROL, 0, 0, farol.isEmpty() ? "nenhum" : ""));
         }
         if (nivel >= 4) {
+            int forma = Formas.forma(Minecraft.getInstance().player);
+            if (forma == Formas.RAPINA) {
+                boolean rapina = Formas.modo(Minecraft.getInstance().player) == 1;
+                l.add(new Poder(tecla(ArautoCliente.DISFARCE), rapina ? "Voo de rapina" : "Voo estável", 0, 0, 0, 0, ""));
+                l.add(new Poder(RATO, FormaCliente.leva() ? "Soltar" : "Levar", 0, 0, FormaCliente.leva() ? 1 : 0, 0, ""));
+            } else if (forma == Formas.CARNICEIRO) {
+                l.add(new Poder(RATO, "Perfurar", FormaCliente.perfurar(), Carniceiro.RECARGA_PERFURAR, 0, 0, ""));
+                l.add(new Poder(RATO, "Morder", FormaCliente.morder(), Carniceiro.RECARGA_MORDER, 0, 0, ""));
+            }
             l.add(new Poder(tecla(ArautoCliente.GRITO), "Grito sônico", resta(recargas.grito()), RECARGA_GRITO, 0, 0, ""));
             l.add(new Poder(tecla(ArautoCliente.ARENA), "Arena", resta(recargas.arena()), RECARGA_ARENA, 0, 0, ""));
         }
@@ -191,7 +205,13 @@ public final class HudPoderes {
     // ------------------------------------------------------------------ desenho
 
     /** Medidas em pixels do quadro (ele tem a propria escala, menor que a da tela). */
-    private static final int LARGURA = 104, MARGEM = 5, LINHA_PODER = 12, LINHA_ITEM = 19, TITULO = 12;
+    private static final int LARGURA = 104, MARGEM = 5, LINHA_PODER = 12, LINHA_ITEM = 19, TITULO = 12, PUREZA = 13;
+
+    /** Metade da interface, sempre em pixels inteiros da tela para a letra ficar nitida. */
+    static float escala(Minecraft mc) {
+        double tela = mc.getWindow().getGuiScale();
+        return (float) (Math.max(Math.min(2.0D, tela), Math.ceil(tela * 0.5D)) / tela);
+    }
 
     /** Uma folha so, sem caixas: o time, uma linha por poder e o tempo so quando ha tempo correndo. */
     public static void desenhar(GuiGraphics g, DeltaTracker tempo) {
@@ -203,20 +223,26 @@ public final class HudPoderes {
         boolean arauto = ArautoCliente.nivel(mc.player) > 0;
         int cor = arauto ? 0xFF4FD8CE : 0xFFF0C868;
         Font fonte = mc.font;
-        int alto = 6 + (titulo.isEmpty() ? 0 : TITULO + poderes.size() * LINHA_PODER) + linhas.size() * LINHA_ITEM;
-        // metade da interface, sempre em pixels inteiros da tela para a letra ficar nitida
-        double tela = mc.getWindow().getGuiScale();
-        float escala = (float) (Math.max(Math.min(2.0D, tela), Math.ceil(tela * 0.5D)) / tela);
-        escala = Math.min(escala, (g.guiHeight() - 8) / (float) alto);
+        boolean puro = !arauto && !titulo.isEmpty();
+        int alto = 6 + (puro ? PUREZA : 0) + (titulo.isEmpty() ? 0 : TITULO + poderes.size() * LINHA_PODER) + linhas.size() * LINHA_ITEM;
+        float escala = Math.min(escala(mc), (g.guiHeight() - 8) / (float) alto);
         g.pose().pushPose();
         g.pose().translate(4.0F, (g.guiHeight() - alto * escala) / 2.0F, 0.0F);
         g.pose().scale(escala, escala, 1.0F);
         g.fill(0, 0, LARGURA, alto, 0x98000000);
-        g.fill(0, 0, 1, alto, cor);
+        if (arauto) {
+            enfeite(g, ArautoCliente.nivel(mc.player), alto);
+        } else {
+            g.fill(0, 0, 1, alto, cor);
+        }
         int y = 4;
         if (!titulo.isEmpty()) {
-            g.drawString(fonte, titulo, MARGEM, y, cor, false);
+            texto(g, fonte, titulo, MARGEM, y, LARGURA - MARGEM - 4, cor);
             y += TITULO;
+            if (puro) {
+                pureza(g, fonte, y, cor);
+                y += PUREZA;
+            }
             for (Poder p : poderes) {
                 poder(g, fonte, p, y, cor);
                 y += LINHA_PODER;
@@ -229,12 +255,54 @@ public final class HudPoderes {
         g.pose().popPose();
     }
 
+    /**
+     * O sculk que cresce na moldura do quadro dos Arautos: uma veia na borda e gavinhas nos cantos, mais cheias a cada nivel.
+     * Na textura (256x256), cada nivel tem uma linha de 64: o canto de cima (0), o de baixo (64) e a veia da borda (128).
+     */
+    private static void enfeite(GuiGraphics g, int nivel, int alto) {
+        int v = (Math.min(4, nivel) - 1) * 64;
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        for (int y = 0; y < alto; y += 32) {
+            int h = Math.min(32, alto - y);
+            g.blit(ENFEITE, -4, y, 8, h, 128.0F, v, 8, h, 256, 256);
+        }
+        g.blit(ENFEITE, -8, -8, 48, 32, 0.0F, v, 48, 32, 256, 256);
+        g.blit(ENFEITE, LARGURA - 40, alto - 24, 48, 32, 64.0F, v, 48, 32, 256, 256);
+        // os sensores acesos batem no compasso do coracao
+        float bate = 0.45F + 0.55F * NucleoRenderer.batida(Minecraft.getInstance().player.tickCount, 40.0F);
+        g.setColor(1.0F, 1.0F, 1.0F, bate);
+        g.blit(ENFEITE, -8, -8, 48, 32, 0.0F, v + 32, 48, 32, 256, 256);
+        g.blit(ENFEITE, LARGURA - 40, alto - 24, 48, 32, 64.0F, v + 32, 48, 32, 256, 256);
+        g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /** A forca da Pureza no mundo: a mesma medida que clareia ou escurece a Dimensao da Paz. */
+    private static void pureza(GuiGraphics g, Font fonte, int y, int cor) {
+        float f = br.csmp.core.paz.ClientPaz.claridade();
+        String quanto = Math.round(f * 100.0F) + "%";
+        int w = fonte.width("100%"), x = MARGEM, fim = LARGURA - 6 - w, cheio = x + Math.round((fim - x) * f);
+        g.fill(x, y + 1, fim, y + 6, 0x40FFFFFF);
+        g.fillGradient(x, y + 1, cheio, y + 6, 0xFFFFF3C8, 0xFFE0A640);
+        if (f > 0.0F && f < 1.0F) {
+            g.fill(cheio - 1, y, cheio + 1, y + 7, 0xFFFFFFFF);
+        }
+        g.drawString(fonte, quanto, LARGURA - 4 - fonte.width(quanto), y, cor, false);
+    }
+
     private static void poder(GuiGraphics g, Font fonte, Poder p, int y, int cor) {
         boolean ligado = p.ativo > 0, espera = !ligado && p.falta > 0;
         String estado = ligado && p.dura > 0 ? tempo(p.ativo) : espera ? tempo(p.falta) : p.estado;
         int w = fonte.width(estado);
         g.fill(MARGEM - 1, y - 1, MARGEM + 9, y + 9, 0x30FFFFFF);
-        g.drawString(fonte, p.tecla, MARGEM + 4 - fonte.width(p.tecla) / 2, y, espera ? 0xFFB4B4B4 : cor, false);
+        int tom = espera ? 0xFFB4B4B4 : cor;
+        if (p.tecla.equals(RATO)) {
+            g.fill(MARGEM + 1, y, MARGEM + 7, y + 8, 0xFF20282C);
+            g.fill(MARGEM + 1, y, MARGEM + 4, y + 3, 0xFF6A7478);
+            g.fill(MARGEM + 4, y, MARGEM + 7, y + 3, tom);
+            g.fill(MARGEM + 1, y + 4, MARGEM + 7, y + 8, 0xFF6A7478);
+        } else {
+            g.drawString(fonte, p.tecla, MARGEM + 4 - fonte.width(p.tecla) / 2, y, tom, false);
+        }
         texto(g, fonte, p.nome, MARGEM + 12, y, LARGURA - MARGEM * 2 - 14 - w, espera ? 0xFFB4B4B4 : 0xFFFFFFFF);
         g.drawString(fonte, estado, LARGURA - 4 - w, y, ligado ? cor : 0xFFB4B4B4, false);
         if (ligado && p.dura > 0) {

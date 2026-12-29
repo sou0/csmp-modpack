@@ -40,6 +40,9 @@ public final class ClientSetup {
         event.registerBelow(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CHAT,
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "poderes"),
                 br.csmp.core.arauto.HudPoderes::desenhar);
+        event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "vida_do_alvo"),
+                br.csmp.core.arauto.AlvoHud::desenhar);
     }
 
     /** A casca de sculk por cima do jogador que esta virando estatua. */
@@ -53,6 +56,7 @@ public final class ClientSetup {
                 desenho.addLayer(new br.csmp.core.gelo.GeloCamada(desenho));
                 desenho.addLayer(new br.csmp.core.pureza.PurezaCamada(desenho));
                 desenho.addLayer(new br.csmp.core.arauto.ArautoCamada(desenho, skin));
+                desenho.addLayer(new br.csmp.core.arauto.FormaCamada(desenho));
                 desenho.addLayer(new br.csmp.core.pureza.PuroCamada(desenho));
             }
         }
@@ -101,6 +105,7 @@ public final class ClientSetup {
     public static void renderizadores(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(CsmpRegistro.MONSTRO_CORRUPTO.get(), MonstroCorruptoRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.CARREGADOR_DE_LUZ.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        event.registerEntityRenderer(CsmpRegistro.GARRA.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.ESTATUA.get(), br.csmp.core.santuario.EstatuaRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.PROFETA.get(), br.csmp.core.npc.ProfetaRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.FRASCO_ARREMESSADO.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);

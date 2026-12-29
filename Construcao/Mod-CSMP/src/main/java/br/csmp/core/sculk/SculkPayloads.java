@@ -79,6 +79,35 @@ public final class SculkPayloads {
         }
     }
 
+    /** A cabeca da estatua: 0 olha, 1 solta (olha e fala), 2 congelada. {@code animar}: mudou agora. */
+    public record Cabeca(UUID jogador, int modo, boolean animar) implements CustomPacketPayload {
+        public static final Type<Cabeca> TYPE = tipo("sculk_cabeca");
+        public static final StreamCodec<FriendlyByteBuf, Cabeca> CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeUUID(p.jogador);
+                    buf.writeVarInt(p.modo);
+                    buf.writeBoolean(p.animar);
+                },
+                buf -> new Cabeca(buf.readUUID(), buf.readVarInt(), buf.readBoolean()));
+
+        @Override
+        public Type<Cabeca> type() {
+            return TYPE;
+        }
+    }
+
+    /** A libertacao desta estatua comecou. */
+    public record Cura(UUID jogador) implements CustomPacketPayload {
+        public static final Type<Cura> TYPE = tipo("sculk_cura");
+        public static final StreamCodec<FriendlyByteBuf, Cura> CODEC =
+                StreamCodec.of((buf, p) -> buf.writeUUID(p.jogador), buf -> new Cura(buf.readUUID()));
+
+        @Override
+        public Type<Cura> type() {
+            return TYPE;
+        }
+    }
+
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> tipo(String nome) {
         return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, nome));
     }
@@ -90,6 +119,10 @@ public final class SculkPayloads {
                 (p, ctx) -> ctx.enqueueWork(() -> br.csmp.core.sculk.TelaSculk.definir(p.ligada())));
         registro.playToClient(Estatua.TYPE, Estatua.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> br.csmp.core.sculk.EstatuaCliente.receber(p)));
+        registro.playToClient(Cabeca.TYPE, Cabeca.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> br.csmp.core.sculk.EstatuaCliente.cabeca(p)));
+        registro.playToClient(Cura.TYPE, Cura.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> br.csmp.core.sculk.EstatuaCliente.cura(p.jogador())));
         registro.playToServer(MinhaPose.TYPE, MinhaPose.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer jogador) {
                 br.csmp.core.sculk.EstatuaSculk.guardarPose(jogador, p.etapa(), p.pose());

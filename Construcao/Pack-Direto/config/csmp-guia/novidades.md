@@ -1,3 +1,9 @@
+# 29/12/2026 | Ajustes da noite
+
+## Jogo
+- Animações, telas e textos melhorados no mod do CSMP.
+- Correções gerais.
+
 # 29/12/2026 | Receitas no JEI
 
 ## Mods

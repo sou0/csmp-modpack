@@ -24,6 +24,6 @@ public class AsasVooMixin {
     }
 
     private boolean csmp$temAsas() {
-        return (Object) this instanceof Player jogador && AsasDeGelo.tem(jogador);
+        return (Object) this instanceof Player jogador && (AsasDeGelo.tem(jogador) || br.csmp.core.arauto.Formas.plana(jogador));
     }
 }

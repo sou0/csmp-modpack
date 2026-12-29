@@ -14,13 +14,14 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * A telepatia dos Arautos (pedido do lider, 28/12): com ela ligada, a voz vai so para os outros Arautos, onde estiverem,
- * com o mesmo som da Voz da Pureza. Quem esta ao lado nao ouve nada. O envio e feito pela RedeDeRadio.
+ * com o mesmo som da Voz da Pureza. Quem esta ao lado nao ouve nada. Os operadores ouvem todas (pedido do lider, 29/12).
+ * O envio e feito pela RedeDeRadio.
  */
 @EventBusSubscriber(modid = CsmpMod.ID)
 public final class Telepatia {
     private static final Set<UUID> LIGADA = ConcurrentHashMap.newKeySet();
-    /** Todos os Arautos no jogo (montado no tick; a linha de voz so le). */
-    private static volatile Set<UUID> arautos = Set.of();
+    /** Os Arautos e os operadores no jogo (montado no tick; a linha de voz so le). */
+    private static volatile Set<UUID> ouvintes = Set.of();
 
     private Telepatia() {}
 
@@ -54,7 +55,7 @@ public final class Telepatia {
     }
 
     public static Set<UUID> ouvintes() {
-        return arautos;
+        return ouvintes;
     }
 
     @SubscribeEvent
@@ -63,13 +64,17 @@ public final class Telepatia {
             return;
         }
         Set<UUID> agora = new HashSet<>();
+        Set<UUID> ouvem = new HashSet<>();
         for (ServerPlayer p : evento.getServer().getPlayerList().getPlayers()) {
             if (Arauto.eh(p)) {
                 agora.add(p.getUUID());
+                ouvem.add(p.getUUID());
+            } else if (p.hasPermissions(2)) {
+                ouvem.add(p.getUUID());
             }
         }
         LIGADA.retainAll(agora);
-        arautos = Set.copyOf(agora);
+        ouvintes = Set.copyOf(ouvem);
     }
 
     @SubscribeEvent
@@ -80,6 +85,6 @@ public final class Telepatia {
     @SubscribeEvent
     public static void parou(ServerStoppedEvent evento) {
         LIGADA.clear();
-        arautos = Set.of();
+        ouvintes = Set.of();
     }
 }

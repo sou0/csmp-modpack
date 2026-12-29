@@ -77,7 +77,7 @@ public class CsmpVoz implements VoicechatPlugin {
         // estatua de sculk nao fala: o microfone dela e cortado antes de tudo
         registro.registerEvent(MicrophonePacketEvent.class, evento -> {
             var quem = evento.getSenderConnection();
-            if (quem != null && br.csmp.core.sculk.EstatuaSculk.preso(quem.getPlayer().getUuid())) {
+            if (quem != null && br.csmp.core.sculk.EstatuaSculk.mudo(quem.getPlayer().getUuid())) {
                 evento.cancel();
             } else {
                 br.csmp.core.voz.VozDeNivel.microfone(api, evento);

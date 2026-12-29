@@ -34,7 +34,7 @@ public final class CsmpNetwork {
         registrar.playToClient(br.csmp.core.mundo.NeblinaPayload.TYPE, br.csmp.core.mundo.NeblinaPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> br.csmp.core.mundo.ClientNeblina.receber(payload.fundo())));
         registrar.playToClient(br.csmp.core.npc.AbrirProfetaPayload.TYPE, br.csmp.core.npc.AbrirProfetaPayload.CODEC,
-                (payload, ctx) -> ctx.enqueueWork(() -> br.csmp.core.npc.ProfetaCliente.abrir(payload.eruditos(), payload.entidade())));
+                (payload, ctx) -> ctx.enqueueWork(() -> br.csmp.core.npc.ProfetaCliente.abrir(payload.eruditos(), payload.entidade(), payload.primeira())));
         registrar.playToClient(br.csmp.core.caos.FinalePayload.TYPE, br.csmp.core.caos.FinalePayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> ClientMusicaCaos.finale(payload.ligado())));
         registrar.playToClient(br.csmp.core.fala.FalaPayload.TYPE, br.csmp.core.fala.FalaPayload.CODEC,
@@ -50,5 +50,6 @@ public final class CsmpNetwork {
         br.csmp.core.musica.MusicaPayloads.registrar(registrar);
         br.csmp.core.fantasma.FantasmaPayload.registrar(registrar);
         br.csmp.core.arauto.ArautoPayloads.registrar(registrar);
+        br.csmp.core.arauto.FormaPayloads.registrar(registrar);
     }
 }

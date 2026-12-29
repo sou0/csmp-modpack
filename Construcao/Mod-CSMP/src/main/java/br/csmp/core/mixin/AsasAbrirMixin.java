@@ -13,6 +13,6 @@ public class AsasAbrirMixin {
     @ModifyExpressionValue(method = "tryToStartFallFlying", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/item/ItemStack;canElytraFly(Lnet/minecraft/world/entity/LivingEntity;)Z"))
     private boolean csmp$asasAbrem(boolean pode) {
-        return pode || AsasDeGelo.tem((Player) (Object) this);
+        return pode || AsasDeGelo.tem((Player) (Object) this) || br.csmp.core.arauto.Formas.plana((Player) (Object) this);
     }
 }

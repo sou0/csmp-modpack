@@ -15,7 +15,6 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * O Profeta: NPC unico do CSMP. Fica parado, invulneravel e olha para quem chega perto.
@@ -91,8 +90,7 @@ public class ProfetaEntity extends PathfinderMob {
             return InteractionResult.PASS;
         }
         if (!this.level().isClientSide && jogador instanceof ServerPlayer servidorJogador) {
-            PacketDistributor.sendToPlayer(servidorJogador,
-                    new AbrirProfetaPayload(ServerProfeta.eruditosLibertados(servidorJogador.server), this.getId()));
+            br.csmp.core.paz.ServerPaz.abrirConversa(servidorJogador, this.getId());
         }
         return InteractionResult.sidedSuccess(this.level().isClientSide);
     }

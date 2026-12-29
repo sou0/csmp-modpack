@@ -41,6 +41,8 @@ public final class ClientPaz {
         if (nivel != null && Paz.eh(nivel)) {
             nivel.setRainLevel(0.0F);
             nivel.setThunderLevel(0.0F);
+        }
+        if (nivel != null) {
             atual += (alvo - atual) * 0.05F;
             if (Math.abs(alvo - atual) < 0.05F) atual = alvo;
         }

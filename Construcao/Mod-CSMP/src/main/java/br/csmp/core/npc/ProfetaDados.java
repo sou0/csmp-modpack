@@ -21,7 +21,7 @@ import net.minecraft.util.GsonHelper;
  * O dialogo e uma arvore: cada no tem uma fala e opcoes; cada opcao aponta para outro no
  * ("vai": id do no, "menu" volta ao menu inicial, "fechar" fecha a tela).
  */
-public record ProfetaDados(String saudacao, String titulo, List<Missao> missoes, Map<String, No> dialogo) {
+public record ProfetaDados(String saudacao, String primeira, String titulo, List<Missao> missoes, Map<String, No> dialogo) {
 
     public record Missao(String titulo, String descricao, String objetivo, String recompensa, String estado) {}
 
@@ -47,6 +47,7 @@ public record ProfetaDados(String saudacao, String titulo, List<Missao> missoes,
     private static ProfetaDados ler(JsonObject raiz) {
         ProfetaDados base = padrao();
         String saudacao = GsonHelper.getAsString(raiz, "saudacao", base.saudacao());
+        String primeira = GsonHelper.getAsString(raiz, "primeira_vez", saudacao);
         String titulo = GsonHelper.getAsString(raiz, "titulo", base.titulo());
 
         List<Missao> missoes = new ArrayList<>();
@@ -75,13 +76,13 @@ public record ProfetaDados(String saudacao, String titulo, List<Missao> missoes,
         if (!dialogo.containsKey("inicio")) {
             dialogo = base.dialogo();
         }
-        return new ProfetaDados(saudacao, titulo, missoes, dialogo);
+        return new ProfetaDados(saudacao, primeira, titulo, missoes, dialogo);
     }
 
     public static ProfetaDados padrao() {
         Map<String, No> dialogo = new LinkedHashMap<>();
         dialogo.put("inicio", new No("...", List.of(new Resposta("Voltar", "menu"))));
-        return new ProfetaDados("...", "",
+        return new ProfetaDados("...", "...", "",
                 List.of(new Missao("Sem missoes", "Nenhuma missao foi cadastrada ainda.", "", "", "bloqueada")),
                 dialogo);
     }

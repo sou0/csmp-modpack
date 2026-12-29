@@ -62,6 +62,10 @@ final class Casulo {
         return true;
     }
 
+    static boolean dentro(ServerPlayer p) {
+        return VIVOS.containsKey(p.getUUID());
+    }
+
     static void cancelar(ServerPlayer p) {
         if (VIVOS.remove(p.getUUID()) != null) {
             MaoEntity.soltar(p);

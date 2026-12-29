@@ -55,6 +55,12 @@ public record PoseDeEstatua(float corpo, float cabeca, float inclinacao, float p
                 bracos ? agora.idade : idade, bracos ? agora.passoBracos : passoBracos, bracos ? agora.forcaBracos : forcaBracos);
     }
 
+    /** A mesma pose com a cabeca virada para outro lado. */
+    public PoseDeEstatua comCabeca(float yaw, float pitch) {
+        return new PoseDeEstatua(corpo, yaw, pitch, passo, forcaDoPasso, golpe, golpeNaOutraMao, postura, bracoDireito,
+                bracoEsquerdo, idade, passoBracos, forcaBracos);
+    }
+
     public CompoundTag salvar() {
         CompoundTag t = new CompoundTag();
         t.putFloat("corpo", corpo);

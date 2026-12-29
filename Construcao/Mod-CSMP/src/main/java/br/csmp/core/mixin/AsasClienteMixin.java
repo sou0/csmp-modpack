@@ -13,6 +13,6 @@ public class AsasClienteMixin {
     @ModifyExpressionValue(method = "aiStep", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/item/ItemStack;canElytraFly(Lnet/minecraft/world/entity/LivingEntity;)Z"))
     private boolean csmp$asasNoCliente(boolean pode) {
-        return pode || AsasDeGelo.tem((LocalPlayer) (Object) this);
+        return pode || AsasDeGelo.tem((LocalPlayer) (Object) this) || br.csmp.core.arauto.Formas.plana((LocalPlayer) (Object) this);
     }
 }

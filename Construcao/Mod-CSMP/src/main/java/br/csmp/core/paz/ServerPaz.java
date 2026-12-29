@@ -78,11 +78,16 @@ public final class ServerPaz {
         /** 0 = sombria (nevoa escura e perto), 100 = clara. */
         int clima = CLIMA_PADRAO;
         final Map<UUID, String> confiados = new LinkedHashMap<>();
+        /** Quem ja falou com o Profeta. */
+        final java.util.Set<UUID> conhecidos = new java.util.HashSet<>();
 
         static Dados ler(CompoundTag tag, HolderLookup.Provider registros) {
             Dados d = new Dados();
             d.versao = tag.getInt("versao");
             d.clima = tag.contains("clima") ? tag.getInt("clima") : CLIMA_PADRAO;
+            for (net.minecraft.nbt.Tag t : tag.getList("conhecidos", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) {
+                d.conhecidos.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
+            }
             CompoundTag c = tag.getCompound("confiados");
             for (String chave : c.getAllKeys()) {
                 try {
@@ -101,6 +106,9 @@ public final class ServerPaz {
             CompoundTag c = new CompoundTag();
             this.confiados.forEach((id, nome) -> c.putString(id.toString(), nome));
             tag.put("confiados", c);
+            net.minecraft.nbt.ListTag conhece = new net.minecraft.nbt.ListTag();
+            this.conhecidos.forEach(id -> conhece.add(net.minecraft.nbt.NbtUtils.createUUID(id)));
+            tag.put("conhecidos", conhece);
             return tag;
         }
     }
@@ -202,8 +210,18 @@ public final class ServerPaz {
                     .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC), true);
             return;
         }
+        abrirConversa(jogador, lista.get(0).getId());
+    }
+
+    /** Abre a tela do Profeta. Quem fala com ele pela primeira vez ouve outra saudacao, uma vez so. */
+    public static void abrirConversa(ServerPlayer jogador, int profeta) {
+        Dados d = dados(jogador.server);
+        boolean primeira = d.conhecidos.add(jogador.getUUID());
+        if (primeira) {
+            d.setDirty();
+        }
         PacketDistributor.sendToPlayer(jogador,
-                new AbrirProfetaPayload(ServerProfeta.eruditosLibertados(jogador.server), lista.get(0).getId()));
+                new AbrirProfetaPayload(ServerProfeta.eruditosLibertados(jogador.server), profeta, primeira));
     }
 
     // ------------------------------------------------------------------ entrar e sair
@@ -407,8 +425,9 @@ public final class ServerPaz {
 
     // ------------------------------------------------------------------ clima
 
-    private static void mandarClima(ServerPlayer jogador) {
-        PacketDistributor.sendToPlayer(jogador, new PazClimaPayload(dados(jogador.server).clima));
+    /** O clima e a forca da Pureza: os Puros o veem na barra deles onde estiverem; os outros, so dentro da Paz. */
+    public static void mandarClima(ServerPlayer jogador) {
+        br.csmp.core.arauto.ArautoPayloads.enviar(jogador, new PazClimaPayload(dados(jogador.server).clima));
     }
 
     private static int clima(CommandSourceStack fonte, int valor) {
@@ -418,7 +437,9 @@ public final class ServerPaz {
         ServerLevel paz = nivel(fonte.getServer());
         if (paz != null) {
             if (d.versao >= Paz.VERSAO) ConstrutorPaz.aplicarClima(paz, d.clima);
-            for (ServerPlayer j : paz.players()) mandarClima(j);
+        }
+        for (ServerPlayer j : fonte.getServer().getPlayerList().getPlayers()) {
+            if (Paz.eh(j.level()) || br.csmp.core.pureza.Puro.eh(j)) mandarClima(j);
         }
         String nome = d.clima <= 30 ? "sombria" : d.clima >= 70 ? "clara" : "meio-termo";
         Msg.ok(fonte, "O clima da Paz agora é " + d.clima + " (" + nome + ").", true);
@@ -432,7 +453,7 @@ public final class ServerPaz {
 
     @SubscribeEvent
     public static void aoEntrarNoServidor(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent evento) {
-        if (evento.getEntity() instanceof ServerPlayer j && Paz.eh(j.level())) mandarClima(j);
+        if (evento.getEntity() instanceof ServerPlayer j && (Paz.eh(j.level()) || br.csmp.core.pureza.Puro.eh(j))) mandarClima(j);
     }
 
     // ------------------------------------------------------------------ regras do lugar

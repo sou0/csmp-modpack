@@ -83,6 +83,9 @@ public final class Arauto {
         if (nivel != antes) {
             Missao.nivelMudou(jogador, antes, nivel);
         }
+        if (nivel < MAXIMO) {
+            Formas.perder(jogador);
+        }
         if (nivel == 0) {
             Juizo.liberar(jogador);
         }
@@ -190,7 +193,7 @@ public final class Arauto {
 
     // ------------------------------------------------------------------ comandos
 
-    /** /csmp arauto nivel|ver|lista */
+    /** /csmp arauto nivel|forma|ver|lista */
     public static LiteralArgumentBuilder<CommandSourceStack> comando() {
         return Commands.literal("arauto")
                 .then(Commands.literal("nivel")
@@ -204,10 +207,12 @@ public final class Arauto {
                                     ServerPlayer j = EntityArgument.getPlayer(ctx, "jogador");
                                     int n = nivel(j);
                                     Msg.ok(ctx.getSource(), j.getGameProfile().getName()
-                                            + (n == 0 ? " é Puro." : " é Arauto, nível " + n + "."), false);
+                                            + (n == 0 ? " é Puro." : " é Arauto, nível " + n
+                                                    + (Formas.forma(j) == 0 ? "" : " (" + Formas.NOMES[Formas.forma(j)] + ")") + "."), false);
                                     return n;
                                 })))
                 .then(Missao.comando())
+                .then(Formas.comando())
                 .then(FarolSculk.comando())
                 .then(ArenaSculk.comando())
                 .then(Commands.literal("cair")

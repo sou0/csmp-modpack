@@ -65,6 +65,8 @@ public final class CsmpComandos {
                 new Uso("teleporte <jogadores> <destino>", "Casulo de sculk ate outro jogador ou entidade"))));
         AJUDA.put("estatua", new Secao("Estátua de sculk", "O sculk toma a pessoa até ela virar estátua", List.of(
                 new Uso("estatua <jogadores>", "O sculk sobe pelo corpo e prende a pessoa (ela não morre)"),
+                new Uso("estatua <jogadores> rapido", "Prende na hora: a pessoa não anda mais e vira estátua em 2 segundos"),
+                new Uso("estatua <jogadores> cabeca", "Solta a cabeça da estátua (olha e fala); de novo, congela"),
                 new Uso("curar <jogadores>", "Solta a pessoa; vale também para quem está fora do jogo"))));
         AJUDA.put("sanidade", new Secao("Sanidade", "Insanidade, paranoia e a venda", List.of(
                 new Uso("sanidade ver <jogador>", "Insanidade, paranoia e se esta preso"),
@@ -113,6 +115,7 @@ public final class CsmpComandos {
                 new Uso("arauto ver <jogador>", "Mostra o nivel dele"),
                 new Uso("arauto lista", "Arautos online"),
                 new Uso("arauto cair <jogadores>", "O Arauto cai de joelhos e espera a cura"),
+                new Uso("arauto forma <jogadores> rapina|carniceiro|nenhuma", "Variação do nível 4 (dá o nível 4 a quem não tem)"),
                 new Uso("arauto curar <jogadores>", "Cura o Arauto caido: volta a ser Puro"),
                 new Uso("arauto levantar <jogadores>", "Levanta o caido sem curar (continua Arauto)"),
                 new Uso("arauto pacto <jogador>", "Faz a Mao surgir (de novo: agarra) sem gastar coracao"),

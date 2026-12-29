@@ -331,6 +331,18 @@ public final class CsmpRegistro {
                     .clientTrackingRange(12)
                     .build("carregador_de_luz"));
 
+    /** As garras invisiveis em que o Arauto Rapina leva alguem. */
+    public static final DeferredHolder<EntityType<?>, EntityType<br.csmp.core.arauto.GarraEntity>> GARRA =
+            ENTIDADES.register("garra_rapina", () -> EntityType.Builder
+                    .<br.csmp.core.arauto.GarraEntity>of(br.csmp.core.arauto.GarraEntity::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .updateInterval(1)
+                    .clientTrackingRange(12)
+                    .build("garra_rapina"));
+
     /** O sculk do Tremor e da estatua, com o desenho do corpo da estatua. */
     public static final DeferredBlock<br.csmp.core.sculk.SculkVivoBlock> SCULK_VIVO = BLOCOS.register("sculk_vivo",
             () -> new br.csmp.core.sculk.SculkVivoBlock(BlockBehaviour.Properties.of()
