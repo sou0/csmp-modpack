@@ -105,18 +105,106 @@ public final class StaffRestricao {
             }
             return;
         }
-        // liberado: sempre com um cajado
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            if (cajado(inv.getItem(i))) {
-                return;
-            }
+        // liberado: sempre com um cajado, e um so de cada (montar nele ou arremessa-lo o tira da mao por um instante)
+        boolean tem = umSo(jogador);
+        for (net.minecraft.world.inventory.Slot s : jogador.containerMenu.slots) {
+            tem |= cajado(s.getItem());
         }
-        if (cajado(jogador.containerMenu.getCarried())) {
+        if (tem) {
+            SEM_CAJADO.remove(jogador.getUUID());
             return;
         }
+        if (SEM_CAJADO.merge(jogador.getUUID(), 1, Integer::sum) < ESPERA) {
+            return;
+        }
+        SEM_CAJADO.remove(jogador.getUUID());
         ItemStack novo = cajadoDe(jogador);
         if (!novo.isEmpty() && inv.add(novo)) {
             avisar(jogador, "O cajado volta para voce.");
+        }
+    }
+
+    /** Quantas conferencias (meio segundo cada) sem cajado nenhum ate ganhar outro. */
+    private static final int ESPERA = 10;
+    private static final java.util.Map<java.util.UUID, Integer> SEM_CAJADO = new java.util.HashMap<>();
+    /** O bloco encaixado no cajado (o bloco de comando, por exemplo). */
+    private static final String ENCAIXADO = "avm_staff:staff_item";
+
+    /** Tira os cajados repetidos: de cada tipo fica o mais completo. Verdadeiro se ha algum. */
+    private static boolean umSo(ServerPlayer jogador) {
+        Inventory inv = jogador.getInventory();
+        java.util.Map<net.minecraft.world.item.Item, Integer> fica = new java.util.HashMap<>();
+        ItemStack naMao = jogador.containerMenu.getCarried();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack item = inv.getItem(i);
+            if (cajado(item)) {
+                Integer outro = fica.get(item.getItem());
+                if (outro == null || completo(item) > completo(inv.getItem(outro))) {
+                    fica.put(item.getItem(), i);
+                }
+            }
+        }
+        // o que esta preso no ponteiro vale mais, a nao ser que o guardado seja mais completo
+        if (cajado(naMao)) {
+            Integer outro = fica.get(naMao.getItem());
+            if (outro == null || completo(naMao) >= completo(inv.getItem(outro))) {
+                fica.put(naMao.getItem(), -1);
+            } else {
+                jogador.containerMenu.setCarried(ItemStack.EMPTY);
+                devolver(jogador, naMao);
+            }
+        }
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack item = inv.getItem(i);
+            if (cajado(item) && fica.get(item.getItem()) != i) {
+                inv.setItem(i, ItemStack.EMPTY);
+                devolver(jogador, item);
+            }
+        }
+        return !fica.isEmpty();
+    }
+
+    private static int completo(ItemStack item) {
+        return item.getComponentsPatch().size() + (encaixado(item) ? 100 : 0);
+    }
+
+    private static boolean encaixado(ItemStack item) {
+        var tipo = BuiltInRegistries.DATA_COMPONENT_TYPE.get(ResourceLocation.parse(ENCAIXADO));
+        return tipo != null && item.has(tipo);
+    }
+
+    /** O cajado repetido some, mas o bloco que estava encaixado nele volta para o dono. */
+    private static void devolver(ServerPlayer jogador, ItemStack item) {
+        if (!encaixado(item) || !(item.save(jogador.registryAccess()) instanceof CompoundTag tag)) {
+            return;
+        }
+        CompoundTag dentro = tag.getCompound("components").getCompound(ENCAIXADO);
+        if (!dentro.contains("id")) {
+            dentro = dentro.getCompound("item");
+        }
+        ItemStack.parse(jogador.registryAccess(), dentro).ifPresent(bloco -> {
+            if (!bloco.isEmpty() && !jogador.getInventory().add(bloco)) {
+                jogador.drop(bloco, false);
+            }
+        });
+    }
+
+    /** O cajado nao fica guardado em bau, bigorna nem moldura de receita: volta quando a pessoa fecha a tela. */
+    @SubscribeEvent
+    public static void aoFechar(net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Close evento) {
+        if (!(evento.getEntity() instanceof ServerPlayer jogador) || livre(jogador) || !liberado(jogador)) {
+            return;
+        }
+        for (net.minecraft.world.inventory.Slot s : evento.getContainer().slots) {
+            if (s.container != jogador.getInventory() && cajado(s.getItem())) {
+                ItemStack item = s.getItem().copy();
+                s.set(ItemStack.EMPTY);
+                if (!jogador.getInventory().add(item)) {
+                    s.set(item);
+                } else {
+                    avisar(jogador, "O cajado volta para voce.");
+                }
+            }
         }
     }
 

@@ -1,8 +1,8 @@
 package br.csmp.core.voz;
 
 /**
- * As vozes do nivel 4 (pedido do lider, 28/12), uma amostra de cada vez a 48 kHz. Do Arauto: grave, dobrada por outra
- * ainda mais funda e rasgada. Do Puro: clara, com um leve rasgo, eco e reverberacao de templo. So contas, sem nada do jogo.
+ * As vozes do nivel 4 (pedido do lider, 28/12), uma amostra de cada vez a 48 kHz. Do Arauto: um pouco mais grave,
+ * com uma sombra funda bem baixa por tras (o lider pediu menos distorcao em 31/12: a fala tem de se entender). Do Puro: clara, com um leve rasgo, eco e reverberacao de templo. So contas, sem nada do jogo.
  */
 public final class EfeitoDeVoz {
     public static final int DEMONIO = 1, PURO = 2;
@@ -92,10 +92,10 @@ public final class EfeitoDeVoz {
     public EfeitoDeVoz(int qual) {
         this.qual = qual;
         boolean demonio = qual == DEMONIO;
-        this.grave = new Tom(demonio ? 0.74D : 1.006D);
-        this.fundo = new Tom(demonio ? 0.50D : 1.5D);
-        this.eco = demonio ? new Volta(3360, 0.30F, 0.45F) : new Volta(13440, 0.42F, 0.25F);
-        this.sala = demonio ? new Volta[] {new Volta(1687, 0.70F, 0.5F), new Volta(1931, 0.70F, 0.5F)}
+        this.grave = new Tom(demonio ? 0.86D : 1.006D);
+        this.fundo = new Tom(demonio ? 0.64D : 1.5D);
+        this.eco = demonio ? new Volta(5280, 0.22F, 0.45F) : new Volta(13440, 0.42F, 0.25F);
+        this.sala = demonio ? new Volta[] {new Volta(1687, 0.62F, 0.5F), new Volta(1931, 0.62F, 0.5F)}
                 : new Volta[] {new Volta(1694, 0.86F, 0.22F), new Volta(1760, 0.86F, 0.22F),
                         new Volta(1622, 0.86F, 0.22F), new Volta(1548, 0.86F, 0.22F)};
     }
@@ -110,19 +110,22 @@ public final class EfeitoDeVoz {
     }
 
     private float demonio(float x) {
-        float v = grave.passar(x) * 0.95F + fundo.passar(x) * 0.75F;
+        float alta = 0.988F * (altaY + x - altaX);     // sem o ronco que embola a fala
+        altaX = x;
+        altaY = alta;
+        float v = grave.passar(alta) + fundo.passar(alta) * 0.24F;
         anel += 2.0D * Math.PI * 34.0D / 48000.0D;
         if (anel > Math.PI * 2.0D) {
             anel -= Math.PI * 2.0D;
         }
-        v *= 0.80F + 0.20F * (float) Math.sin(anel);
-        v = (float) Math.tanh(v * 2.6F) * 0.62F;
-        baixa += 0.48F * (v - baixa);
+        v *= 0.95F + 0.05F * (float) Math.sin(anel);
+        v = (float) Math.tanh(v * 1.35F) * 0.80F;
+        baixa += 0.80F * (v - baixa);
         float volta = 0.0F;
         for (Volta c : sala) {
             volta += c.passar(baixa);
         }
-        return limite(baixa + eco.passar(baixa) * 0.22F + volta * 0.09F);
+        return limite(baixa + eco.passar(baixa) * 0.13F + volta * 0.045F);
     }
 
     private float puro(float x) {

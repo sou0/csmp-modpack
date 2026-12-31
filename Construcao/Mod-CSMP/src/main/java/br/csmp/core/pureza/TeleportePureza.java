@@ -60,7 +60,8 @@ import org.joml.Vector3f;
 
 /**
  * Teleporte da Pureza (/csmp pureza teleportar): o chao em volta vira terra dourada, um feixe de luz desce do ceu,
- * prende a pessoa e a puxa para cima; no destino outro feixe desce e ela chega descendo por ele. Embaixo da terra,
+ * prende a pessoa e a puxa para cima; no destino ela cai do ceu como uma estrela
+ * cadente, depressa, sem circulo no chao e sem feixe (pedido do lider, 31/12). Embaixo da terra,
  * um poco se abre de cima para baixo antes do feixe e se fecha depois que ela passa.
  * <p>
  * Nada do mundo muda de verdade: a terra dourada e desenho (entidades de exibicao) e o poco e so o que o jogo de
@@ -80,15 +81,12 @@ public final class TeleportePureza {
     private static final int SOBE_DURA = 30;
     private static final int CLARAO = SOBE + SOBE_DURA - 6;
     private static final int SALTO = SOBE + SOBE_DURA;
-    private static final int FEIXE_DESTINO = SALTO - 14;
-    private static final int POCO_DESTINO = FEIXE_DESTINO - 28;
-    private static final int CHAO_DESTINO = POCO_DESTINO - 8;   // o destino se prepara
-    private static final int MONTA = SALTO + 8;
-    private static final int DESCE = SALTO + 14;
-    private static final int DESCE_DURA = 32;
-    private static final int SOLTA = DESCE + DESCE_DURA + 4;
-    private static final int FECHA_DESTINO = SOLTA + 10;
-    private static final int FIM = FECHA_DESTINO + 40;
+    private static final int MONTA = SALTO + 7;
+    private static final int DESCE = SALTO + 11;
+    private static final int DESCE_DURA = 13;       // uma queda so
+    private static final int SOLTA = DESCE + DESCE_DURA + 6;
+    private static final int FIM = SOLTA + 30;
+    private static final double INCLINA = 15.0D;    // quanto ela vem de lado
 
     private static final int ALTO = 30;             // quanto acima da superficie a pessoa vai antes do salto
     private static final int RAIO_CHAO = 3;
@@ -207,12 +205,11 @@ public final class TeleportePureza {
         final Vec3 origem;
         final Vec3 destino;
         final Poco pocoOrigem;
-        final Poco pocoDestino;
         final Chao chaoOrigem;
-        Chao chaoDestino;
         CarregadorDeLuz carregador;
         final double topoOrigem;
-        final double topoDestino;
+        /** De onde ela cai. */
+        final Vec3 ceu;
         int t;
         boolean saltou;
 
@@ -226,9 +223,9 @@ public final class TeleportePureza {
             int supOrigem = superficie(this.nivelOrigem, this.origem);
             int supDestino = superficie(nivelDestino, destino);
             this.topoOrigem = Math.max(supOrigem, this.origem.y) + ALTO;
-            this.topoDestino = Math.max(supDestino, destino.y) + ALTO;
+            double lado = j.getRandom().nextDouble() * Math.PI * 2.0D;
+            this.ceu = new Vec3(destino.x + Math.cos(lado) * INCLINA, Math.max(supDestino, destino.y) + ALTO, destino.z + Math.sin(lado) * INCLINA);
             this.pocoOrigem = new Poco(this.nivelOrigem, this.origem, supOrigem);
-            this.pocoDestino = new Poco(nivelDestino, destino, supDestino);
             this.chaoOrigem = new Chao(this.nivelOrigem, this.origem, SOBE + 40);
         }
     }
@@ -324,26 +321,11 @@ public final class TeleportePureza {
         if (t == SOBE) {
             som(v.nivelOrigem, v.origem, SoundEvents.ILLUSIONER_PREPARE_MIRROR, 1.4F, 1.4F);
         }
-        if (t == CHAO_DESTINO) {
+        if (t == PEGA || t == SALTO - 10) {
             manterCarregado(v);
-            v.chaoDestino = new Chao(v.nivelDestino, v.destino, SOLTA + 6 - CHAO_DESTINO);
-            v.chaoDestino.inicio = t;
-            som(v.nivelDestino, v.destino, SoundEvents.BELL_RESONATE, 1.6F, 1.4F);
-        }
-        if (t == POCO_DESTINO) {
-            v.pocoDestino.abrir(t);
-        }
-        if (v.chaoDestino != null) {
-            v.chaoDestino.tick(t - v.chaoDestino.inicio + 1);
-        }
-        v.pocoDestino.tick(t);
-        if (t == FEIXE_DESTINO) {
-            manterCarregado(v);
-            feixe(v.nivelDestino, v.destino, SOLTA - FEIXE_DESTINO + 20);
-            som(v.nivelDestino, v.destino, SoundEvents.BEACON_POWER_SELECT, 2.0F, 1.0F);
         }
         if (t == CLARAO) {
-            PacketDistributor.sendToPlayer(j, new PurezaPayloads.Clarao(30));
+            PacketDistributor.sendToPlayer(j, new PurezaPayloads.Clarao(22));
         }
         if (t == SALTO) {
             saltar(v);
@@ -351,22 +333,29 @@ public final class TeleportePureza {
         if (t > SALTO && t < MONTA) {
             j.setDeltaMovement(Vec3.ZERO);
             j.fallDistance = 0.0F;
-            Vec3 alto = new Vec3(v.destino.x, v.topoDestino, v.destino.z);
+            Vec3 alto = v.ceu;
             if (j.position().distanceToSqr(alto) > 0.04D) {
                 j.connection.teleport(alto.x, alto.y, alto.z, j.getYRot(), j.getXRot());
             }
         }
         if (t == MONTA) {
-            v.pocoDestino.abrirTudo(t);
-            v.carregador = montar(v.nivelDestino, v.destino.add(0.0D, v.topoDestino - v.destino.y, 0.0D), j);
+            v.carregador = montar(v.nivelDestino, v.ceu, j);
+        }
+        if (t == DESCE) {
+            Vec3 d = v.ceu.subtract(v.destino);
+            PacketDistributor.sendToPlayersNear(v.nivelDestino, null, v.destino.x, v.destino.y, v.destino.z, 192.0D,
+                    new PuroPayloads.Cadente(v.destino.x, v.destino.y, v.destino.z, d.toVector3f(), DESCE_DURA, j.getId()));
+            som(v.nivelDestino, v.destino, SoundEvents.TRIDENT_RIPTIDE_3.value(), 2.2F, 0.7F);
+            som(v.nivelDestino, v.destino, SoundEvents.AMETHYST_BLOCK_CHIME, 2.5F, 1.6F);
         }
         if (t > MONTA && t < SOLTA) {
             double k = Mth.clamp((t - DESCE) / (double) DESCE_DURA, 0.0D, 1.0D);
             double falta = 1.0D - k * k;   // cai cada vez mais depressa, ate bater no chao
-            levar(v, v.nivelDestino, v.destino.add(0.0D, (v.topoDestino - v.destino.y) * falta, 0.0D));
+            levar(v, v.nivelDestino, v.destino.add(v.ceu.subtract(v.destino).scale(falta)));
         }
-        if (t == DESCE + DESCE_DURA) {
+        if (t == DESCE + DESCE_DURA + 3) {   // o jogo de cada um mostra quem vai montado uns 3 ticks atrasado
             ImpactoPureza.bater(v.nivelDestino, v.destino, v.id);
+            br.csmp.core.arauto.ArautoPoderes.luz(v.nivelDestino, v.destino.x, v.destino.y, v.destino.z, 2.5D, 12); // ainda queima os Arautos
         }
         if (t == SOLTA) {
             desmontar(v);
@@ -378,9 +367,6 @@ public final class TeleportePureza {
             som(v.nivelDestino, v.destino, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.6F, 0.8F);
             som(v.nivelDestino, v.destino, SoundEvents.BEACON_DEACTIVATE, 1.4F, 1.5F);
             v.nivelDestino.sendParticles(ParticleTypes.END_ROD, v.destino.x, v.destino.y + 1.0D, v.destino.z, 40, 0.3D, 0.8D, 0.3D, 0.12D);
-        }
-        if (t == FECHA_DESTINO) {
-            v.pocoDestino.fechar(t);
         }
         return t < FIM;
     }
@@ -438,8 +424,8 @@ public final class TeleportePureza {
         desmontar(v);
         v.pocoOrigem.restaurar();
         ServerPlayer j = v.jogador;
-        double alto = v.t < SOLTA ? v.topoDestino : v.destino.y;
-        j.teleportTo(v.nivelDestino, v.destino.x, alto, v.destino.z, j.getYRot(), j.getXRot());
+        Vec3 onde = v.t < SOLTA ? v.ceu : v.destino;
+        j.teleportTo(v.nivelDestino, onde.x, onde.y, onde.z, j.getYRot(), j.getXRot());
         j.setDeltaMovement(Vec3.ZERO);
         j.fallDistance = 0.0F;
     }
@@ -457,11 +443,7 @@ public final class TeleportePureza {
         }
         travar(j, false);
         v.chaoOrigem.descartar();
-        if (v.chaoDestino != null) {
-            v.chaoDestino.descartar();
-        }
         v.pocoOrigem.restaurar();
-        v.pocoDestino.restaurar();
     }
 
     private static void travar(ServerPlayer j, boolean travar) {
@@ -539,7 +521,6 @@ public final class TeleportePureza {
 
         final ServerLevel nivel;
         final List<Placa> placas = new ArrayList<>();
-        int inicio;
 
         /** sumir: em que tick (contado do comeco do disco) as placas comecam a se desfazer. */
         Chao(ServerLevel nivel, Vec3 centro, int sumir) {

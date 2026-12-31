@@ -14,8 +14,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
 /**
- * A Ancora Solar cravada no chao durante um cerco: um obelisco dourado com um sol pequeno girando em cima e um feixe de
- * luz que sobe. Nao e salva no mundo (o cerco tambem nao sobrevive a um reinicio). Some sozinha quando o cerco acaba.
+ * A Ancora Solar cravada no chao durante um cerco: um obelisco de marfim e ouro com um cristal de sol em cima e um fio de
+ * luz ate o Nucleo. Nao e salva no mundo (o cerco tambem nao sobrevive a um reinicio). Some sozinha quando o cerco acaba.
  */
 public class AncoraEntity extends Entity {
     static final EntityDataAccessor<Byte> ESTADO = SynchedEntityData.defineId(AncoraEntity.class, EntityDataSerializers.BYTE);
@@ -24,6 +24,8 @@ public class AncoraEntity extends Entity {
     String monolito;
     private int apagando;
     public int tempoNoEstado;
+    /** So no cliente: a altura do Nucleo acima dela, conferida de vez em quando. */
+    float nucleoEm = -1.0F;
 
     public AncoraEntity(EntityType<? extends AncoraEntity> tipo, Level mundo) {
         super(tipo, mundo);
@@ -64,7 +66,7 @@ public class AncoraEntity extends Entity {
         if (mundo.isClientSide()) {
             if (estado() == 0 && this.random.nextInt(3) == 0) {
                 double a = this.random.nextDouble() * Math.PI * 2;
-                mundo.addParticle(ParticleTypes.END_ROD, getX() + Math.cos(a) * 0.6D, getY() + 2.6D + this.random.nextDouble() * 0.4D,
+                mundo.addParticle(ParticleTypes.END_ROD, getX() + Math.cos(a) * 0.6D, getY() + 1.9D + this.random.nextDouble() * 0.5D,
                         getZ() + Math.sin(a) * 0.6D, 0.0D, 0.03D, 0.0D);
             }
             return;

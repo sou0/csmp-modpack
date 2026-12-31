@@ -34,6 +34,13 @@ public class TentaculoEntity extends Entity {
     private static final float DANO_DO_APERTO = 4.0F;
     /** Teto de seguranca: solta depois disto (quem tem totem ou se cura muito). */
     private static final int SEGURA_ATE = 20 * 30;
+    /** Aguenta tanto dano (pedido do lider, 31/12), e larga quem segura depois deste tanto. */
+    private static final float VIDA_DELE = 250.0F, DANO_QUE_SOLTA = 25.0F;
+    /** Quem acabou de ser solto nao e enrolado de novo por este tempo. */
+    private static final int FOLGA = 20 * 6;
+    /** E nem leva outro golpe dele por este. */
+    private static final int RESPIRO = 50;
+    private static final byte DOEU = 60;
     /** O golpe bate no chao neste tick da animacao de ataque. */
     private static final int GOLPE = 8;
     /** Percebe quem chega a esta distancia, mesmo agachado e em silencio. */
@@ -67,6 +74,12 @@ public class TentaculoEntity extends Entity {
     private java.util.UUID alvo;
     private int semPerceber;
     private int semVerAlvo;
+    private float vida = VIDA_DELE, feridoSegurando;
+    private java.util.UUID solto;
+    private int soltoEm;
+    private boolean avisouSemDano;
+    /** No cliente: ticks que ainda pisca de dor. */
+    int dor;
     /** No cliente: a pose desenhada, para uma animacao emendar na outra sem salto. */
     float[] poseAgora, poseAntes;
 
@@ -134,6 +147,7 @@ public class TentaculoEntity extends Entity {
         if (!p.startRiding(this, true)) {
             return false;
         }
+        this.feridoSegurando = 0.0F;
         this.entityData.set(BAIXO, baixo);
         sm.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.HOSTILE, 2.0F, 0.5F);
         sm.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.WARDEN_TENDRIL_CLICKS, SoundSource.HOSTILE, 2.0F, 0.5F);
@@ -142,11 +156,30 @@ public class TentaculoEntity extends Entity {
     }
 
     private void apertar(ServerLevel sm, Entity preso) {
-        preso.invulnerableTime = 0;
-        preso.hurt(sm.damageSources().cramming(), DANO_DO_APERTO);
+        machucar(sm, (LivingEntity) preso, DANO_DO_APERTO);
         sm.playSound(null, preso.getX(), preso.getY(), preso.getZ(), SoundEvents.SCULK_BLOCK_BREAK, SoundSource.HOSTILE, 1.6F, 0.5F);
         sm.playSound(null, preso.getX(), preso.getY(), preso.getZ(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 1.0F, 0.5F);
         sm.sendParticles(ParticleTypes.SCULK_CHARGE_POP, preso.getX(), preso.getY() + 0.9D, preso.getZ(), 10, 0.4D, 0.3D, 0.4D, 0.03D);
+    }
+
+    /**
+     * Fere de verdade: o dano de magia passa pela armadura. Se alguma regra do servidor o barra, tenta os outros tipos, e
+     * o log diz quem nao pode ser ferido.
+     */
+    private void machucar(ServerLevel sm, LivingEntity e, float dano) {
+        float antes = e.getHealth() + e.getAbsorptionAmount();
+        for (DamageSource fonte : new DamageSource[] {sm.damageSources().source(net.minecraft.world.damagesource.DamageTypes.MAGIC, this),
+                sm.damageSources().cramming(), sm.damageSources().generic()}) {
+            e.invulnerableTime = 0;
+            if (e.hurt(fonte, dano) || !e.isAlive() || e.getHealth() + e.getAbsorptionAmount() < antes) {
+                return;
+            }
+        }
+        if (!this.avisouSemDano) {
+            this.avisouSemDano = true;
+            Arauto.LOG.warn("Tentáculo de sculk: algo no servidor barrou o dano em {} (invulnerável: {}, dimensão {})",
+                    e.getName().getString(), e.isInvulnerable(), sm.dimension().location());
+        }
     }
 
     @Override
@@ -181,6 +214,13 @@ public class TentaculoEntity extends Entity {
     public static void aoDescer(net.neoforged.neoforge.event.entity.EntityMountEvent evento) {
         if (evento.isDismounting() && evento.getEntityBeingMounted() instanceof TentaculoEntity t && !t.isRemoved() && t.segurando()
                 && !t.level().isClientSide() && evento.getEntityMounting() instanceof ServerPlayer p && p.isShiftKeyDown() && serve(p)) {
+            evento.setCanceled(true);
+        }
+    }
+
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void aoBater(net.neoforged.neoforge.event.entity.player.AttackEntityEvent evento) {
+        if (evento.getEntity().getVehicle() instanceof TentaculoEntity) {
             evento.setCanceled(true);
         }
     }
@@ -289,6 +329,9 @@ public class TentaculoEntity extends Entity {
             if (estado == TREME) {
                 tremerNoCliente(mundo);
             }
+            if (this.dor > 0) {
+                this.dor--;
+            }
             return;
         }
         ServerLevel sm = (ServerLevel) mundo;
@@ -345,7 +388,9 @@ public class TentaculoEntity extends Entity {
                     this.semVerAlvo = 0;
                 }
                 if (acabou) {
-                    boolean alcanca = distancia(p) <= LONGE && Math.abs(p.getY() - getY()) <= 3.0D;
+                    // quem acabou de ser solto tem um respiro para fugir
+                    boolean respiro = p.getUUID().equals(this.solto) && this.tickCount - this.soltoEm < RESPIRO;
+                    boolean alcanca = !respiro && distancia(p) <= LONGE && Math.abs(p.getY() - getY()) <= 3.0D;
                     if (alcanca && (estado != VIGIA || this.tempo >= 4)) {
                         mudar(ATACA);
                     } else if (estado != VIGIA) {
@@ -506,11 +551,15 @@ public class TentaculoEntity extends Entity {
                 continue;
             }
             // o primeiro Puro que ele alcanca fica no laco; os outros sao jogados longe
-            if (getPassengers().isEmpty() && e instanceof ServerPlayer p && serve(p) && agarrar(sm, p)) {
+            boolean folga = e.getUUID().equals(this.solto) && this.tickCount - this.soltoEm < FOLGA;
+            if (!folga && getPassengers().isEmpty() && e instanceof ServerPlayer p && serve(p) && agarrar(sm, p)) {
                 pegou = true;
                 continue;
             }
-            e.hurt(sm.damageSources().magic(), 7.0F);
+            if (e instanceof ServerPlayer p && !serve(p)) {
+                continue;
+            }
+            machucar(sm, e, 7.0F);
             e.push(frente.x * 0.9D, 0.75D, frente.z * 0.9D);
             e.hurtMarked = true;
             pegou = true;
@@ -525,12 +574,77 @@ public class TentaculoEntity extends Entity {
 
     @Override
     public boolean isPickable() {
-        return false;
+        int e = estado();
+        return !this.isRemoved() && e != TREME && e != RECUA;
+    }
+
+    /** Armas, flechas e poderes o ferem. Largar quem segura custa 25 de dano; matar, 250. Arauto nao fere o que e dele. */
+    @Override
+    public boolean hurt(DamageSource fonte, float dano) {
+        if (!(this.level() instanceof ServerLevel sm) || !isPickable() || dano <= 0.0F) {
+            return false;
+        }
+        boolean mata = fonte.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
+        Entity autor = fonte.getEntity();
+        if (!mata && (autor == null || autor == this || autor instanceof TentaculoEntity || autor.getVehicle() == this
+                || autor instanceof net.minecraft.world.entity.player.Player p && Arauto.eh(p))) {
+            return false;
+        }
+        this.vida -= dano;
+        sm.broadcastEntityEvent(this, DOEU);
+        double y = getY() + 1.2D + this.random.nextDouble() * 1.6D;
+        sm.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SCULK.defaultBlockState()), getX(), y, getZ(),
+                8 + (int) Math.min(20.0F, dano), 0.3D, 0.4D, 0.3D, 0.1D);
+        sm.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.SCULK_BLOCK_HIT, SoundSource.HOSTILE, 1.6F, 0.6F);
+        sm.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.WARDEN_HURT, SoundSource.HOSTILE, 0.8F, 1.3F);
+        if (this.vida <= 0.0F) {
+            morrer(sm);
+            return true;
+        }
+        if (segurando()) {
+            this.feridoSegurando += dano;
+            if (this.feridoSegurando >= DANO_QUE_SOLTA) {
+                largar(sm);
+            }
+        } else if (estado() == PROCURA && autor instanceof ServerPlayer p && serve(p) && distancia(p) < 32.0D) {
+            focar(sm, p);
+        }
+        return true;
+    }
+
+    /** A dor abre o laco. */
+    private void largar(ServerLevel sm) {
+        Entity preso = getFirstPassenger();
+        if (preso != null) {
+            this.solto = preso.getUUID();
+            this.soltoEm = this.tickCount;
+        }
+        mudar(ERRO); // antes de soltar: quem segura barra a descida
+        ejectPassengers();
+        if (preso != null) {
+            preso.fallDistance = 0.0F;
+        }
+        sm.playSound(null, getX(), getY() + 3.0D, getZ(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 1.4F, 1.5F);
+    }
+
+    private void morrer(ServerLevel sm) {
+        largar(sm);
+        sm.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 1.6F, 1.3F);
+        for (int i = 0; i < 5; i++) {
+            sm.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SCULK.defaultBlockState()), getX(), getY() + 0.5D + i * 0.9D,
+                    getZ(), 25, 0.35D, 0.4D, 0.35D, 0.12D);
+        }
+        sm.sendParticles(ParticleTypes.SCULK_SOUL, getX(), getY() + 1.5D, getZ(), 16, 0.4D, 1.2D, 0.4D, 0.04D);
+        recuar(sm);
     }
 
     @Override
-    public boolean hurt(DamageSource fonte, float dano) {
-        return false;
+    public void handleEntityEvent(byte id) {
+        if (id == DOEU) {
+            this.dor = 8;
+        } else {
+            super.handleEntityEvent(id);
+        }
     }
 
     @Override

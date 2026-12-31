@@ -189,7 +189,7 @@ final class Rapina {
         m.playSound(null, alvo.blockPosition(), SoundEvents.PHANTOM_BITE, SoundSource.PLAYERS, 1.4F, 0.6F);
         m.playSound(null, alvo.blockPosition(), SoundEvents.SCULK_BLOCK_BREAK, SoundSource.PLAYERS, 1.2F, 0.7F);
         m.sendParticles(ParticleTypes.SCULK_CHARGE_POP, alvo.getX(), alvo.getY() + 1.4D, alvo.getZ(), 14, 0.3D, 0.3D, 0.3D, 0.03D);
-        NucleoEntity.sussurro(alvo, "As garras se fecham. Fira quem te leva para escapar.");
+        NucleoEntity.sussurro(alvo, "As garras se fecham. Só outra pessoa pode te soltar.");
         ArautoPayloads.enviar(p, new FormaPayloads.Estado(0, 0, true));
     }
 
@@ -217,6 +217,51 @@ final class Rapina {
                     soltar(p, true);
                 }
             }
+        }
+    }
+
+    private static boolean levado(net.minecraft.world.entity.Entity e) {
+        return e instanceof net.minecraft.world.entity.player.Player p && p.getVehicle() instanceof GarraEntity g && !g.isRemoved();
+    }
+
+    /** Quem esta nas garras nao fere quem o leva, com arma nenhuma (pedido do lider, 31/12). */
+    @SubscribeEvent
+    public static void presaFere(LivingIncomingDamageEvent evento) {
+        if (evento.getEntity() instanceof ServerPlayer p) {
+            Presa a = LEVANDO.get(p.getUUID());
+            var autor = evento.getSource().getEntity();
+            if (a != null && autor != null && autor.getVehicle() == a.garra) {
+                evento.setCanceled(true);
+            }
+        }
+    }
+
+    /** Nem bate, nem usa itens (a perola e o fruto do coro soltariam). */
+    @SubscribeEvent
+    public static void presaBate(net.neoforged.neoforge.event.entity.player.AttackEntityEvent evento) {
+        if (levado(evento.getEntity())) {
+            evento.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void presaUsa(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem evento) {
+        if (levado(evento.getEntity())) {
+            evento.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void presaUsaBloco(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock evento) {
+        if (levado(evento.getEntity())) {
+            evento.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void presaMexe(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract evento) {
+        if (levado(evento.getEntity())) {
+            evento.setCanceled(true);
         }
     }
 

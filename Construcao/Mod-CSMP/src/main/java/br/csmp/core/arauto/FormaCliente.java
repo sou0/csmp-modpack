@@ -130,6 +130,18 @@ final class FormaCliente {
         }
     }
 
+    @SubscribeEvent
+    public static void desenhar(net.neoforged.neoforge.client.event.RenderLevelStageEvent evento) {
+        Minecraft mc = Minecraft.getInstance();
+        if (evento.getStage() != net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.player == null
+                || !mc.options.getCameraType().isFirstPerson() || mc.getCameraEntity() != mc.player) {
+            return;
+        }
+        var buffers = mc.renderBuffers().bufferSource();
+        FormaCamada.rasgoNaTela(evento.getPoseStack(), buffers, evento.getCamera(), mc.player, evento.getPartialTick().getGameTimeDeltaPartialTick(false));
+        buffers.endBatch();
+    }
+
     private static void devolverCamera(Minecraft mc) {
         if (cameraAntes != null) {
             mc.options.setCameraType(cameraAntes);

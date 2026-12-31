@@ -1,3 +1,9 @@
+# 31/12/2026 | Ajustes de fim de ano
+
+## Jogo
+- Animações e efeitos melhorados no mod do CSMP.
+- Correções gerais.
+
 # 29/12/2026 | Mods atualizados
 
 ## Mods

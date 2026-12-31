@@ -30,7 +30,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 final class Carniceiro {
     static final float VIDA_DA_PRESA = 5.0F;
     static final int RECARGA_PERFURAR = 20 * 3, RECARGA_MORDER = 20 * 20;
-    private static final int ACERTA_PERFURAR = 6, ACERTA_MORDER = 10;
+    private static final int ACERTA_PERFURAR = 8, ACERTA_MORDER = 10;
     private static final float DANO = 6.0F;
     private static final int FERIDA = 20 * 15;
     /** Quanto da cura ainda passa com uma, duas e tres perfuracoes. */
@@ -43,6 +43,8 @@ final class Carniceiro {
     private static final Map<UUID, Ferida> FERIDOS = new HashMap<>();
     private static final Map<UUID, Long> PERFURAR = new HashMap<>(), MORDER = new HashMap<>();
     private static final List<Golpe> GOLPES = new ArrayList<>();
+    /** Quem golpeia com a mao esquerda na proxima vez: as garras se revezam. */
+    private static final java.util.Set<UUID> ESQUERDA = new java.util.HashSet<>();
 
     private Carniceiro() {}
 
@@ -51,6 +53,7 @@ final class Carniceiro {
         PERFURAR.clear();
         MORDER.clear();
         GOLPES.clear();
+        ESQUERDA.clear();
     }
 
     private static long agora(ServerPlayer p) {
@@ -83,7 +86,8 @@ final class Carniceiro {
         }
         GOLPES.add(new Golpe(p, alvo, morde, agora(p) + (morde ? ACERTA_MORDER : ACERTA_PERFURAR)));
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(p,
-                new ArautoPayloads.Gesto(p.getId(), morde ? Gestos.MORDER : Gestos.PERFURAR));
+                new ArautoPayloads.Gesto(p.getId(), morde ? Gestos.MORDER : ESQUERDA.add(p.getUUID()) ? Gestos.PERFURAR
+                        : ESQUERDA.remove(p.getUUID()) ? Gestos.PERFURAR_E : Gestos.PERFURAR));
         p.serverLevel().playSound(null, p.blockPosition(), morde ? SoundEvents.WARDEN_AGITATED : SoundEvents.PLAYER_ATTACK_SWEEP,
                 SoundSource.PLAYERS, 1.2F, morde ? 1.3F : 0.6F);
         ArautoPayloads.enviar(p, new FormaPayloads.Estado(faltaPerfurar(p), faltaMorder(p), false));
@@ -118,7 +122,7 @@ final class Carniceiro {
         boolean pega = !p.hasDisconnected() && Formas.livre(p) && Formas.forma(p) == Formas.CARNICEIRO && a.isAlive() && !a.isRemoved()
                 && a.level() == p.level() && p.getEyePosition().distanceToSqr(a.getBoundingBox().getCenter()) < 36.0D;
         if (g.mordida) {
-            if (!pega || !Formas.presa(a) || a.getHealth() > VIDA_DA_PRESA + 0.01F || !EstatuaSculk.comecar((ServerPlayer) a, true)) {
+            if (!pega || !Formas.presa(a) || a.getHealth() > VIDA_DA_PRESA + 0.01F || !EstatuaSculk.comecar((ServerPlayer) a, false)) {
                 MORDER.remove(p.getUUID());
                 return;
             }
@@ -139,6 +143,9 @@ final class Carniceiro {
         FERIDOS.put(a.getUUID(), new Ferida(vezes, agora + FERIDA));
         ServerLevel m = p.serverLevel();
         m.playSound(null, a.blockPosition(), SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 1.2F, 0.6F);
+        m.playSound(null, a.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.0F, 0.5F);
+        m.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState()), a.getX(), a.getY(0.65D), a.getZ(),
+                14, 0.2D, 0.25D, 0.2D, 0.08D);
         m.sendParticles(ParticleTypes.DAMAGE_INDICATOR, a.getX(), a.getY(0.6D), a.getZ(), 6, 0.2D, 0.2D, 0.2D, 0.1D);
         if (a instanceof ServerPlayer j) {
             NucleoEntity.sussurro(j, vezes == 1 ? "A ferida não quer fechar." : "A ferida está mais funda.");

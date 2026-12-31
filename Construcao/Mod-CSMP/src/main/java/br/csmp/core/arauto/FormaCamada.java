@@ -84,14 +84,17 @@ public class FormaCamada extends RenderLayer<AbstractClientPlayer, PlayerModel<A
         if (c <= 0.01F) {
             return;
         }
-        float fura = Gestos.tempo(p, Gestos.PERFURAR, parcial), morde = Gestos.tempo(p, Gestos.MORDER, parcial);
+        float[] fura = {Gestos.tempo(p, Gestos.PERFURAR, parcial), Gestos.tempo(p, Gestos.PERFURAR_E, parcial)};
+        float morde = Gestos.tempo(p, Gestos.MORDER, parcial);
         for (int lado = -1; lado <= 1; lado += 2) {
             pilha.pushPose();
             (lado < 0 ? m.rightArm : m.leftArm).translateAndRotate(pilha);
-            float estica = lado < 0 && fura >= 0.0F
-                    ? fura < 6.0F ? Math.max(0.0F, (fura - 3.0F) / 3.0F) : Mth.clamp((15.0F - fura) / 5.0F, 0.0F, 1.0F) : 0.0F;
-            garras(pilha.last(), buffers, luz, lado, idade, c, estica);
+            float t = fura[lado < 0 ? 0 : 1];
+            garras(pilha.last(), buffers, luz, lado, idade, c, estica(t));
             pilha.popPose();
+            if (t >= 0.0F) {
+                rasgo(pilha.last(), buffers, lado, t);
+            }
         }
         pilha.pushPose();
         m.head.translateAndRotate(pilha);
@@ -247,6 +250,69 @@ public class FormaCamada extends RenderLayer<AbstractClientPlayer, PlayerModel<A
     }
 
     // ------------------------------------------------------------------ garras e mandibula
+
+    /** Quanto as laminas estao esticadas neste momento do golpe. */
+    private static float estica(float t) {
+        return t < 0.0F ? 0.0F : t < 8.0F ? Laco.suave((t - 3.0F) / 4.0F) : Laco.suave((19.0F - t) / 7.0F);
+    }
+
+    /** Os quatro riscos de luz que as laminas deixam no ar, de cima do ombro ate o outro lado do quadril. */
+    private static void rasgo(PoseStack.Pose pose, MultiBufferSource buffers, int lado, float t) {
+        float frente = Mth.clamp((t - 5.6F) / 3.6F, 0.0F, 1.0F), tras = Mth.clamp((t - 7.4F) / 5.6F, 0.0F, 1.0F);
+        if (frente - tras < 0.04F) {
+            return;
+        }
+        VertexConsumer vc = Tubo.pincel(buffers, RenderType.eyes(NucleoRenderer.OSSO));
+        float forca = 1.0F - tras * tras;
+        for (int i = 0; i < 4; i++) {
+            float f = (i - 1.5F) * 0.105F;
+            Vector3f a = new Vector3f(lado * (0.72F - f), -0.42F - f * 0.6F, -0.30F), b = new Vector3f(lado * (0.30F - f * 0.6F), 0.02F + f, -1.75F),
+                    c = new Vector3f(-lado * (0.70F + f * 0.4F), 0.78F + f, -0.42F);
+            List<Vector3f> linha = new ArrayList<>();
+            float[] raios = new float[9];
+            for (int k = 0; k <= 8; k++) {
+                float s = Mth.lerp(k / 8.0F, tras, frente), n = 1.0F - s;
+                linha.add(new Vector3f(a).mul(n * n).add(new Vector3f(b).mul(2.0F * n * s)).add(new Vector3f(c).mul(s * s)));
+                raios[k] = 0.004F + 0.026F * Mth.sin(k / 8.0F * Mth.PI * 0.82F) * forca * (i == 0 || i == 3 ? 0.75F : 1.0F);
+            }
+            int g = (int) (225 * forca);
+            Tubo.desenhar(pose, vc, linha, raios, LightTexture.FULL_BRIGHT, 0xFF000000 | g / 4 << 16 | g << 8 | g * 19 / 20, 2.0F);
+        }
+    }
+
+    /**
+     * O rasgo na tela de quem golpeia, em primeira pessoa: o braco dali e de outro mod (Punchy), entao os riscos sao
+     * desenhados soltos, na frente dos olhos.
+     */
+    static void rasgoNaTela(PoseStack pilha, MultiBufferSource buffers, net.minecraft.client.Camera camera, AbstractClientPlayer p, float parcial) {
+        float direita = Gestos.tempo(p, Gestos.PERFURAR, parcial), esquerda = Gestos.tempo(p, Gestos.PERFURAR_E, parcial);
+        if (Math.max(direita, esquerda) < 0.0F || Formas.forma(p) != Formas.CARNICEIRO) {
+            return;
+        }
+        pilha.pushPose();
+        pilha.mulPose(camera.rotation());
+        pilha.scale(-0.85F, -0.85F, 0.85F);
+        pilha.translate(0.0F, -0.05F, -0.55F);
+        rasgo(pilha.last(), buffers, direita >= 0.0F ? -1 : 1, Math.max(direita, esquerda));
+        pilha.popPose();
+    }
+
+    /** As garras na propria mao, em primeira pessoa. */
+    static void naMao(PoseStack pilha, MultiBufferSource buffers, int luz, AbstractClientPlayer p, net.minecraft.client.model.geom.ModelPart braco,
+                      boolean direito, float parcial) {
+        if (Formas.forma(p) != Formas.CARNICEIRO) {
+            return;
+        }
+        float c = cresce(p, Gestos.MUTA_CARNICEIRO, parcial);
+        if (c <= 0.01F) {
+            return;
+        }
+        pilha.pushPose();
+        braco.translateAndRotate(pilha);
+        float t = Math.max(Gestos.tempo(p, Gestos.PERFURAR, parcial), Gestos.tempo(p, Gestos.PERFURAR_E, parcial));
+        garras(pilha.last(), buffers, luz, direito ? -1 : 1, p.tickCount + parcial, c, estica(t));
+        pilha.popPose();
+    }
 
     /** Quatro laminas de osso saindo da mao, com sculk na raiz, e dois espinhos no antebraco. */
     private static void garras(PoseStack.Pose pose, MultiBufferSource buffers, int luz, int lado, float idade, float cresce, float estica) {

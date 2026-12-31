@@ -52,7 +52,9 @@ public class ArautoCamada extends RenderLayer<AbstractClientPlayer, PlayerModel<
     /** No nivel 4 a skin do jogador some por inteiro (olhos, rosto, roupa): so a pele do Arauto aparece. */
     @net.neoforged.bus.api.SubscribeEvent
     public static void antes(net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre evento) {
-        if (ArautoCliente.nivel(evento.getEntity()) < 4 && !br.csmp.core.pureza.PuroCliente.soLuz(evento.getEntity()) || evento.getEntity().isInvisible()) {
+        if (ArautoCliente.nivel(evento.getEntity()) < 4 && (!br.csmp.core.pureza.PuroCliente.soLuz(evento.getEntity())
+                // virando estatua, a luz se apaga: o corpo comum volta por baixo do sculk
+                || br.csmp.core.sculk.EstatuaCliente.tomado(evento.getEntity().getUUID()) > 0.0F) || evento.getEntity().isInvisible()) {
             return;
         }
         var ps = partes(evento.getRenderer().getModel());

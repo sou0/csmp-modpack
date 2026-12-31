@@ -412,7 +412,7 @@ public final class RedeDeRadio {
 
     // ------------------------------------------------------------------ fim da transmissao
 
-    /** Quem parou de falar: o eco termina e toca o sino de fim (25 quadros = 500 ms). */
+    /** Quem parou de falar: o eco termina e toca o sino (ou, na telepatia, o grito) de fim (25 quadros = 500 ms). */
     private static void fecharSilenciosas() {
         if (TRANSMISSOES.isEmpty()) {
             return;
@@ -463,7 +463,11 @@ public final class RedeDeRadio {
             t.passaAltaX = x;
             t.passaAltaY = alta;
             float s = (float) Math.tanh(alta * 1.15F) * 0.82F;
-            if (t.sino < SINO) {
+            if (t.freq == MENTE) {
+                if (t.sino < GRITO) {
+                    s += grito(t.sino++, false);
+                }
+            } else if (t.sino < SINO) {
                 s += sino(t.sino++, 1320.0D) * 0.5F;
             }
             saida[i] = paraAmostra(comEco(t, s));
@@ -481,6 +485,46 @@ public final class RedeDeRadio {
         return (float) (v * 0.2D * Math.min(1.0D, n / 96.0D) * Math.min(1.0D, (SINO - n) / 480.0D));
     }
 
+    private static final int GRITO = 21600;  // 450 ms
+    private static final float[] GRITO_ABRE = gritar(false), GRITO_FECHA = gritar(true);
+
+    /** A telepatia dos Arautos abre e fecha com um grito abafado de sculk (pedido do lider, 31/12; antes era o sino). */
+    private static float grito(int n, boolean fim) {
+        return (fim ? GRITO_FECHA : GRITO_ABRE)[n];
+    }
+
+    /**
+     * O grito, feito de contas: tres vozes rasgadas que nao se afinam entre si, tremendo como a garganta do Shrieker, mais
+     * um sopro de ar. O de abrir sobe; o de fechar despenca para o grave.
+     */
+    private static float[] gritar(boolean fim) {
+        float[] s = new float[GRITO];
+        java.util.Random sorte = new java.util.Random(fim ? 72L : 71L);
+        double[] fase = new double[3];
+        double[] razao = {1.0D, 1.067D, 1.498D};
+        double b1 = 0.0D, b2 = 0.0D, ar = 0.0D, treme = 0.0D;
+        for (int i = 0; i < GRITO; i++) {
+            double f = i / (double) GRITO, seg = i / 48000.0D;
+            double nota = fim ? 620.0D * Math.pow(0.27D, f) : 250.0D + 520.0D * Math.pow(Math.sin(Math.PI * Math.min(1.0D, f * 0.72D)), 1.4D);
+            treme += (sorte.nextDouble() * 2.0D - 1.0D - treme) * 0.004D;
+            nota *= 1.0D + 0.05D * Math.sin(2.0D * Math.PI * 31.0D * seg) + treme * 1.6D;
+            double v = 0.0D;
+            for (int k = 0; k < 3; k++) {
+                fase[k] += nota * razao[k] / 48000.0D;
+                double dente = 2.0D * (fase[k] - Math.floor(fase[k] + 0.5D));
+                v += dente * (k == 2 ? 0.30D : 0.5D);
+            }
+            ar += (sorte.nextDouble() * 2.0D - 1.0D - ar) * 0.35D;
+            v = Math.tanh((v + ar * 0.9D) * 1.8D) * (0.72D + 0.28D * Math.sin(2.0D * Math.PI * 23.0D * seg));
+            // uma boca: ressoa perto de 1 kHz
+            b1 += 0.13D * (v - b1 - 0.35D * b2);
+            b2 += 0.13D * b1;
+            double volume = Math.min(1.0D, f / 0.10D) * Math.pow(1.0D - f, 1.3D);
+            s[i] = (float) (b1 * volume * 0.42D);
+        }
+        return s;
+    }
+
     /** O eco: o som volta 220 ms depois, mais fraco, algumas vezes. */
     private static float comEco(Transmissao t, float s) {
         float volta = t.eco[t.ecoPos];
@@ -495,7 +539,8 @@ public final class RedeDeRadio {
         for (int i = 0; i < AMOSTRAS; i++) {
             int n = quadro * AMOSTRAS + i;
             float decai = 1.0F - n / (float) (QUADROS_FINAIS * AMOSTRAS);
-            saida[i] = paraAmostra(comEco(t, n < SINO ? sino(n, 880.0D) : 0.0F) * Math.max(0.0F, decai));
+            float fim = t.freq == MENTE ? n < GRITO ? grito(n, true) : 0.0F : n < SINO ? sino(n, 880.0D) : 0.0F;
+            saida[i] = paraAmostra(comEco(t, fim) * Math.max(0.0F, decai));
         }
         return saida;
     }

@@ -26,17 +26,17 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * A Pureza toma alguem para si: a pessoa e erguida no ar, um feixe enorme a atinge, a aparencia muda dentro da luz e ela
+ * A Pureza toma alguem para si: a pessoa cai de joelho (ou, no nivel 4, se curva), e erguida no ar, um feixe enorme a atinge, a aparencia muda dentro da luz e ela
  * desce. Na escolha (nivel 1) o feixe e o dobro do comum; no nivel 4, tudo e maior e dura mais. O nivel ja vale (e fica
  * salvo) desde o comeco; ninguem se machuca no meio.
  */
 @EventBusSubscriber(modid = CsmpMod.ID)
 final class Ascensao {
-    /** Em ticks: ate onde sobe, quando o feixe parte (leva 16 para chegar), quando muda, quando desce e quando pisa. */
-    private record Tempos(double altura, float forca, int sobe, int feixe, int muda, int desce, int pisa) {}
+    /** Em ticks: quando sai do chao, quando chega ao alto, quando o feixe parte (leva 16 para chegar), quando muda, quando desce, quando pisa e quando acaba. */
+    record Tempos(double altura, float forca, int parte, int sobe, int feixe, int muda, int desce, int pisa, int fim) {}
 
-    private static final Tempos ESCOLHA = new Tempos(6.0D, 2.0F, 60, 52, 76, 130, 175);
-    private static final Tempos FINAL = new Tempos(11.0D, 3.8F, 85, 74, 112, 200, 262);
+    static final Tempos ESCOLHA = new Tempos(6.0D, 2.0F, 28, 74, 62, 110, 146, 188, 214);
+    static final Tempos FINAL = new Tempos(11.0D, 3.8F, 34, 104, 92, 137, 226, 286, 314);
     private static final int DESCIDA_DO_FEIXE = 16;
 
     private static final class Subida {
@@ -54,6 +54,11 @@ final class Ascensao {
     private static final Map<UUID, Subida> VIVAS = new HashMap<>();
 
     private Ascensao() {}
+
+    /** Qual das duas cenas dura {@code ticks} (o cliente so recebe a duracao). */
+    static Tempos tempos(int ticks) {
+        return ticks >= FINAL.fim ? FINAL : ESCOLHA;
+    }
 
     static boolean subindo(ServerPlayer p) {
         return VIVAS.containsKey(p.getUUID());
@@ -86,7 +91,7 @@ final class Ascensao {
         }
         VIVAS.put(p.getUUID(), s);
         s.luz = TeleportePureza.montar(s.mundo, s.chao, p);
-        PuroPoderes.mostrar(p, PuroPoderes.ASCENDE, s.q.pisa);
+        PuroPoderes.mostrar(p, PuroPoderes.ASCENDE, s.q.fim);
         return true;
     }
 
@@ -143,12 +148,9 @@ final class Ascensao {
             }
             s.t++;
             passo(s);
-            if (s.t >= s.q.pisa) {
+            if (s.t >= s.q.fim) {
                 VIVAS.remove(p.getUUID());
                 soltar(s);
-                if (s.para >= Puro.MAXIMO) {
-                    ImpactoPureza.bater(s.mundo, s.chao, p.getUUID());
-                }
             }
         }
     }
@@ -157,7 +159,7 @@ final class Ascensao {
         Tempos q = s.q;
         int t = s.t;
         boolean grande = q == FINAL;
-        double sobe = suave(t / (double) q.sobe) - suave((t - q.desce) / (double) (q.pisa - q.desce));
+        double sobe = suave((t - q.parte) / (double) (q.sobe - q.parte)) - suave((t - q.desce) / (double) (q.pisa - q.desce));
         double balanco = t > q.sobe && t < q.desce ? 0.12D * Math.sin((t - q.sobe) * 0.11D) : 0.0D;
         Vec3 onde = s.chao.add(0.0D, Math.max(0.0D, s.altura * sobe + Math.min(balanco, s.altura)), 0.0D);
         if (s.luz == null || s.luz.isRemoved()) {
@@ -187,14 +189,13 @@ final class Ascensao {
             }
         }
         if (t == q.feixe) {
-            PuroPoderes.feixe(s.mundo, s.chao, q.desce - q.feixe + 14, q.forca);
+            PuroPoderes.feixe(s.mundo, s.chao, q.muda - q.feixe + 22, q.forca);   // apaga logo depois de ele mudar, para se ver o corpo novo
             ArautoPoderes.luz(s.mundo, s.chao.x, s.chao.y, s.chao.z, 2.5D * q.forca, q.desce - q.feixe);
             som(s, SoundEvents.BEACON_POWER_SELECT, 3.0F, 0.6F);
             som(s, SoundEvents.TRIDENT_THUNDER.value(), 2.0F, grande ? 0.9F : 1.3F);
         }
         if (t == bate) {
             ImpactoPureza.bater(s.mundo, s.chao, s.p.getUUID());
-            s.mundo.sendParticles(ParticleTypes.FLASH, onde.x, onde.y + 1.0D, onde.z, grande ? 4 : 1, 0.4D, 0.6D, 0.4D, 0);
             som(s, SoundEvents.BEACON_AMBIENT, 3.0F, 1.5F);
         }
         if (grande && t > bate && t < q.desce && (t - bate) % 24 == 0) {
@@ -205,11 +206,26 @@ final class Ascensao {
         if (t == q.muda - 8) {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(s.p, new PurezaPayloads.Clarao(grande ? 50 : 30));
         }
+        if (t > bate && t < q.muda && t % Math.max(2, 9 - (t - bate) / 5) == 0) {
+            // o coracao dele, cada vez mais depressa
+            som(s, SoundEvents.WARDEN_HEARTBEAT, 1.6F, 1.2F + 0.6F * (t - bate) / (q.muda - bate));
+        }
+        if (t == q.pisa) {
+            if (grande) {
+                ImpactoPureza.bater(s.mundo, s.chao, s.p.getUUID());
+            } else {
+                som(s, SoundEvents.AMETHYST_BLOCK_RESONATE, 2.0F, 0.7F);
+                s.mundo.sendParticles(ParticleTypes.WAX_ON, s.chao.x, s.chao.y + 0.15D, s.chao.z, 30, 0.7D, 0.05D, 0.7D, 0.3D);
+            }
+        }
         if (t == q.muda) {
+            som(s, SoundEvents.TOTEM_USE, grande ? 1.6F : 1.1F, grande ? 0.8F : 1.3F);
+            som(s, SoundEvents.BELL_BLOCK, 3.0F, grande ? 0.5F : 0.9F);
+            s.mundo.sendParticles(ParticleTypes.END_ROD, onde.x, onde.y + 1.0D, onde.z, grande ? 160 : 80, 0.2D, 0.4D, 0.2D, 0.4D);
             Puro.sincronizar(s.p.server);
             Puro.acender(s.p, s.para);
         }
-        if (t > q.desce && t % 5 == 0) {
+        if (t > q.desce && t < q.pisa && t % 5 == 0) {
             som(s, SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 1.5F - 0.6F * (t - q.desce) / (q.pisa - q.desce));
             s.mundo.sendParticles(ParticleTypes.END_ROD, onde.x, onde.y, onde.z, 5, 0.3D, 0.1D, 0.3D, 0.02D);
         }

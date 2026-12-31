@@ -67,7 +67,7 @@ public final class Tubo {
      * @param raios   a grossura em cada ponto
      * @param vPorBloco quantas vezes a textura se repete por bloco de comprimento
      */
-    static void desenhar(PoseStack.Pose pose, VertexConsumer vc, List<Vector3f> pontos, float[] raios, int luz, int cor,
+    public static void desenhar(PoseStack.Pose pose, VertexConsumer vc, List<Vector3f> pontos, float[] raios, int luz, int cor,
                          float vPorBloco) {
         int n = pontos.size();
         if (n < 2) {
@@ -155,7 +155,7 @@ public final class Tubo {
     }
 
     /** Um quadrado virado para a camera (o pose ja deve estar virado), de lado {@code 2*m}. */
-    static void quadro(PoseStack.Pose pose, VertexConsumer vc, float m, int luz, int cor) {
+    public static void quadro(PoseStack.Pose pose, VertexConsumer vc, float m, int luz, int cor) {
         Vector3f n = new Vector3f(0, 0, 1);
         vertice(pose, vc, new Vector3f(-m, -m, 0), n, 0, 1, luz, cor);
         vertice(pose, vc, new Vector3f(m, -m, 0), n, 1, 1, luz, cor);

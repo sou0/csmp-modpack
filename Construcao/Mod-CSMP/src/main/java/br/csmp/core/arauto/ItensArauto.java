@@ -146,10 +146,29 @@ public final class ItensArauto {
     // ------------------------------------------------------------------ Ancora Solar
 
     public static class AncoraItem extends BlockItem {
-        /** A ancora so vale no quadrado 3x3 bem embaixo do Nucleo (pedido do lider, 22/12). */
-        private static final int LADO = 1;
         /** O obelisco tem uns 3 blocos: abaixo disto ele nao encosta no Nucleo. */
         private static final double FOLGA = 3.0D;
+
+        /**
+         * O unico lugar que vale: em cima do primeiro piso exatamente embaixo do Nucleo, no altar (pedido do lider, 31/12;
+         * antes valia o quadrado 3x3 em qualquer altura). No ultimo Monolito, que pede duas, a segunda encosta na primeira.
+         */
+        private static boolean lugarCerto(ServerLevel mundo, Monolito.Dados d, BlockPos pos) {
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(d.centro.getX(),
+                    net.minecraft.util.Mth.floor(d.centro.getY() + d.alturaNucleo - FOLGA) + 1, d.centro.getZ());
+            boolean outra = false;
+            while (p.getY() > d.centro.getY() - 2) {
+                BlockState b = mundo.getBlockState(p);
+                if (b.is(CsmpRegistro.BLOCO_ANCORA_SOLAR.get())) {
+                    outra = true;
+                } else if (!b.getCollisionShape(mundo, p).isEmpty()) {
+                    break;
+                }
+                p.move(0, -1, 0);
+            }
+            int longe = Math.max(Math.abs(pos.getX() - d.centro.getX()), Math.abs(pos.getZ() - d.centro.getZ()));
+            return pos.getY() == p.getY() + 1 && longe == (outra ? 1 : 0);
+        }
 
         public AncoraItem(Block bloco, Properties p) {
             super(bloco, p);
@@ -170,15 +189,9 @@ public final class ItensArauto {
             }
             BlockPos pos = new net.minecraft.world.item.context.BlockPlaceContext(ctx).getClickedPos();
             Monolito.Dados d = Monolito.perto(mundo, pos.getX() + 0.5D, pos.getZ() + 0.5D, 3.0D);
-            if (d == null || Math.abs(pos.getX() - d.centro.getX()) > LADO || Math.abs(pos.getZ() - d.centro.getZ()) > LADO) {
-                p.displayClientMessage(Component.literal("A âncora precisa ficar bem embaixo do Núcleo de um Monolito.")
-                        .withStyle(ChatFormatting.GOLD), true);
-                return InteractionResult.FAIL;
-            }
-            if (pos.getY() < d.centro.getY() || pos.getY() + FOLGA > d.centro.getY() + d.alturaNucleo) {
-                p.displayClientMessage(Component.literal(pos.getY() < d.centro.getY()
-                        ? "A âncora precisa ficar bem embaixo do Núcleo de um Monolito."
-                        : "Alto demais: a âncora encostaria no Núcleo.").withStyle(ChatFormatting.GOLD), true);
+            if (d == null || !lugarCerto(mundo, d, pos)) {
+                p.displayClientMessage(Component.literal(d == null ? "A âncora precisa ficar no altar de um Monolito, embaixo do Núcleo."
+                        : "A âncora só pega no centro do altar, exatamente embaixo do Núcleo.").withStyle(ChatFormatting.GOLD), true);
                 return InteractionResult.FAIL;
             }
             if (d.estado != Monolito.Estado.ATIVO || (d.cerco != null && d.cerco.ancorasFaltando() == 0)) {
@@ -207,7 +220,7 @@ public final class ItensArauto {
 
         @Override
         public void appendHoverText(ItemStack s, TooltipContext c, List<Component> linhas, TooltipFlag f) {
-            linhas.add(Component.literal("Coloque bem embaixo do Núcleo de um Monolito para cercá-lo.").withStyle(ChatFormatting.GOLD));
+            linhas.add(Component.literal("Coloque no centro do altar, exatamente embaixo do Núcleo de um Monolito.").withStyle(ChatFormatting.GOLD));
         }
     }
 

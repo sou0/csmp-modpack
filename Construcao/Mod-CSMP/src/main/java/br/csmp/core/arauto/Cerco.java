@@ -64,7 +64,6 @@ final class Cerco {
     int golpesPrecisa;
     long proximoEscudo;
     long proximoTentaculo;
-    long proximoPulso;
     long proximaOnda;
     long proximoGrito;
     Grito grito;
@@ -108,7 +107,6 @@ final class Cerco {
         fim = agora + duracao * 2L;
         proximoEscudo = agora + 20 * 90;
         proximoTentaculo = agora + 60;
-        proximoPulso = agora + 200;
         proximaOnda = agora + 100;
         proximoGrito = agora + 20 * 45;
         MinecraftServer servidor = mundo.getServer();
@@ -241,20 +239,12 @@ final class Cerco {
             return;
         }
         if (agora >= proximoTentaculo) {
-            proximoTentaculo = agora + Math.max(30, 140 - 15 * n) + mundo.random.nextInt(40);
-            int quantos = n >= 4 ? 2 : 1;
-            for (int i = 0; i < quantos; i++) {
-                ServerPlayer alvo = puros.get(mundo.random.nextInt(n));
-                // agora eles ficam ate um minuto: nunca mais que 3 em volta da mesma pessoa
-                if (TentaculoEntity.cheio(mundo, alvo.position(), TentaculoEntity.LIMITE)) {
-                    continue;
-                }
-                TentaculoEntity.nascerNoPiso(mundo, alvo);
+            // poucos, um de cada vez (pedido do lider, 31/12): 1 a cada 4 Puros no Monolito inteiro, no maximo 3
+            proximoTentaculo = agora + 20 * Math.max(14, 26 - 2 * n) + mundo.random.nextInt(20 * 8);
+            int vivos = mundo.getEntitiesOfClass(TentaculoEntity.class, new AABB(d.centro).inflate(RAIO)).size();
+            if (vivos < Math.min(3, 1 + n / 4)) {
+                TentaculoEntity.nascerNoPiso(mundo, puros.get(mundo.random.nextInt(n)));
             }
-        }
-        if (agora >= proximoPulso) {
-            proximoPulso = agora + Math.max(160, 320 - 25 * n);
-            pulso(mundo, d);
         }
         if (agora >= proximaOnda) {
             proximaOnda = agora + 20 * 40;
@@ -273,29 +263,6 @@ final class Cerco {
         }
         grito = Grito.comecar(mundo, d);
         return grito != null;
-    }
-
-    /** Um pulso sonico sai do Nucleo e empurra quem esta perto do arco. */
-    private static void pulso(ServerLevel mundo, Monolito.Dados d) {
-        Vec3 c = new Vec3(d.centro.getX() + 0.5D, d.centro.getY() + 1.5D, d.centro.getZ() + 0.5D);
-        mundo.playSound(null, c.x, c.y + 5, c.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 5.0F, 0.6F);
-        for (int r = 3; r <= 15; r += 3) {
-            int pontos = r * 4;
-            for (int i = 0; i < pontos; i++) {
-                double a = Math.PI * 2 * i / pontos;
-                mundo.sendParticles(ParticleTypes.SONIC_BOOM, c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
-            }
-        }
-        Entity fonte = d.nucleo == null ? null : mundo.getEntity(d.nucleo);
-        for (ServerPlayer p : mundo.players()) {
-            if (Arauto.eh(p) || p.isSpectator() || p.position().distanceToSqr(c) > 15.0D * 15.0D) {
-                continue;
-            }
-            p.hurt(fonte != null ? mundo.damageSources().sonicBoom(fonte) : mundo.damageSources().magic(), 5.0F);
-            Vec3 fora = p.position().subtract(c).multiply(1, 0, 1).normalize();
-            p.push(fora.x * 1.4D, 0.45D, fora.z * 1.4D);
-            p.hurtMarked = true;
-        }
     }
 
     /** Corrompidos sobem da terra em volta do Monolito. */

@@ -62,8 +62,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * Estatua de sculk (/csmp estatua e /csmp curar). O sculk segue a pessoa e sobe pelo corpo aos poucos, travando em
  * etapas: quando cobre a parte de baixo as pernas param onde estavam (ainda mexe as maos e a cabeca); quando cobre
- * os bracos, so a cabeca; por fim ela e uma estatua: nao fala (nem no chat nem na voz) e so vira a cabeca (o lider
- * pediu a cabeca livre em 27/12). Um Frasco de Luz Liquida cura. Desde as pernas nao morre. Fica salvo no mundo: sair e voltar nao adianta. So a cura tira.
+ * os bracos, so a cabeca; por fim ela e uma estatua: nao fala (nem no chat nem na voz) e nem a cabeca vira. So
+ * /csmp estatua ... cabeca solta a cabeca, que perde o sculk (o lider mudou em 31/12). Um Frasco de Luz Liquida cura. Desde as pernas nao morre. Fica salvo no mundo: sair e voltar nao adianta. So a cura tira.
  */
 @EventBusSubscriber(modid = CsmpMod.ID)
 public final class EstatuaSculk {
@@ -72,12 +72,12 @@ public final class EstatuaSculk {
     /** Em que tick o sculk fecha as pernas e os bracos (o desenho das fases 7 e 12). */
     private static final int PERNAS_EM = 122;
     private static final int BRACOS_EM = 210;
-    /** O jeito rapido (/csmp estatua ... rapido e a mordida do Carniceiro): a pessoa ja para na hora e se fecha em 2 s. */
+    /** O jeito rapido (/csmp estatua ... rapido): a pessoa ja para na hora e se fecha em 2 s. */
     private static final int PASSO_RAPIDO = DURACAO / 40;
     /** Libertar: em que ticks o sculk racha, a fase do desenho que sobra depois de cada vez, e quando estoura. */
     private static final int[] RACHA = {18, 34, 50}, SOBRA = {8, 5, 2};
     static final int LIVRE = 66;
-    /** A cabeca da estatua: como sempre (olha, nao fala), solta (olha e fala) ou congelada (nem uma coisa nem outra). */
+    /** A cabeca da estatua: congelada (o normal), solta (sem sculk: olha e fala) ou a que olha sem falar (so enquanto se cura). */
     static final int CABECA_OLHA = 0, CABECA_SOLTA = 1, CABECA_DURA = 2;
     private static final String ARQUIVO = "csmp_estatuas_de_sculk";
     private static final ResourceLocation TRAVA = ResourceLocation.fromNamespaceAndPath(CsmpMod.ID, "estatua_sculk");
@@ -117,8 +117,11 @@ public final class EstatuaSculk {
                 r.nome = c.getString("nome");
                 r.ticks = Math.min(DURACAO, c.getInt("ticks"));
                 r.rapido = c.getBoolean("rapido");
-                r.cabeca = c.getInt("cabeca");
                 r.curando = c.getBoolean("curando");
+                r.cabeca = c.getInt("cabeca");
+                if (r.cabeca == CABECA_OLHA && !r.curando) {
+                    r.cabeca = CABECA_DURA; // estatua de antes de 31/12
+                }
                 r.etapa = c.getInt("etapa");
                 r.gravada = c.getInt("gravada");
                 r.pose = c.contains("pose") ? PoseDeEstatua.ler(c.getCompound("pose")) : null;
@@ -188,7 +191,7 @@ public final class EstatuaSculk {
         return PRESOS.contains(id) && DUROS.contains(id);
     }
 
-    /** Estatua por inteiro (so a cabeca ainda vira). */
+    /** Estatua por inteiro. */
     public static boolean preso(UUID id) {
         return PRESOS.contains(id);
     }
@@ -250,7 +253,7 @@ public final class EstatuaSculk {
         r.curando = false;
         r.cura = 0;
         r.rapido = rapido;
-        r.cabeca = CABECA_OLHA;
+        r.cabeca = CABECA_DURA;
         r.pose = null;
         r.etapa = 0;
         r.gravada = 0;

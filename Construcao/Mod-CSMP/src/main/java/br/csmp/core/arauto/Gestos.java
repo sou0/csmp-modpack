@@ -22,7 +22,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
  */
 @EventBusSubscriber(modid = CsmpMod.ID, value = Dist.CLIENT)
 public final class Gestos {
-    static final int ARENA = 0, CANHAO = 1, MUTA_RAPINA = 2, MUTA_CARNICEIRO = 3, PERFURAR = 4, MORDER = 5;
+    static final int ARENA = 0, CANHAO = 1, MUTA_RAPINA = 2, MUTA_CARNICEIRO = 3, PERFURAR = 4, MORDER = 5, PERFURAR_E = 6;
     private static final Map<Integer, int[]> TOCANDO = new HashMap<>();
 
     /**
@@ -96,12 +96,29 @@ public final class Gestos {
             {88, 12.7F, 1, 0.32F, 0.35F, 0, -0.65F, -0.1F, 0.30F, -0.65F, 0.1F, -0.30F, -0.25F, 0.12F, 0.25F, -0.12F},
             {100, 12, 0, 0, 0, 0, 0, 0, 0.05F, 0, 0, -0.05F, 0, 0, 0, 0}};
 
+    /**
+     * A garra do Carniceiro (refeita em 31/12): torce o corpo para tras com a mao la em cima, avanca e rasga de cima para
+     * baixo atravessando a frente (o golpe pega no tick 8), segura um instante e puxa a mao de volta. A ultima coluna e o
+     * giro do tronco. A outra mao usa o mesmo golpe espelhado.
+     */
     private static final float[][] Q_PERFURAR = {
-            {0, 12, 0, 0, 0, 0, 0, 0, 0.05F, 0, 0, -0.05F, 0, 0, 0, 0},
-            {4, 12, 0.4F, -0.14F, 0, 0, 0.75F, 0.25F, 0.35F, -0.65F, 0.2F, -0.1F, 0, 0, 0, 0},
-            {6, 12.2F, -1, 0.34F, 0, 0, -1.62F, -0.12F, 0, 0.45F, 0, -0.35F, 0, 0, 0, 0},
-            {10, 12.2F, -1, 0.30F, 0, 0, -1.55F, -0.10F, 0, 0.40F, 0, -0.30F, 0, 0, 0, 0},
-            {17, 12, 0, 0, 0, 0, 0, 0, 0.05F, 0, 0, -0.05F, 0, 0, 0, 0}};
+            {0, 12, 0, 0, 0, 0, 0, 0, 0.05F, 0, 0, -0.05F, 0, 0, 0, 0, 0},
+            {3, 12.6F, 0.8F, 0.12F, 0, 0, -1.10F, 0.25F, 0.60F, -0.55F, 0.10F, -0.20F, -0.20F, 0.06F, 0.22F, -0.06F, 0.38F},
+            {6, 13.0F, 1.4F, -0.16F, 0, 0, -2.60F, 0.30F, 0.62F, -1.05F, 0.40F, -0.15F, -0.36F, 0.10F, 0.44F, -0.10F, 0.74F},
+            {8, 13.1F, -1.8F, 0.46F, 0, 0, -1.45F, -0.50F, -0.10F, 0.60F, 0, -0.45F, 0.46F, 0.10F, -0.44F, -0.10F, -0.55F},
+            {10, 13.3F, -2.0F, 0.60F, 0, 0, -0.50F, -0.85F, -0.32F, 0.85F, 0, -0.60F, 0.48F, 0.10F, -0.46F, -0.10F, -0.88F},
+            {13, 13.3F, -1.8F, 0.56F, 0, 0, -0.62F, -0.80F, -0.28F, 0.78F, 0, -0.55F, 0.46F, 0.10F, -0.44F, -0.10F, -0.82F},
+            {17, 12.7F, -0.6F, 0.26F, 0, 0, -0.95F, -0.10F, 0.45F, 0.20F, 0, -0.28F, 0.22F, 0.06F, -0.22F, -0.06F, -0.18F},
+            {27, 12, 0, 0, 0, 0, 0, 0, 0.05F, 0, 0, -0.05F, 0, 0, 0, 0, 0}};
+
+    private static float[][] espelho(float[][] q) {
+        float[][] r = new float[q.length][];
+        for (int i = 0; i < q.length; i++) {
+            float[] a = q[i];
+            r[i] = new float[] {a[0], a[1], a[2], a[3], a[4], -a[5], a[9], -a[10], -a[11], a[6], -a[7], -a[8], a[14], -a[15], a[12], -a[13], -a[16]};
+        }
+        return r;
+    }
 
     private static final float[][] Q_MORDER = {
             {0, 12, 0, 0, 0, 0, 0, 0, 0.05F, 0, 0, -0.05F, 0, 0, 0, 0},
@@ -111,7 +128,7 @@ public final class Gestos {
             {16, 12.6F, -1.5F, 0.55F, 0.05F, -0.3F, -1.45F, -0.35F, 0, -1.45F, 0.35F, 0, 0, 0, 0, 0},
             {26, 12, 0, 0, 0, 0, 0, 0, 0.05F, 0, 0, -0.05F, 0, 0, 0, 0}};
 
-    private static final float[][][] TODOS = {Q_ARENA, Q_CANHAO, Q_MUTA_RAPINA, Q_MUTA_CARNICEIRO, Q_PERFURAR, Q_MORDER};
+    private static final float[][][] TODOS = {Q_ARENA, Q_CANHAO, Q_MUTA_RAPINA, Q_MUTA_CARNICEIRO, Q_PERFURAR, Q_MORDER, espelho(Q_PERFURAR)};
 
     private Gestos() {}
 
@@ -120,6 +137,12 @@ public final class Gestos {
         Entity e = mc.level == null ? null : mc.level.getEntity(id);
         if (e != null && qual >= 0 && qual < TODOS.length) {
             TOCANDO.put(id, new int[] {qual, e.tickCount});
+            if (e == mc.player && (qual == PERFURAR || qual == PERFURAR_E || qual == MORDER) && mc.options.getCameraType().isFirstPerson()) {
+                // na propria tela o braco golpeia (o resto do corpo so os outros veem)
+                mc.player.swinging = true;
+                mc.player.swingTime = -1;
+                mc.player.swingingArm = net.minecraft.world.InteractionHand.MAIN_HAND;
+            }
         }
     }
 
@@ -202,9 +225,9 @@ public final class Gestos {
             float tempo = Math.max(0.0F, idade - g[1]);
             float[][] q = TODOS[g[0]];
             float[] v = quadro(q, tempo);
-            float peso = peso(tempo, dura(g[0]), 4.0F, 8.0F);
+            float peso = peso(tempo, dura(g[0]), g[0] == PERFURAR || g[0] == PERFURAR_E ? 2.0F : 4.0F, 8.0F);
             // o esforco: os bracos tremem enquanto a arena sobe e enquanto o canhao carrega
-            boolean muta = g[0] == MUTA_RAPINA || g[0] == MUTA_CARNICEIRO, golpe = g[0] == PERFURAR || g[0] == MORDER;
+            boolean muta = g[0] == MUTA_RAPINA || g[0] == MUTA_CARNICEIRO, rasga = g[0] == PERFURAR || g[0] == PERFURAR_E, golpe = rasga || g[0] == MORDER;
             float treme = muta ? (tempo < 63 ? 1.6F * tempo / 63.0F : Math.max(0.0F, 1.0F - (tempo - 63) / 20.0F))
                     : golpe ? 0.0F : g[0] == ARENA ? (tempo > 14 && tempo < 55 ? (tempo - 14) / 41.0F : 0.0F)
                     : tempo < 15 ? tempo / 15.0F : tempo < 28 ? 0.8F : 0.0F;
@@ -223,11 +246,15 @@ public final class Gestos {
             v[4] += mira;
             v[5] += mirado ? m.head.yRot : 0.0F;
             if (golpe) {
-                // as pernas seguem andando
-                v[12] = m.rightLeg.xRot;
-                v[13] = m.rightLeg.zRot;
-                v[14] = m.leftLeg.xRot;
-                v[15] = m.leftLeg.zRot;
+                // andando, as pernas seguem andando; parado, ele avanca a perna no golpe
+                float anda = rasga ? Mth.clamp(p.walkAnimation.speed() * 3.0F, 0.0F, 1.0F) : 1.0F;
+                v[12] = Mth.lerp(anda, v[12], m.rightLeg.xRot);
+                v[13] = Mth.lerp(anda, v[13], m.rightLeg.zRot);
+                v[14] = Mth.lerp(anda, v[14], m.leftLeg.xRot);
+                v[15] = Mth.lerp(anda, v[15], m.leftLeg.zRot);
+                if (rasga) {
+                    v[1] = Mth.lerp(anda, v[1], 12.0F + (v[1] - 12.0F) * 0.2F);
+                }
             }
             por(m, v, peso);
         }
@@ -286,7 +313,7 @@ public final class Gestos {
         return quadro(Q_LEVANTAR, t);
     }
 
-    private static float[] quadro(float[][] q, float t) {
+    public static float[] quadro(float[][] q, float t) {
         int i = 0;
         while (i < q.length - 1 && q[i + 1][0] <= t) {
             i++;
@@ -335,11 +362,12 @@ public final class Gestos {
         float quadrilY = v[1], quadrilZ = v[2], curva = v[3];
         float cos = Mth.cos(curva), sen = Mth.sin(curva);
         float ombroY = quadrilY - 12.0F * cos, ombroZ = quadrilZ - 12.0F * sen;
-        por(m.body, f, 0.0F, ombroY, ombroZ, curva, 0.0F, 0.0F);
+        float giro = v.length > 16 ? v[16] : 0.0F, gc = 5.0F * Mth.cos(giro), gs = 5.0F * Mth.sin(giro);
+        por(m.body, f, 0.0F, ombroY, ombroZ, curva, giro, 0.0F);
         por(m.head, f, 0.0F, ombroY, ombroZ, v[4], v[5], 0.0F);
         float bracoY = ombroY + 2.0F * cos, bracoZ = ombroZ + 2.0F * sen;
-        por(m.rightArm, f, -5.0F, bracoY, bracoZ, v[6], v[7], v[8]);
-        por(m.leftArm, f, 5.0F, bracoY, bracoZ, v[9], v[10], v[11]);
+        por(m.rightArm, f, -gc, bracoY, bracoZ + gs, v[6], v[7] + giro * 0.5F, v[8]);
+        por(m.leftArm, f, gc, bracoY, bracoZ - gs, v[9], v[10] + giro * 0.5F, v[11]);
         por(m.rightLeg, f, -1.9F, quadrilY, quadrilZ, v[12], 0.0F, v[13]);
         por(m.leftLeg, f, 1.9F, quadrilY, quadrilZ, v[14], 0.0F, v[15]);
         m.hat.copyFrom(m.head);

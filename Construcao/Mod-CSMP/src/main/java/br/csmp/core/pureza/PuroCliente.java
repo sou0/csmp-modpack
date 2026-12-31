@@ -181,6 +181,21 @@ public final class PuroCliente {
 
     // ------------------------------------------------------------------ poses
 
+    /** Quantos ticks dura a transformacao que ele vive agora; 0 se nenhuma. */
+    static int duraAscensao(Player p) {
+        Fazendo f = FAZENDO.isEmpty() ? null : FAZENDO.get(p.getId());
+        return f != null && f.qual == PuroPoderes.ASCENDE ? f.ticks : 0;
+    }
+
+    static boolean ascendendo(Player p) {
+        return duraAscensao(p) > 0;
+    }
+
+    static float tempoAscensao(Player p, float parcial) {
+        Fazendo f = FAZENDO.get(p.getId());
+        return f == null ? 0.0F : Math.max(0.0F, p.tickCount + parcial - f.comecou);
+    }
+
     public static boolean agindo(Player p) {
         return !FAZENDO.isEmpty() && FAZENDO.containsKey(p.getId());
     }
@@ -197,11 +212,7 @@ public final class PuroCliente {
         float onda = Mth.sin(idade * 0.09F);
         float[] v;
         if (f.qual == PuroPoderes.ASCENDE) {
-            // solto no ar: bracos abertos, peito para cima, a cabeca pende para tras quando a luz chega
-            float abre = Mth.clamp(t / 45.0F, 0.0F, 1.0F);
-            v = new float[] {0, 12, 0, -0.22F * abre, -0.65F * abre, 0,
-                    0.25F * abre, 0, (1.15F + 0.10F * onda) * abre + 0.05F, 0.25F * abre, 0, -(1.15F + 0.10F * onda) * abre - 0.05F,
-                    0.22F * abre + 0.05F * onda, 0.06F, 0.34F * abre - 0.05F * onda, -0.06F};
+            v = LuzesCliente.pose(f.ticks, t, idade);
         } else if (f.qual == PuroPoderes.RAIO) {
             // as duas maos juntas apontam para onde ele olha; o coice empurra o corpo
             float treme = Mth.sin(t * 2.9F) * 0.03F;

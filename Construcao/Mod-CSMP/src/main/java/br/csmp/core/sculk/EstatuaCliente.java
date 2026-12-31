@@ -88,6 +88,17 @@ public final class EstatuaCliente {
         };
     }
 
+    /** Quanto do corpo o sculk ja cobre, para a luz dos Puros se apagar por baixo dele: 0 nada, 1 tudo. */
+    public static float tomado(UUID id) {
+        SculkPayloads.Estatua e = ESTATUAS.get(id);
+        return e == null ? 0.0F : Mth.clamp(e.fase() / 13.0F, 0.0F, 1.0F);
+    }
+
+    /** O mesmo, para a cabeca (que o comando pode deixar livre). */
+    public static float cabecaCoberta(UUID id) {
+        return Math.min(tomado(id), 1.0F - cabecaLivre(id));
+    }
+
     /** Estatua completa? */
     public static boolean inteira(UUID id) {
         return etapa(id) >= 3;
@@ -366,6 +377,8 @@ public final class EstatuaCliente {
             int fase = Math.max(0, Math.min(15, e.fase()));
             var m = this.getParentModel();
             float livre = cabecaLivre(jogador.getUUID());
+            // um Puro de luz tem o corpo comum escondido: o sculk precisa dele de volta para cobrir
+            boolean escondido = br.csmp.core.arauto.ArautoCamada.mostrar(m);
             boolean cabeca = m.head.visible, chapeu = m.hat.visible;
             if (livre > 0.0F) {
                 m.head.visible = m.hat.visible = false;
@@ -395,6 +408,9 @@ public final class EstatuaCliente {
                 int tinta = 0xFF000000 | q << 16 | q * 235 / 255 << 8 | q * 170 / 255;
                 m.renderToBuffer(pilha, clarao, 0xF000F0, OverlayTexture.NO_OVERLAY, tinta);
                 m.renderToBuffer(pilha, clarao, 0xF000F0, OverlayTexture.NO_OVERLAY, tinta);
+            }
+            if (escondido) {
+                br.csmp.core.arauto.ArautoCamada.esconder(m);
             }
         }
 

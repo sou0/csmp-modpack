@@ -27,13 +27,15 @@ public final class PurezaCamada<T extends LivingEntity, M extends EntityModel<T>
     public void render(PoseStack pilha, MultiBufferSource buffers, int luz, T quem, float balanco, float forcaBalanco,
                        float parcial, float idade, float yawCabeca, float pitchCabeca) {
         if (!(quem.getVehicle() instanceof CarregadorDeLuz)) return;
+        float quanto = quem instanceof net.minecraft.world.entity.player.Player p ? LuzesCliente.brilhoDoCorpo(p, parcial) : 1.0F;
+        if (quanto <= 0.02F) return;
         float pulso = 0.85F + 0.15F * Mth.sin(idade * 0.5F);
         // o corpo acende em dourado (a pele somada a luz)
-        int corpo = cor(1.0F, 0.86F * pulso, 0.32F * pulso);
+        int corpo = cor(quanto, 0.86F * pulso * quanto, 0.32F * pulso * quanto);
         this.getParentModel().renderToBuffer(pilha, buffers.getBuffer(RenderType.eyes(this.getTextureLocation(quem))),
                 0xF000F0, OverlayTexture.NO_OVERLAY, corpo);
         this.getParentModel().renderToBuffer(pilha, buffers.getBuffer(RenderType.eyes(AURA)),
-                0xF000F0, OverlayTexture.NO_OVERLAY, cor(0.75F * pulso, 0.6F * pulso, 0.18F * pulso));
+                0xF000F0, OverlayTexture.NO_OVERLAY, cor(0.75F * pulso * quanto, 0.6F * pulso * quanto, 0.18F * pulso * quanto));
         // duas cascas de luz em volta, cada vez maiores e mais fracas
         for (int i = 1; i <= 2; i++) {
             float k = 1.0F + 0.09F * i;
@@ -41,7 +43,7 @@ public final class PurezaCamada<T extends LivingEntity, M extends EntityModel<T>
             pilha.translate(0.0F, 0.75F, 0.0F);
             pilha.scale(k, k * 0.98F, k);
             pilha.translate(0.0F, -0.75F, 0.0F);
-            float f = (i == 1 ? 0.55F : 0.28F) * pulso;
+            float f = (i == 1 ? 0.55F : 0.28F) * pulso * quanto;
             this.getParentModel().renderToBuffer(pilha, buffers.getBuffer(RenderType.eyes(AURA)),
                     0xF000F0, OverlayTexture.NO_OVERLAY, cor(f, f * 0.82F, f * 0.3F));
             pilha.popPose();

@@ -255,6 +255,9 @@ public final class PuroPoderes {
         if (a.resta[TELEPORTE] > 0) {
             return "Você está canalizando.";
         }
+        if (p.getVehicle() instanceof br.csmp.core.arauto.GarraEntity || p.getVehicle() instanceof br.csmp.core.arauto.TentaculoEntity) {
+            return "Algo te prende.";
+        }
         if (qual == TELEPORTE && Vazio.eh(p.level())) {
             return "Aqui nada responde.";
         }

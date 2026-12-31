@@ -423,5 +423,6 @@ public final class ArautoCliente {
         int b = ArautoCamada.pulso(p.tickCount + mc.getTimer().getGameTimeDeltaPartialTick(false), marcas);
         braco.render(pilha, brilho, 0xF000F0, OverlayTexture.NO_OVERLAY, b);
         manga.render(pilha, brilho, 0xF000F0, OverlayTexture.NO_OVERLAY, b);
+        FormaCamada.naMao(pilha, buffers, luz, p, braco, direito, mc.getTimer().getGameTimeDeltaPartialTick(false));
     }
 }

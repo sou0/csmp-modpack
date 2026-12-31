@@ -11,6 +11,8 @@
   "block.csmp.bau_pureza": "Baú da Pureza",
   "item.csmp.cristal_de_gelo": "Cristal de Gelo",
   "item.csmp.espada_de_gelo": "Espada de Gelo",
+  "entity.csmp.humano_corrompido": "Humano Corrompido",
+  "item.csmp.humano_corrompido_spawn_egg": "Ovo de Humano Corrompido",
   "entity.csmp.monstro_corrupto": "Monstro Corrupto",
   "item.csmp.monstro_corrupto_spawn_egg": "Ovo de Monstro Corrupto",
   "item.csmp.pergaminho_desconhecido": "Pergaminho Desconhecido",

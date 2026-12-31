@@ -104,6 +104,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void renderizadores(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(CsmpRegistro.MONSTRO_CORRUPTO.get(), MonstroCorruptoRenderer::new);
+        event.registerEntityRenderer(CsmpRegistro.HUMANO_CORROMPIDO.get(), br.csmp.core.mob.HumanoCorrompidoRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.CARREGADOR_DE_LUZ.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.GARRA.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(CsmpRegistro.ESTATUA.get(), br.csmp.core.santuario.EstatuaRenderer::new);

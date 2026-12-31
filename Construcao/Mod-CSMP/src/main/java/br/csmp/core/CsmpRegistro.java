@@ -248,6 +248,14 @@ public final class CsmpRegistro {
                     .clientTrackingRange(10)
                     .build("monstro_corrupto"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<br.csmp.core.mob.HumanoCorrompido>> HUMANO_CORROMPIDO =
+            ENTIDADES.register("humano_corrompido", () -> EntityType.Builder
+                    .of(br.csmp.core.mob.HumanoCorrompido::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F)
+                    .eyeHeight(1.62F)
+                    .clientTrackingRange(8)
+                    .build("humano_corrompido"));
+
     // ---- NPCs do Vazio (estilo Yume Nikki) ----
     public static final DeferredHolder<EntityType<?>, EntityType<VazioNpcEntity>> SOMBRA =
             ENTIDADES.register("sombra", () -> EntityType.Builder
@@ -294,6 +302,9 @@ public final class CsmpRegistro {
             ITENS.register("profeta_spawn_egg",
                     () -> new DeferredSpawnEggItem(PROFETA, 0xE8D9A8, 0x5B3A8C, new Item.Properties()));
 
+    public static final DeferredItem<DeferredSpawnEggItem> OVO_HUMANO_CORROMPIDO =
+            ITENS.register("humano_corrompido_spawn_egg",
+                    () -> new DeferredSpawnEggItem(HUMANO_CORROMPIDO, 0x8F8A84, 0x0B3A44, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> OVO_MONSTRO_CORRUPTO =
             ITENS.register("monstro_corrupto_spawn_egg",
                     () -> new DeferredSpawnEggItem(MONSTRO_CORRUPTO, 0x2A0A3A, 0xB01030, new Item.Properties()));
@@ -451,7 +462,7 @@ public final class CsmpRegistro {
     public static final DeferredHolder<EntityType<?>, EntityType<br.csmp.core.arauto.TentaculoEntity>> TENTACULO =
             ENTIDADES.register("tentaculo_sculk", () -> EntityType.Builder
                     .<br.csmp.core.arauto.TentaculoEntity>of(br.csmp.core.arauto.TentaculoEntity::new, MobCategory.MISC)
-                    .sized(1.0F, 3.0F)
+                    .sized(1.5F, 4.2F)
                     .noSave()
                     .noSummon()
                     .fireImmune()

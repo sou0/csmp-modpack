@@ -50,8 +50,11 @@ public final class PuroCamada extends RenderLayer<AbstractClientPlayer, PlayerMo
         PlayerModel<AbstractClientPlayer> m = this.getParentModel();
         boolean escondido = ArautoCamada.mostrar(m);
         float r = respira(idade);
-        float corpo = PuroCliente.forca(p, 3), tudo = PuroCliente.forca(p, 4);
-        float pes = PuroCliente.forca(p, 2) * (1.0F - corpo);
+        // o sculk que transforma em estatua apaga a luz por onde cobre
+        float vivo = 1.0F - br.csmp.core.sculk.EstatuaCliente.tomado(p.getUUID());
+        float rosto = 1.0F - br.csmp.core.sculk.EstatuaCliente.cabecaCoberta(p.getUUID());
+        float corpo = PuroCliente.forca(p, 3) * vivo, inteiro = PuroCliente.forca(p, 4), tudo = inteiro * vivo;
+        float pes = PuroCliente.forca(p, 2) * (1.0F - PuroCliente.forca(p, 3)) * vivo;
         if (pes > 0.0F) {
             for (ModelPart parte : new ModelPart[] {m.leftLeg, m.leftPants, m.rightLeg, m.rightPants}) {
                 parte.render(pilha, Tubo.pincel(buffers, Brilho.some(PES)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, alfa(pes));
@@ -64,7 +67,7 @@ public final class PuroCamada extends RenderLayer<AbstractClientPlayer, PlayerMo
         }
         if (tudo < 1.0F) {
             OlhosDoArauto.Par olhos = OlhosDoArauto.de(p, true);
-            float f = PuroCliente.forca(p, 1);
+            float f = PuroCliente.forca(p, 1) * rosto;
             if (olhos != null && f > 0.0F) {
                 for (ModelPart parte : new ModelPart[] {m.head, m.hat}) {
                     parte.render(pilha, Tubo.pincel(buffers, Brilho.some(olhos.cor())), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, alfa(f));
@@ -74,6 +77,11 @@ public final class PuroCamada extends RenderLayer<AbstractClientPlayer, PlayerMo
         }
         if (tudo > 0.0F) {
             m.renderToBuffer(pilha, Tubo.pincel(buffers, Brilho.some(LUZ)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, alfa(tudo));
+        }
+        if (rosto > vivo && inteiro > 0.0F) {
+            for (ModelPart parte : new ModelPart[] {m.head, m.hat}) {
+                parte.render(pilha, Tubo.pincel(buffers, Brilho.some(LUZ)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, alfa(inteiro * rosto));
+            }
         }
         if (corpo > 0.0F) {
             // as cascas de luz em volta do corpo
@@ -89,8 +97,8 @@ public final class PuroCamada extends RenderLayer<AbstractClientPlayer, PlayerMo
                 pilha.popPose();
             }
         }
-        if (tudo > 0.0F) {
-            aureola(pilha, buffers, m, idade, tudo, r);
+        if (inteiro * rosto > 0.0F) {
+            aureola(pilha, buffers, m, idade, inteiro * rosto, r);
         }
         if (escondido) {
             ArautoCamada.esconder(m);

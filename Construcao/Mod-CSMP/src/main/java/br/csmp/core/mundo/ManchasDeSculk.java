@@ -65,7 +65,7 @@ public final class ManchasDeSculk {
     private static final int QUEBRADA_VOLTA = 20 * 60;
     private static final int RAIO_CHUNKS = 6;
     private static final int VOLTAS_POR_VEZ = 5;
-    private static final int MINIMO_DA_MANCHA = 5;
+    private static final int MINIMO_DA_MANCHA = 3;
     private static final int CAOS_DOS_TENTACULOS = 75;
     private static final int DEFESA_RECARGA = 20 * 8;
 
@@ -361,7 +361,7 @@ public final class ManchasDeSculk {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void aoQuebrar(BlockEvent.BreakEvent evento) {
-        if (!evento.getState().is(Blocks.SCULK) || !(evento.getLevel() instanceof ServerLevel mundo)
+        if (!sculk(evento.getState()) || !(evento.getLevel() instanceof ServerLevel mundo)
                 || mundo.dimension() != Level.OVERWORLD || !(evento.getPlayer() instanceof ServerPlayer p) || p.isCreative()) {
             return;
         }
@@ -379,18 +379,30 @@ public final class ManchasDeSculk {
         if (!caos && !ehMancha(mundo, pos)) {
             return;
         }
-        if (Raiz.antes(mundo, pos) == null) {   // a raiz se refaz sozinha
-            marcar(mundo, reg, new Volta(pos.asLong(), Blocks.AIR.defaultBlockState(), caos,
-                    mundo.getGameTime() + QUEBRADA_VOLTA + mundo.getRandom().nextInt(QUEBRADA_VOLTA)));
-            c.setUnsaved(true);
-        }
+        // o da raiz tambem: ela espalha uma vez so. Se secar antes, o lugar ja tera o bloco de antes e nada volta
+        marcar(mundo, reg, new Volta(pos.asLong(), Blocks.AIR.defaultBlockState(), caos,
+                mundo.getGameTime() + QUEBRADA_VOLTA + mundo.getRandom().nextInt(QUEBRADA_VOLTA)));
+        c.setUnsaved(true);
         defender(mundo, p);
     }
 
     private static boolean ehMancha(ServerLevel mundo, BlockPos pos) {
+        // os que ja foram quebrados e vao voltar contam: senao, minerando a mancha toda, os ultimos nao voltavam
+        LongOpenHashSet voltando = new LongOpenHashSet();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                LevelChunk c = mundo.getChunkSource().getChunkNow((pos.getX() >> 4) + dx, (pos.getZ() >> 4) + dz);
+                if (c != null && c.hasData(REGISTRO)) {
+                    c.getData(REGISTRO).voltas.forEach(v -> voltando.add(v.pos));
+                }
+            }
+        }
         int n = 0;
-        for (BlockPos q : BlockPos.betweenClosed(pos.offset(-2, -2, -2), pos.offset(2, 2, 2))) {
-            if (mundo.getBlockState(q).is(Blocks.SCULK) && ++n > MINIMO_DA_MANCHA) {
+        for (BlockPos q : BlockPos.betweenClosed(pos.offset(-3, -3, -3), pos.offset(3, 3, 3))) {
+            BlockState b = mundo.getBlockState(q);
+            // o tronco e as folhas negras so nascem em volta das manchas do mapa
+            if (b.is(br.csmp.core.CsmpRegistro.TRONCO_NEGRO.get()) || b.is(br.csmp.core.CsmpRegistro.FOLHAS_NEGRAS.get())
+                    || (sculk(b) || voltando.contains(q.asLong())) && ++n >= MINIMO_DA_MANCHA) {
                 return true;
             }
         }

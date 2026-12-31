@@ -2,6 +2,7 @@
   "values": [
     "minecraft:warden",
     "csmp:monstro_corrupto",
+    "csmp:humano_corrompido",
     { "id": "deeperdarker:sculk_centipede", "required": false },
     { "id": "deeperdarker:sculk_leech", "required": false },
     { "id": "deeperdarker:sculk_snapper", "required": false },

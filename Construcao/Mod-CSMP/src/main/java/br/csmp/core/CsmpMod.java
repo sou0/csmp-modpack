@@ -52,6 +52,7 @@ public class CsmpMod {
 
     private static void atributos(EntityAttributeCreationEvent event) {
         event.put(CsmpRegistro.MONSTRO_CORRUPTO.get(), br.csmp.core.mob.MonstroCorrupto.criarAtributos().build());
+        event.put(CsmpRegistro.HUMANO_CORROMPIDO.get(), br.csmp.core.mob.HumanoCorrompido.criarAtributos().build());
         event.put(CsmpRegistro.ESTATUA.get(), br.csmp.core.santuario.EstatuaEntity.criarAtributos().build());
         event.put(CsmpRegistro.PROFETA.get(), br.csmp.core.npc.ProfetaEntity.criarAtributos().build());
         event.put(CsmpRegistro.SOMBRA.get(), br.csmp.core.npc.VazioNpcEntity.criarAtributos(0.0D).build());
@@ -75,6 +76,7 @@ public class CsmpMod {
     private static void abas(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(CsmpRegistro.OVO_MONSTRO_CORRUPTO.get());
+            event.accept(CsmpRegistro.OVO_HUMANO_CORROMPIDO.get());
             event.accept(CsmpRegistro.OVO_PROFETA.get());
             event.accept(CsmpRegistro.OVO_SOMBRA.get());
         }

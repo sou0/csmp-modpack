@@ -12,7 +12,9 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import org.joml.Vector3f;
 
 /** Recados do time da Pureza entre servidor e cliente. */
 public final class PuroPayloads {
@@ -40,6 +42,25 @@ public final class PuroPayloads {
 
         @Override
         public Type<FeixeForte> type() {
+            return TYPE;
+        }
+    }
+
+    /** A estrela cadente que traz quem chega: do ceu (dx, alto, dz a partir do chao) ate (x, base, z) em {@code ticks}. */
+    public record Cadente(double x, double base, double z, Vector3f ceu, int ticks, int quem) implements CustomPacketPayload {
+        public static final Type<Cadente> TYPE = tipo("puro_cadente");
+        public static final StreamCodec<FriendlyByteBuf, Cadente> CODEC = StreamCodec.of(
+                (b, p) -> b.writeDouble(p.x).writeDouble(p.base).writeDouble(p.z).writeFloat(p.ceu.x).writeFloat(p.ceu.y).writeFloat(p.ceu.z).writeInt(p.ticks).writeInt(p.quem),
+                b -> new Cadente(b.readDouble(), b.readDouble(), b.readDouble(), new Vector3f(b.readFloat(), b.readFloat(), b.readFloat()), b.readInt(), b.readInt()));
+
+        /** Onde ela esta no tick {@code t}: cai cada vez mais depressa. */
+        public Vec3 em(float t) {
+            double k = Math.max(0.0D, Math.min(1.0D, t / ticks)), falta = 1.0D - k * k;
+            return new Vec3(x + ceu.x * falta, base + ceu.y * falta, z + ceu.z * falta);
+        }
+
+        @Override
+        public Type<Cadente> type() {
             return TYPE;
         }
     }
@@ -121,6 +142,7 @@ public final class PuroPayloads {
         registro.playToClient(Niveis.TYPE, Niveis.CODEC, (p, ctx) -> ctx.enqueueWork(() -> PuroCliente.niveis(p.niveis())));
         registro.playToClient(FeixeForte.TYPE, FeixeForte.CODEC, (p, ctx) -> ctx.enqueueWork(() ->
                 FeixeCliente.feixe(new PurezaPayloads.Feixe(p.x(), p.base(), p.z(), p.ticks()), p.forca())));
+        registro.playToClient(Cadente.TYPE, Cadente.CODEC, (p, ctx) -> ctx.enqueueWork(() -> LuzesCliente.cadente(p)));
         registro.playToClient(Acao.TYPE, Acao.CODEC, (p, ctx) -> ctx.enqueueWork(() -> PuroCliente.acao(p)));
         registro.playToClient(Estado.TYPE, Estado.CODEC, (p, ctx) -> ctx.enqueueWork(() -> PuroCliente.estado(p)));
         registro.playToClient(Destinos.TYPE, Destinos.CODEC, (p, ctx) -> ctx.enqueueWork(() -> PuroTela.abrir(p.todos())));

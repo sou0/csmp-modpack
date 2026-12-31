@@ -42,7 +42,7 @@ public class TentaculoRenderer extends EntityRenderer<TentaculoEntity> {
         pilha.scale(-1.0F, -1.0F, 1.0F);
         pilha.translate(0.0F, -1.501F, 0.0F);
         modelo.setupAnim(e, 0, 0, e.tempo + parcial, 0, 0);
-        modelo.renderToBuffer(pilha, buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(e))), luz, OverlayTexture.NO_OVERLAY, -1);
+        modelo.renderToBuffer(pilha, buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(e))), luz, e.dor > 0 ? OverlayTexture.pack(0.0F, true) : OverlayTexture.NO_OVERLAY, -1);
         if (e.aceso()) {
             modelo.renderToBuffer(pilha, buffers.getBuffer(RenderType.eyes(BRILHO)), net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
                     OverlayTexture.NO_OVERLAY, -1);
